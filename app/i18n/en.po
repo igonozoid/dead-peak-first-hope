@@ -1,0 +1,269 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "Motor"
+msgstr "Engine"
+
+msgid "Transmissão"
+msgstr "Transmission"
+
+msgid "Pneus / Suspensão"
+msgstr "Tires / Suspension"
+
+msgid "Tanque de Combustível"
+msgstr "Fuel Tank"
+
+msgid "Grade Frontal / Blindagem"
+msgstr "Front Grille / Armor"
+
+msgid "Propulsor"
+msgstr "Booster"
+
+msgid "Arma de Teto"
+msgstr "Roof Gun"
+
+msgid "Mais velocidade máxima e torque nas subidas"
+msgstr "Higher top speed and climbing torque"
+
+msgid "Arranca mais rápido e retoma depois das hordas"
+msgstr "Faster launch and recovery after hordes"
+
+msgid "Mais tração em terra e aterrissagens estáveis"
+msgstr "More grip on dirt and steadier landings"
+
+msgid "Mais combustível em cada tentativa"
+msgstr "More fuel on every run"
+
+msgid "Perde menos velocidade ao atropelar infectados"
+msgstr "Loses less speed when ramming infected"
+
+msgid "Foguete traseiro para cruzar abismos"
+msgstr "Rear rocket to clear chasms"
+
+msgid "Disparo automático contra infectados à frente"
+msgstr "Auto-fires at infected ahead"
+
+msgid "Dia 0. Os esporos chegaram à cidade."
+msgstr "Day 0. The spores have reached the city."
+
+msgid "Kaelen Vance precisa sair antes que a rua feche."
+msgstr "Kaelen Vance must get out before the street closes in."
+
+msgid "A Oficina"
+msgstr "The Workshop"
+
+msgid "Entre ferramentas enferrujadas, uma moto velha ainda pega no tranco."
+msgstr "Among rusty tools, an old motorbike still kick-starts."
+
+msgid "O rádio chia: 4625 kHz... Monte Kholodny... Setor 4."
+msgstr "The radio crackles: 4625 kHz... Mount Kholodny... Sector 4."
+
+msgid "Use a sucata para melhorar a moto e suba a serra."
+msgstr "Use scrap to upgrade the bike and climb the ridge."
+
+msgid "Ato I concluído"
+msgstr "Act I complete"
+
+msgid "Fim do vertical slice."
+msgstr "End of the vertical slice."
+
+msgid "A Serra Esporulada espera no Marco 2."
+msgstr "The Spore Ridge awaits in Milestone 2."
+
+msgid "Chegou!"
+msgstr "Made it!"
+
+msgid "Fim do trecho!"
+msgstr "End of the stretch!"
+
+msgid "Tentando de novo..."
+msgstr "Trying again..."
+
+msgid "OFICINA"
+msgstr "WORKSHOP"
+
+msgid "Os infectados te alcançaram!"
+msgstr "The infected caught you!"
+
+msgid "Você caiu!"
+msgstr "You crashed!"
+
+msgid "Sem combustível"
+msgstr "Out of fuel"
+
+msgid "Chassi destruído"
+msgstr "Chassis destroyed"
+
+msgid "Fase 0.1 — A Pé"
+msgstr "Stage 0.1 — On Foot"
+
+msgid "A fuga começa no beco"
+msgstr "The escape starts in the alley"
+
+msgid "D para correr · W para pular · Espaço para golpear com o bastão"
+msgstr "D to run · W to jump · Space to swing the bat"
+
+msgid "Fase 0.2 — Skate"
+msgstr "Stage 0.2 — Skateboard"
+
+msgid "Embalo ladeira abaixo"
+msgstr "Rolling downhill"
+
+msgid "D para remar · W pula no chão · W/S inclinam no ar · Espaço dá um impulso"
+msgstr "D to push · W jumps on the ground · W/S tilt in the air · Space gives a kick"
+
+msgid "Fase 0.3 — Patinete"
+msgstr "Stage 0.3 — Kick Scooter"
+
+msgid "Velocidade entre destroços"
+msgstr "Speed through the wreckage"
+
+msgid "Pule os destroços com W e desvie dos infectados"
+msgstr "Jump the debris with W and dodge the infected"
+
+msgid "Fase 0.4 — Bicicleta"
+msgstr "Stage 0.4 — Bicycle"
+
+msgid "Fôlego até a oficina"
+msgstr "Keep your breath to the workshop"
+
+msgid "Pedalar gasta fôlego · solte D para recuperar · Espaço = arrancada"
+msgstr "Pedaling costs breath · release D to recover · Space = sprint"
+
+msgid "Ato I — Estrada Vicinal"
+msgstr "Act I — Back Road"
+
+msgid "A moto da oficina"
+msgstr "The workshop motorbike"
+
+msgid "D acelera · A freia · W/S inclinam · Espaço/Shift = propulsor"
+msgstr "D throttle · A brake · W/S tilt · Space/Shift = booster"
+
+msgid "comando (ajuda)"
+msgstr "command (ajuda = help)"
+
+msgid "Correr!"
+msgstr "Ride!"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "MÁX"
+msgstr "MAX"
+
+msgid "GARAGEM — Ato %d"
+msgstr "GARAGE — Act %d"
+
+msgid "Velocidade"
+msgstr "Speed"
+
+msgid "Aceleração"
+msgstr "Acceleration"
+
+msgid "Tração"
+msgstr "Grip"
+
+msgid "Combustível"
+msgstr "Fuel"
+
+msgid "Blindagem"
+msgstr "Armor"
+
+msgid "COMB"
+msgstr "FUEL"
+
+msgid "PROP"
+msgstr "BOOST"
+
+msgid "FÔLEGO"
+msgstr "BREATH"
+
+msgid "VIDA"
+msgstr "LIFE"
+
+msgid "Continuar"
+msgstr "Continue"
+
+msgid "Jogar"
+msgstr "Play"
+
+msgid "Modo Missões"
+msgstr "Missions Mode"
+
+msgid "Modo Livre"
+msgstr "Free Mode"
+
+msgid "Arquivo Soviético"
+msgstr "Soviet Archive"
+
+msgid "Configurações"
+msgstr "Settings"
+
+msgid "Sair"
+msgstr "Quit"
+
+msgid "Em breve"
+msgstr "Coming soon"
+
+msgid "4625 kHz · Monte Kholodny"
+msgstr "4625 kHz · Mount Kholodny"
+
+msgid "Pausa"
+msgstr "Paused"
+
+msgid "Reiniciar"
+msgstr "Restart"
+
+msgid "Garagem"
+msgstr "Garage"
+
+msgid "Trecho concluído!"
+msgstr "Stretch complete!"
+
+msgid "Fim da tentativa"
+msgstr "Run over"
+
+msgid "Metros subidos"
+msgstr "Meters climbed"
+
+msgid "Infectados abatidos"
+msgstr "Infected killed"
+
+msgid "Caixas destruídas"
+msgstr "Crates smashed"
+
+msgid "Sucata convertida"
+msgstr "Scrap earned"
+
+msgid "Voltar"
+msgstr "Back"
+
+msgid "Idioma"
+msgstr "Language"
+
+msgid "Resolução"
+msgstr "Resolution"
+
+msgid "Leve"
+msgstr "Light"
+
+msgid "Nítida"
+msgstr "Sharp"
+
+msgid "Gore"
+msgstr "Gore"
+
+msgid "Ligado"
+msgstr "On"
+
+msgid "Desligado"
+msgstr "Off"
+
+msgid "Efeitos"
+msgstr "Effects"
+
+msgid "Volume"
+msgstr "Volume"
+

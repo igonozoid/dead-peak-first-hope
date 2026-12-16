@@ -1,0 +1,108 @@
+extends RefCounted
+## Gerador procedural de terreno inclinado. Puro e determinístico por semente:
+## a mesma semente e configuração produzem sempre o mesmo perfil.
+## y cresce para baixo; "subir a montanha" é y diminuir com x.
+
+const STEP := 16.0
+const MAX_RAMP_RATIO := 3.75
+
+const DEFAULTS := {
+	"length_px": 4000.0,
+	"start_y": 300.0,
+	"slope": 0.0,          # subida média (px de altura por px andado); negativo = descida
+	"amp": 18.0,           # rugosidade (px)
+	"wavelength": 420.0,   # comprimento da ondulação principal (px)
+	"ramps": 0,            # rampas de salto
+	"ramp_h": 36.0,
+	"ramp_len": 112.0,
+	"flat_start_px": 240.0,
+	"flat_end_px": 240.0,
+}
+
+
+static func config(overrides: Dictionary) -> Dictionary:
+	var c := DEFAULTS.duplicate()
+	c.merge(overrides, true)
+	return c
+
+
+## Retorna {"points": PackedVector2Array, "ramps": PackedFloat32Array (x do lábio)}.
+static func generate(seed_value: int, overrides: Dictionary = {}) -> Dictionary:
+	var c := config(overrides)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var length: float = c["length_px"]
+	var n := int(ceil(length / STEP)) + 1
+	var start_y: float = c["start_y"]
+	var slope: float = c["slope"]
+	var amp: float = c["amp"]
+	var wl: float = maxf(c["wavelength"], 64.0)
+	var flat_s: float = c["flat_start_px"]
+	var flat_e: float = c["flat_end_px"]
+	var ph_a := rng.randf() * TAU
+	var ph_b := rng.randf() * TAU
+	var ramp_h: float = c["ramp_h"]
+	# inclinação máxima da rampa (1,5·h/len) fica abaixo de ~22° para dar
+	# para subir pedalando; o salto vem da velocidade, não de um muro
+	var ramp_len: float = maxf(c["ramp_len"], ramp_h * MAX_RAMP_RATIO)
+
+	var ramps := PackedFloat32Array()
+	var ramp_count: int = c["ramps"]
+	if ramp_count > 0:
+		var usable := length - flat_s - flat_e - ramp_len * 2.0
+		for i in ramp_count:
+			var slot := usable / ramp_count
+			var x := flat_s + ramp_len * 1.5 + slot * (i + 0.5) + rng.randf_range(-0.2, 0.2) * slot
+			ramps.append(snappedf(x, STEP))
+
+	var end_x := length - flat_e
+	var points := PackedVector2Array()
+	points.resize(n)
+	for i in n:
+		var x := i * STEP
+		var climb_x := clampf(x, flat_s, end_x) - flat_s
+		var y := start_y - slope * climb_x
+		var fade := smoothstep(flat_s, flat_s + 200.0, x) * (1.0 - smoothstep(end_x - 200.0, end_x, x))
+		var wob := sin(x / wl * TAU + ph_a) * 0.65 + sin(x / (wl * 0.37) * TAU + ph_b) * 0.35
+		y += amp * wob * fade
+		for r in ramps:
+			if x > r - ramp_len and x <= r:
+				var t := (x - (r - ramp_len)) / ramp_len
+				y -= ramp_h * pow(t, 1.5)
+		points[i] = Vector2(x, y)
+	return {"points": points, "ramps": ramps}
+
+
+## Altura do terreno em x (interpolação linear; fora do intervalo usa as bordas).
+static func height_at(points: PackedVector2Array, x: float) -> float:
+	if points.is_empty():
+		return 0.0
+	var f := x / STEP
+	var i := clampi(int(floor(f)), 0, points.size() - 1)
+	if i >= points.size() - 1:
+		return points[points.size() - 1].y
+	var t := clampf(f - i, 0.0, 1.0)
+	return lerpf(points[i].y, points[i + 1].y, t)
+
+
+## Normal do terreno em x (aponta para cima, y negativo).
+static func normal_at(points: PackedVector2Array, x: float) -> Vector2:
+	var a := height_at(points, x - STEP * 0.5)
+	var b := height_at(points, x + STEP * 0.5)
+	var tangent := Vector2(STEP, b - a).normalized()
+	return Vector2(tangent.y, -tangent.x)
+
+
+## Maior degrau entre pontos vizinhos, ignorando o lábio das rampas.
+static func max_step_delta(result: Dictionary) -> float:
+	var points: PackedVector2Array = result["points"]
+	var ramps: PackedFloat32Array = result["ramps"]
+	var worst := 0.0
+	for i in range(1, points.size()):
+		var is_lip := false
+		for r in ramps:
+			if absf(points[i - 1].x - r) < 0.5:
+				is_lip = true
+		if not is_lip:
+			worst = maxf(worst, absf(points[i].y - points[i - 1].y))
+	return worst

@@ -1,0 +1,354 @@
+{
+ "4625 kHz · Monte Kholodny": {
+  "en": "4625 kHz · Mount Kholodny",
+  "es": "4625 kHz · Monte Kholodny"
+ },
+ "A Oficina": {
+  "en": "The Workshop",
+  "es": "El Taller"
+ },
+ "A Serra Esporulada espera no Marco 2.": {
+  "en": "The Spore Ridge awaits in Milestone 2.",
+  "es": "La Sierra Esporulada espera en el Hito 2."
+ },
+ "A fuga começa no beco": {
+  "en": "The escape starts in the alley",
+  "es": "La huida empieza en el callejón"
+ },
+ "A moto da oficina": {
+  "en": "The workshop motorbike",
+  "es": "La moto del taller"
+ },
+ "Aceleração": {
+  "en": "Acceleration",
+  "es": "Aceleración"
+ },
+ "Arma de Teto": {
+  "en": "Roof Gun",
+  "es": "Arma de Techo"
+ },
+ "Arquivo Soviético": {
+  "en": "Soviet Archive",
+  "es": "Archivo Soviético"
+ },
+ "Arranca mais rápido e retoma depois das hordas": {
+  "en": "Faster launch and recovery after hordes",
+  "es": "Arranca más rápido y se recupera tras las hordas"
+ },
+ "Ato I concluído": {
+  "en": "Act I complete",
+  "es": "Acto I completado"
+ },
+ "Ato I — Estrada Vicinal": {
+  "en": "Act I — Back Road",
+  "es": "Acto I — Camino Vecinal"
+ },
+ "Blindagem": {
+  "en": "Armor",
+  "es": "Blindaje"
+ },
+ "COMB": {
+  "en": "FUEL",
+  "es": "COMB"
+ },
+ "Caixas destruídas": {
+  "en": "Crates smashed",
+  "es": "Cajas destruidas"
+ },
+ "Chassi destruído": {
+  "en": "Chassis destroyed",
+  "es": "Chasis destruido"
+ },
+ "Chegou!": {
+  "en": "Made it!",
+  "es": "¡Llegaste!"
+ },
+ "Combustível": {
+  "en": "Fuel",
+  "es": "Combustible"
+ },
+ "Configurações": {
+  "en": "Settings",
+  "es": "Ajustes"
+ },
+ "Continuar": {
+  "en": "Continue",
+  "es": "Continuar"
+ },
+ "Correr!": {
+  "en": "Ride!",
+  "es": "¡A correr!"
+ },
+ "D acelera · A freia · W/S inclinam · Espaço/Shift = propulsor": {
+  "en": "D throttle · A brake · W/S tilt · Space/Shift = booster",
+  "es": "D acelera · A frena · W/S inclinan · Espacio/Shift = propulsor"
+ },
+ "D para correr · W para pular · Espaço para golpear com o bastão": {
+  "en": "D to run · W to jump · Space to swing the bat",
+  "es": "D para correr · W para saltar · Espacio para golpear con el bate"
+ },
+ "D para remar · W pula no chão · W/S inclinam no ar · Espaço dá um impulso": {
+  "en": "D to push · W jumps on the ground · W/S tilt in the air · Space gives a kick",
+  "es": "D para remar · W salta en el suelo · W/S inclinan en el aire · Espacio da un impulso"
+ },
+ "Desligado": {
+  "en": "Off",
+  "es": "Apagado"
+ },
+ "Dia 0. Os esporos chegaram à cidade.": {
+  "en": "Day 0. The spores have reached the city.",
+  "es": "Día 0. Las esporas llegaron a la ciudad."
+ },
+ "Disparo automático contra infectados à frente": {
+  "en": "Auto-fires at infected ahead",
+  "es": "Disparo automático contra infectados al frente"
+ },
+ "Efeitos": {
+  "en": "Effects",
+  "es": "Efectos"
+ },
+ "Em breve": {
+  "en": "Coming soon",
+  "es": "Próximamente"
+ },
+ "Embalo ladeira abaixo": {
+  "en": "Rolling downhill",
+  "es": "Cuesta abajo a toda velocidad"
+ },
+ "Entre ferramentas enferrujadas, uma moto velha ainda pega no tranco.": {
+  "en": "Among rusty tools, an old motorbike still kick-starts.",
+  "es": "Entre herramientas oxidadas, una moto vieja todavía arranca."
+ },
+ "Fase 0.1 — A Pé": {
+  "en": "Stage 0.1 — On Foot",
+  "es": "Fase 0.1 — A Pie"
+ },
+ "Fase 0.2 — Skate": {
+  "en": "Stage 0.2 — Skateboard",
+  "es": "Fase 0.2 — Monopatín"
+ },
+ "Fase 0.3 — Patinete": {
+  "en": "Stage 0.3 — Kick Scooter",
+  "es": "Fase 0.3 — Patinete"
+ },
+ "Fase 0.4 — Bicicleta": {
+  "en": "Stage 0.4 — Bicycle",
+  "es": "Fase 0.4 — Bicicleta"
+ },
+ "Fim da tentativa": {
+  "en": "Run over",
+  "es": "Fin del intento"
+ },
+ "Fim do trecho!": {
+  "en": "End of the stretch!",
+  "es": "¡Fin del tramo!"
+ },
+ "Fim do vertical slice.": {
+  "en": "End of the vertical slice.",
+  "es": "Fin del vertical slice."
+ },
+ "Foguete traseiro para cruzar abismos": {
+  "en": "Rear rocket to clear chasms",
+  "es": "Cohete trasero para cruzar abismos"
+ },
+ "FÔLEGO": {
+  "en": "BREATH",
+  "es": "ALIENTO"
+ },
+ "Fôlego até a oficina": {
+  "en": "Keep your breath to the workshop",
+  "es": "Aliento hasta el taller"
+ },
+ "GARAGEM — Ato %d": {
+  "en": "GARAGE — Act %d",
+  "es": "GARAJE — Acto %d"
+ },
+ "Garagem": {
+  "en": "Garage",
+  "es": "Garaje"
+ },
+ "Gore": {
+  "en": "Gore",
+  "es": "Gore"
+ },
+ "Grade Frontal / Blindagem": {
+  "en": "Front Grille / Armor",
+  "es": "Rejilla Frontal / Blindaje"
+ },
+ "Idioma": {
+  "en": "Language",
+  "es": "Idioma"
+ },
+ "Infectados abatidos": {
+  "en": "Infected killed",
+  "es": "Infectados abatidos"
+ },
+ "Jogar": {
+  "en": "Play",
+  "es": "Jugar"
+ },
+ "Kaelen Vance precisa sair antes que a rua feche.": {
+  "en": "Kaelen Vance must get out before the street closes in.",
+  "es": "Kaelen Vance debe salir antes de que la calle se cierre."
+ },
+ "Leve": {
+  "en": "Light",
+  "es": "Ligera"
+ },
+ "Ligado": {
+  "en": "On",
+  "es": "Encendido"
+ },
+ "Mais combustível em cada tentativa": {
+  "en": "More fuel on every run",
+  "es": "Más combustible en cada intento"
+ },
+ "Mais tração em terra e aterrissagens estáveis": {
+  "en": "More grip on dirt and steadier landings",
+  "es": "Más tracción en tierra y aterrizajes estables"
+ },
+ "Mais velocidade máxima e torque nas subidas": {
+  "en": "Higher top speed and climbing torque",
+  "es": "Más velocidad máxima y torque en subidas"
+ },
+ "Menu": {
+  "en": "Menu",
+  "es": "Menú"
+ },
+ "Metros subidos": {
+  "en": "Meters climbed",
+  "es": "Metros subidos"
+ },
+ "Modo Livre": {
+  "en": "Free Mode",
+  "es": "Modo Libre"
+ },
+ "Modo Missões": {
+  "en": "Missions Mode",
+  "es": "Modo Misiones"
+ },
+ "Motor": {
+  "en": "Engine",
+  "es": "Motor"
+ },
+ "MÁX": {
+  "en": "MAX",
+  "es": "MÁX"
+ },
+ "Nítida": {
+  "en": "Sharp",
+  "es": "Nítida"
+ },
+ "O rádio chia: 4625 kHz... Monte Kholodny... Setor 4.": {
+  "en": "The radio crackles: 4625 kHz... Mount Kholodny... Sector 4.",
+  "es": "La radio chisporrotea: 4625 kHz... Monte Kholodny... Sector 4."
+ },
+ "OFICINA": {
+  "en": "WORKSHOP",
+  "es": "TALLER"
+ },
+ "Os infectados te alcançaram!": {
+  "en": "The infected caught you!",
+  "es": "¡Los infectados te alcanzaron!"
+ },
+ "PROP": {
+  "en": "BOOST",
+  "es": "PROP"
+ },
+ "Pausa": {
+  "en": "Paused",
+  "es": "Pausa"
+ },
+ "Pedalar gasta fôlego · solte D para recuperar · Espaço = arrancada": {
+  "en": "Pedaling costs breath · release D to recover · Space = sprint",
+  "es": "Pedalear gasta aliento · suelta D para recuperar · Espacio = arrancada"
+ },
+ "Perde menos velocidade ao atropelar infectados": {
+  "en": "Loses less speed when ramming infected",
+  "es": "Pierde menos velocidad al atropellar infectados"
+ },
+ "Pneus / Suspensão": {
+  "en": "Tires / Suspension",
+  "es": "Neumáticos / Suspensión"
+ },
+ "Propulsor": {
+  "en": "Booster",
+  "es": "Propulsor"
+ },
+ "Pule os destroços com W e desvie dos infectados": {
+  "en": "Jump the debris with W and dodge the infected",
+  "es": "Salta los escombros con W y esquiva a los infectados"
+ },
+ "Reiniciar": {
+  "en": "Restart",
+  "es": "Reiniciar"
+ },
+ "Resolução": {
+  "en": "Resolution",
+  "es": "Resolución"
+ },
+ "Sair": {
+  "en": "Quit",
+  "es": "Salir"
+ },
+ "Sem combustível": {
+  "en": "Out of fuel",
+  "es": "Sin combustible"
+ },
+ "Sucata convertida": {
+  "en": "Scrap earned",
+  "es": "Chatarra obtenida"
+ },
+ "Tanque de Combustível": {
+  "en": "Fuel Tank",
+  "es": "Tanque de Combustible"
+ },
+ "Tentando de novo...": {
+  "en": "Trying again...",
+  "es": "Intentando de nuevo..."
+ },
+ "Transmissão": {
+  "en": "Transmission",
+  "es": "Transmisión"
+ },
+ "Tração": {
+  "en": "Grip",
+  "es": "Tracción"
+ },
+ "Trecho concluído!": {
+  "en": "Stretch complete!",
+  "es": "¡Tramo completado!"
+ },
+ "Use a sucata para melhorar a moto e suba a serra.": {
+  "en": "Use scrap to upgrade the bike and climb the ridge.",
+  "es": "Usa la chatarra para mejorar la moto y sube la sierra."
+ },
+ "VIDA": {
+  "en": "LIFE",
+  "es": "VIDA"
+ },
+ "Velocidade": {
+  "en": "Speed",
+  "es": "Velocidad"
+ },
+ "Velocidade entre destroços": {
+  "en": "Speed through the wreckage",
+  "es": "Velocidad entre escombros"
+ },
+ "Você caiu!": {
+  "en": "You crashed!",
+  "es": "¡Te caíste!"
+ },
+ "Voltar": {
+  "en": "Back",
+  "es": "Volver"
+ },
+ "Volume": {
+  "en": "Volume",
+  "es": "Volumen"
+ },
+ "comando (ajuda)": {
+  "en": "command (ajuda = help)",
+  "es": "comando (ajuda = ayuda)"
+ }
+}

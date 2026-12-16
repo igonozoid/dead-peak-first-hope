@@ -1,0 +1,27 @@
+# Godot
+app/.godot/
+.godot/
+*.translation
+export_credentials.cfg
+
+# Builds
+build/
+*.apk
+*.aab
+*.x86_64
+*.exe
+*.pck
+
+# Material de estudo local (não versionar binários de terceiros)
+game_source/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Segredos (nunca versionar)
+*.keystore
+*.jks

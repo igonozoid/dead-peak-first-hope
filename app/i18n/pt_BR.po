@@ -1,0 +1,269 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+
+msgid "Motor"
+msgstr "Motor"
+
+msgid "Transmissão"
+msgstr "Transmissão"
+
+msgid "Pneus / Suspensão"
+msgstr "Pneus / Suspensão"
+
+msgid "Tanque de Combustível"
+msgstr "Tanque de Combustível"
+
+msgid "Grade Frontal / Blindagem"
+msgstr "Grade Frontal / Blindagem"
+
+msgid "Propulsor"
+msgstr "Propulsor"
+
+msgid "Arma de Teto"
+msgstr "Arma de Teto"
+
+msgid "Mais velocidade máxima e torque nas subidas"
+msgstr "Mais velocidade máxima e torque nas subidas"
+
+msgid "Arranca mais rápido e retoma depois das hordas"
+msgstr "Arranca mais rápido e retoma depois das hordas"
+
+msgid "Mais tração em terra e aterrissagens estáveis"
+msgstr "Mais tração em terra e aterrissagens estáveis"
+
+msgid "Mais combustível em cada tentativa"
+msgstr "Mais combustível em cada tentativa"
+
+msgid "Perde menos velocidade ao atropelar infectados"
+msgstr "Perde menos velocidade ao atropelar infectados"
+
+msgid "Foguete traseiro para cruzar abismos"
+msgstr "Foguete traseiro para cruzar abismos"
+
+msgid "Disparo automático contra infectados à frente"
+msgstr "Disparo automático contra infectados à frente"
+
+msgid "Dia 0. Os esporos chegaram à cidade."
+msgstr "Dia 0. Os esporos chegaram à cidade."
+
+msgid "Kaelen Vance precisa sair antes que a rua feche."
+msgstr "Kaelen Vance precisa sair antes que a rua feche."
+
+msgid "A Oficina"
+msgstr "A Oficina"
+
+msgid "Entre ferramentas enferrujadas, uma moto velha ainda pega no tranco."
+msgstr "Entre ferramentas enferrujadas, uma moto velha ainda pega no tranco."
+
+msgid "O rádio chia: 4625 kHz... Monte Kholodny... Setor 4."
+msgstr "O rádio chia: 4625 kHz... Monte Kholodny... Setor 4."
+
+msgid "Use a sucata para melhorar a moto e suba a serra."
+msgstr "Use a sucata para melhorar a moto e suba a serra."
+
+msgid "Ato I concluído"
+msgstr "Ato I concluído"
+
+msgid "Fim do vertical slice."
+msgstr "Fim do vertical slice."
+
+msgid "A Serra Esporulada espera no Marco 2."
+msgstr "A Serra Esporulada espera no Marco 2."
+
+msgid "Chegou!"
+msgstr "Chegou!"
+
+msgid "Fim do trecho!"
+msgstr "Fim do trecho!"
+
+msgid "Tentando de novo..."
+msgstr "Tentando de novo..."
+
+msgid "OFICINA"
+msgstr "OFICINA"
+
+msgid "Os infectados te alcançaram!"
+msgstr "Os infectados te alcançaram!"
+
+msgid "Você caiu!"
+msgstr "Você caiu!"
+
+msgid "Sem combustível"
+msgstr "Sem combustível"
+
+msgid "Chassi destruído"
+msgstr "Chassi destruído"
+
+msgid "Fase 0.1 — A Pé"
+msgstr "Fase 0.1 — A Pé"
+
+msgid "A fuga começa no beco"
+msgstr "A fuga começa no beco"
+
+msgid "D para correr · W para pular · Espaço para golpear com o bastão"
+msgstr "D para correr · W para pular · Espaço para golpear com o bastão"
+
+msgid "Fase 0.2 — Skate"
+msgstr "Fase 0.2 — Skate"
+
+msgid "Embalo ladeira abaixo"
+msgstr "Embalo ladeira abaixo"
+
+msgid "D para remar · W pula no chão · W/S inclinam no ar · Espaço dá um impulso"
+msgstr "D para remar · W pula no chão · W/S inclinam no ar · Espaço dá um impulso"
+
+msgid "Fase 0.3 — Patinete"
+msgstr "Fase 0.3 — Patinete"
+
+msgid "Velocidade entre destroços"
+msgstr "Velocidade entre destroços"
+
+msgid "Pule os destroços com W e desvie dos infectados"
+msgstr "Pule os destroços com W e desvie dos infectados"
+
+msgid "Fase 0.4 — Bicicleta"
+msgstr "Fase 0.4 — Bicicleta"
+
+msgid "Fôlego até a oficina"
+msgstr "Fôlego até a oficina"
+
+msgid "Pedalar gasta fôlego · solte D para recuperar · Espaço = arrancada"
+msgstr "Pedalar gasta fôlego · solte D para recuperar · Espaço = arrancada"
+
+msgid "Ato I — Estrada Vicinal"
+msgstr "Ato I — Estrada Vicinal"
+
+msgid "A moto da oficina"
+msgstr "A moto da oficina"
+
+msgid "D acelera · A freia · W/S inclinam · Espaço/Shift = propulsor"
+msgstr "D acelera · A freia · W/S inclinam · Espaço/Shift = propulsor"
+
+msgid "comando (ajuda)"
+msgstr "comando (ajuda)"
+
+msgid "Correr!"
+msgstr "Correr!"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "MÁX"
+msgstr "MÁX"
+
+msgid "GARAGEM — Ato %d"
+msgstr "GARAGEM — Ato %d"
+
+msgid "Velocidade"
+msgstr "Velocidade"
+
+msgid "Aceleração"
+msgstr "Aceleração"
+
+msgid "Tração"
+msgstr "Tração"
+
+msgid "Combustível"
+msgstr "Combustível"
+
+msgid "Blindagem"
+msgstr "Blindagem"
+
+msgid "COMB"
+msgstr "COMB"
+
+msgid "PROP"
+msgstr "PROP"
+
+msgid "FÔLEGO"
+msgstr "FÔLEGO"
+
+msgid "VIDA"
+msgstr "VIDA"
+
+msgid "Continuar"
+msgstr "Continuar"
+
+msgid "Jogar"
+msgstr "Jogar"
+
+msgid "Modo Missões"
+msgstr "Modo Missões"
+
+msgid "Modo Livre"
+msgstr "Modo Livre"
+
+msgid "Arquivo Soviético"
+msgstr "Arquivo Soviético"
+
+msgid "Configurações"
+msgstr "Configurações"
+
+msgid "Sair"
+msgstr "Sair"
+
+msgid "Em breve"
+msgstr "Em breve"
+
+msgid "4625 kHz · Monte Kholodny"
+msgstr "4625 kHz · Monte Kholodny"
+
+msgid "Pausa"
+msgstr "Pausa"
+
+msgid "Reiniciar"
+msgstr "Reiniciar"
+
+msgid "Garagem"
+msgstr "Garagem"
+
+msgid "Trecho concluído!"
+msgstr "Trecho concluído!"
+
+msgid "Fim da tentativa"
+msgstr "Fim da tentativa"
+
+msgid "Metros subidos"
+msgstr "Metros subidos"
+
+msgid "Infectados abatidos"
+msgstr "Infectados abatidos"
+
+msgid "Caixas destruídas"
+msgstr "Caixas destruídas"
+
+msgid "Sucata convertida"
+msgstr "Sucata convertida"
+
+msgid "Voltar"
+msgstr "Voltar"
+
+msgid "Idioma"
+msgstr "Idioma"
+
+msgid "Resolução"
+msgstr "Resolução"
+
+msgid "Leve"
+msgstr "Leve"
+
+msgid "Nítida"
+msgstr "Nítida"
+
+msgid "Gore"
+msgstr "Gore"
+
+msgid "Ligado"
+msgstr "Ligado"
+
+msgid "Desligado"
+msgstr "Desligado"
+
+msgid "Efeitos"
+msgstr "Efeitos"
+
+msgid "Volume"
+msgstr "Volume"
+

@@ -1,0 +1,61 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="DEAD PEAK: First Hope"
+config/description="DEAD PEAK: First Hope — IGNF LAB. Fuga urbana e escalada da montanha."
+config/version="0.1.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.0627451, 0.0823529, 0.105882, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+Game="*res://game/game.gd"
+Sfx="*res://audio/sfx.gd"
+DebugConsole="*res://ui/debug_console.gd"
+
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="viewport"
+window/stretch/aspect="keep"
+window/handheld/orientation=4
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://i18n/pt_BR.po", "res://i18n/en.po", "res://i18n/es.po")
+locale/fallback="pt_BR"
+
+[layer_names]
+
+2d_physics/layer_1="terreno"
+2d_physics/layer_2="jogador"
+2d_physics/layer_3="destrocos"
+
+[physics]
+
+common/physics_ticks_per_second=60
+2d/default_gravity=980.0
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.0627451, 0.0823529, 0.105882, 1)
+2d/snap/snap_2d_transforms_to_pixel=false
