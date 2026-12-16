@@ -25,3 +25,7 @@ Thumbs.db
 # Segredos (nunca versionar)
 *.keystore
 *.jks
+
+# Configuração local do tools/publicar.sh
+.env
+build.test.log

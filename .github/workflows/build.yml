@@ -1,19 +1,17 @@
 # Compila DEAD PEAK: First Hope para Linux, Windows, macOS e Android.
-# - Em todo push/PR: roda o teste de fumaça e exporta os builds (sem guardar
-#   artefato, para poupar a cota do Actions: docs/DECISOES.md, ADR-001).
-# - Numa tag v* (ex.: v1.0.0): guarda os builds como artefato por 7 dias,
-#   publica um Release com os arquivos e,
-#   se configurado (secret BUTLER_API_KEY + variável ITCH_GAME), envia ao itch.io.
+# Só roda quando pedido à mão (aba Actions > build > Run workflow), para não
+# gastar minutos nem a cota de armazenamento do Actions a cada push. O fluxo
+# normal de versão é local: tools/publicar.sh (ver docs/DECISOES.md, ADR-002).
+# - Rodado na main: roda o teste de fumaça, exporta e guarda os builds por 5 dias
+#   (se a cota de artefatos estiver cheia, o passo falha sem derrubar o build).
+# - Rodado numa tag v*: também publica um Release e, se configurado
+#   (secret BUTLER_API_KEY + variável ITCH_GAME), envia ao itch.io.
 # Android: sem os secrets de assinatura, gera um APK de depuração (instalável
 # por sideload). Com ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_ALIAS e
 # ANDROID_KEYSTORE_PASSWORD configurados, gera o APK de release assinado.
 name: build
 
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-  pull_request:
   workflow_dispatch:
 
 env:
@@ -144,15 +142,15 @@ jobs:
           ./butler_bin/butler push "$B/itch_macos" "$ITCH_GAME:osx" --userversion "$VERSION" --if-changed
           ./butler_bin/butler push "$B/itch_android" "$ITCH_GAME:android" --userversion "$VERSION" --if-changed
 
-      # Artefatos só em tags v* (ver docs/DECISOES.md, ADR-001): a cota de
-      # armazenamento do Actions no plano gratuito é pequena e é compartilhada
-      # por todos os repositórios privados da conta.
-      - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/v')
+      # A cota de artefatos da conta é compartilhada com os outros jogos; se
+      # estourar, o build não falha e os arquivos saem pelo Release (ADR-002).
+      - name: Guardar os builds
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: deadpeak-builds
           path: build/dist/*
-          retention-days: 7
+          retention-days: 5
 
       - name: Publicar Release (tags v*)
         if: startsWith(github.ref, 'refs/tags/v')

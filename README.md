@@ -9,12 +9,17 @@
 [![build](https://github.com/igonozoid/dead-peak-first-hope/actions/workflows/build.yml/badge.svg)](https://github.com/igonozoid/dead-peak-first-hope/actions/workflows/build.yml)
 ![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf?logo=godotengine&logoColor=white)
 ![Plataformas](https://img.shields.io/badge/Windows%20·%20Linux%20·%20macOS%20·%20Android-grey)
-![Status](https://img.shields.io/badge/status-vertical%20slice%20(M1)-8c4a27)
+![Status](https://img.shields.io/badge/status-protótipo%20(M1)-d9493a)
 ![Idiomas](https://img.shields.io/badge/PT%20·%20EN%20·%20ES-3d4f3d)
 
 <img src="docs/screenshots/07_ato1_moto.png" alt="Kaelen sobe a Estrada Vicinal de moto, com o propulsor aceso e o farol cortando a noite, enquanto um infectado espera no alto do morro" width="100%">
 
 </div>
+
+> [!WARNING]
+> **Protótipo em desenvolvimento.** Este é um vertical slice: só o Prólogo e um trecho do Ato I
+> estão jogáveis, e mecânicas, arte e balanceamento ainda vão mudar. Espere bugs e conteúdo
+> incompleto.
 
 ---
 
@@ -141,10 +146,20 @@ godot --headless --path app -s tests/test_runner.gd
 ```
 
 Estrutura do código, física de duas rodas e traduções estão em [`app/README.md`](app/README.md).
-O workflow em [`.github/workflows/build.yml`](.github/workflows/build.yml) roda os testes e exporta
-para Linux, Windows, macOS e Android a cada push. Os builds só são guardados numa tag `v*`, que
-também publica um Release, para poupar a cota de armazenamento do Actions (veja a
-[ADR-001](docs/DECISOES.md#adr-001--builds-do-ci-só-viram-artefato-em-tags-v)).
+### Publicar uma versão
+
+As versões são geradas e publicadas nesta máquina, sem o GitHub Actions:
+
+```bash
+tools/publicar.sh 0.2.0
+```
+
+O script roda os testes, exporta Linux, Windows, macOS e Android, cria a tag `v0.2.0` e um
+Release de pré-lançamento com os pacotes e, se `ITCH_GAME` estiver definido, envia ao itch.io.
+Com `SEM_RELEASE=1`, só gera os pacotes em `build/dist/`. O workflow
+[`.github/workflows/build.yml`](.github/workflows/build.yml) só roda quando acionado à mão na aba
+Actions. O motivo está na
+[ADR-002](docs/DECISOES.md#adr-002--versões-são-geradas-e-publicadas-localmente-o-ci-só-roda-à-mão).
 
 ## 📜 Créditos
 
