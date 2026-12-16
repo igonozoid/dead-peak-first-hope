@@ -117,7 +117,8 @@ upgrade.
 | **M4 — Polimento e release** | Áudio e luz completos, traduções, builds para desktop, Android e itch.io | ⏳ |
 
 O plano completo está em [`docs/`](docs/): [PRD](docs/PRD.md), [cânone](docs/CANON.md),
-[mecânicas](docs/MECHANICS.md), [mapa de telas](docs/MAPA_TELAS.md) e [bíblia de arte](docs/ART_BIBLE.md).
+[mecânicas](docs/MECHANICS.md), [mapa de telas](docs/MAPA_TELAS.md) e [bíblia de arte](docs/ART_BIBLE.md); as decisões tomadas ficam em
+[DECISOES.md](docs/DECISOES.md).
 
 ## 🛠️ Rodar a partir do código
 
@@ -141,7 +142,9 @@ godot --headless --path app -s tests/test_runner.gd
 
 Estrutura do código, física de duas rodas e traduções estão em [`app/README.md`](app/README.md).
 O workflow em [`.github/workflows/build.yml`](.github/workflows/build.yml) roda os testes e exporta
-para Linux, Windows, macOS e Android a cada push; numa tag `v*`, publica um Release.
+para Linux, Windows, macOS e Android a cada push. Os builds só são guardados numa tag `v*`, que
+também publica um Release, para poupar a cota de armazenamento do Actions (veja a
+[ADR-001](docs/DECISOES.md#adr-001--builds-do-ci-só-viram-artefato-em-tags-v)).
 
 ## 📜 Créditos
 
