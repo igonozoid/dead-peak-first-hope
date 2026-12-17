@@ -1,12 +1,11 @@
 extends Node
 ## Autoload "Game": dono do estado da campanha e do fluxo de telas
-## (Boot → Menu → Prólogo 0.1–0.4 → Oficina → Garagem ⇄ Ato I → Resumo).
+## (Boot → Menu → cartela "Dia 0" → Garagem ⇄ Ato I → Resumo).
 
 const CampaignState := preload("res://core/campaign_state.gd")
 const SaveSystem := preload("res://core/save_system.gd")
 const InputSetup := preload("res://core/input_setup.gd")
 const ConsoleCommands := preload("res://core/console_commands.gd")
-const PhaseDefs := preload("res://game/phase_defs.gd")
 const LevelScript := preload("res://game/level.gd")
 const MainMenu := preload("res://ui/main_menu.gd")
 const Garage := preload("res://ui/garage.gd")
@@ -49,7 +48,7 @@ func save() -> void:
 
 
 func has_progress() -> bool:
-	return state.prologue_phase > 0 or state.runs > 0
+	return state.intro_seen or state.runs > 0
 
 
 func apply_settings() -> void:
@@ -138,30 +137,32 @@ func show_card(title: String, body: String, next: Callable) -> void:
 
 
 func start_game() -> void:
-	if state.is_prologue_done():
+	if state.intro_seen:
 		goto_garage()
 	else:
-		_intro_phase(state.current_phase_id())
+		show_card(tr("Dia 0"),
+			tr("Os esporos chegaram à cidade.") + "\n"
+			+ tr("Kaelen Vance foge num carro velho tirado da oficina.") + "\n"
+			+ tr("O rádio chia: 4625 kHz... Monte Kholodny... Setor 4.") + "\n\n"
+			+ tr("Use a sucata para melhorar o carro e suba a serra."), _after_intro)
 
 
-func _intro_phase(id: String) -> void:
-	var p := PhaseDefs.get_phase(id)
-	var body := tr(p["subtitle"])
-	if id == "0.1":
-		body = tr("Dia 0. Os esporos chegaram à cidade.") + "\n" + tr("Kaelen Vance precisa sair antes que a rua feche.") + "\n\n" + body
-	show_card(tr(p["title"]), body, start_phase.bind(id))
+func _after_intro() -> void:
+	state.intro_seen = true
+	save()
+	goto_garage()
 
 
 func start_phase(id: String) -> void:
 	var lv := LevelScript.new()
-	lv.setup(id, state.levels_for("moto"), state.settings)
+	lv.setup(id, state.levels_for(CampaignState.VEHICLE), state.settings)
 	lv.god = god_mode
 	lv.finished.connect(_on_level_finished)
 	set_screen(lv)
 
 
 func start_act_run() -> void:
-	start_phase(str(state.act) if state.act == 1 else "1")
+	start_phase("1")
 
 
 func restart_level() -> void:
@@ -171,26 +172,10 @@ func restart_level() -> void:
 
 func _on_level_finished(result: Dictionary) -> void:
 	last_result = result
-	var id: String = result["phase"]
-	var outcome: String = result["outcome"]
-	if id.begins_with("0."):
-		if outcome == "complete":
-			state.complete_prologue_phase()
-			save()
-			if state.is_prologue_done():
-				show_card(tr("A Oficina"),
-					tr("Entre ferramentas enferrujadas, uma moto velha ainda pega no tranco.") + "\n"
-					+ tr("O rádio chia: 4625 kHz... Monte Kholodny... Setor 4.") + "\n\n"
-					+ tr("Use a sucata para melhorar a moto e suba a serra."), goto_garage)
-			else:
-				_intro_phase(state.current_phase_id())
-		else:
-			start_phase(id)
-		return
 	var reward: int = state.record_run(float(result["distance_m"]), int(result["kills"]), int(result["crates"]))
 	save()
 	var summary := RunSummary.new()
-	summary.setup(result, reward, outcome == "complete")
+	summary.setup(result, reward, result["outcome"] == "complete")
 	set_screen(summary)
 
 
@@ -275,6 +260,3 @@ func refill_fuel() -> void:
 func goto_act(_n: int) -> void:
 	goto_garage()
 
-
-func goto_phase(i: int) -> void:
-	start_phase(CampaignState.PROLOGUE_PHASES[i])

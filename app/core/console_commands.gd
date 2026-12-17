@@ -1,18 +1,17 @@
 extends RefCounted
 ## Interpretador dos comandos do console de debug (tecla `=`).
 ## Puro: recebe o estado e um "host" opcional com efeitos de cena.
-## O host pode implementar: refill_fuel(), goto_act(n), goto_phase(i), set_god(on).
+## O host pode implementar: refill_fuel(), goto_act(n), set_god(on).
 
 const CampaignState := preload("res://core/campaign_state.gd")
 
 const HELP := [
 	"ajuda — lista os comandos",
 	"god — liga/desliga invencibilidade e combustível infinito",
-	"combustivel — enche combustível, propulsor e fôlego",
+	"combustivel — enche combustível e propulsor",
 	"sucata N — define a sucata",
 	"ato N — vai para a garagem do ato N (1 a 3)",
-	"fase N — pula para a fase do prólogo (0.1 a 0.4)",
-	"desbloquear_tudo — conclui o prólogo e libera tudo",
+	"desbloquear_tudo — libera tudo",
 ]
 
 
@@ -48,14 +47,6 @@ static func execute(line: String, state: RefCounted, host: Object = null) -> Str
 			if host != null and host.has_method("goto_act"):
 				host.goto_act(state.act)
 			return "ato = %d" % state.act
-		"fase":
-			var idx := CampaignState.PROLOGUE_PHASES.find(arg)
-			if idx < 0:
-				return "uso: fase 0.1 | 0.2 | 0.3 | 0.4"
-			state.prologue_phase = idx
-			if host != null and host.has_method("goto_phase"):
-				host.goto_phase(idx)
-			return "fase = %s" % arg
 		"desbloquear_tudo":
 			state.unlock_all()
 			return "tudo desbloqueado"

@@ -1,7 +1,8 @@
 extends RefCounted
-## Desenho procedural de veículos e personagens. Funções estáticas que pintam
-## num CanvasItem dentro de _draw(). Coordenadas locais ao chassi, +x = frente.
-## As peças da moto vêm de moto_parts(levels): a garagem e a corrida usam a
+## Desenho procedural do carro e das pessoas. Funções estáticas que pintam
+## num CanvasItem dentro de _draw(). Coordenadas locais ao chassi, +x = frente,
+## y = 0 na linha de fixação da suspensão.
+## As peças do carro vêm de car_parts(levels): a garagem e a corrida usam a
 ## mesma lista, então uma compra muda o desenho na hora.
 
 const P := preload("res://gfx/palette.gd")
@@ -53,9 +54,9 @@ static func draw_person(ci: CanvasItem, pose: Dictionary, infected: bool = false
 		ci.draw_arc(head + Vector2(-0.4, -0.6), 3.0, PI * 1.05, PI * 1.95, 8, Color("2a1d14"), 1.8)
 
 
-## Lista das peças visíveis da moto conforme os upgrades. Cada item:
+## Lista das peças visíveis do carro conforme os upgrades. Cada item:
 ## {"id": String, "level": int}. A ordem é a ordem de desenho.
-static func moto_parts(levels: Dictionary) -> Array:
+static func car_parts(levels: Dictionary) -> Array:
 	var parts: Array = []
 	var lv := func(s: StringName) -> int: return int(levels.get(s, 0))
 	if lv.call(&"propulsor") > 0:
@@ -71,168 +72,137 @@ static func moto_parts(levels: Dictionary) -> Array:
 	return parts
 
 
-## Desenha a moto com piloto. d: wheels [traseira, dianteira], wheel_r,
-## wheel_angle, levels, boosting, lost (Array de ids de peças arrancadas).
-static func draw_moto(ci: CanvasItem, d: Dictionary) -> void:
-	var w: Array = d.get("wheels", [Vector2(-18, 8), Vector2(18, 8)])
-	var r: float = d.get("wheel_r", 8.0)
+## Ponta do cano da arma de teto (local), para os traçantes dos tiros.
+static func gun_muzzle(level: int) -> Vector2:
+	return Vector2(12.0 + 2.0 * level, -24.5)
+
+
+## Desenha o hatch soviético velho com Kaelen ao volante. d: wheels [traseira,
+## dianteira], wheel_r, rest, wheelbase, wheel_angle, levels, boosting, lost
+## (Array de ids de peças arrancadas).
+static func draw_car(ci: CanvasItem, d: Dictionary) -> void:
+	var wb: float = d.get("wheelbase", 46.0)
+	var r: float = d.get("wheel_r", 9.0)
+	var rest: float = d.get("rest", 10.0)  # altura do eixo em repouso (caixas de roda)
+	var w: Array = d.get("wheels", [Vector2(-wb * 0.5, rest), Vector2(wb * 0.5, rest)])
 	var ang: float = d.get("wheel_angle", 0.0)
 	var levels: Dictionary = d.get("levels", {})
 	var lost: Array = d.get("lost", [])
-	var rear: Vector2 = w[0]
-	var front: Vector2 = w[1]
 	var pneus := int(levels.get(&"pneus", 0))
 	var paint := P.OCHRE
-	# garfo dianteiro e balança traseira (suspensão visível)
-	var head_tube := Vector2(13, -10)
-	ci.draw_line(head_tube, front, P.STEEL, 2.0)
-	ci.draw_line(Vector2(-4, 1), rear, P.STEEL.darkened(0.2), 2.2)
-	for part in moto_parts(levels):
+	var half := wb * 0.5 + 8.0  # para-choque a para-choque
+	var ax := wb * 0.5  # posição dos eixos
+	var glass := Color("1d2a33")
+	# peças atrás da carroceria
+	for part in car_parts(levels):
 		if lost.has(part["id"]):
 			continue
 		var l: int = part["level"]
 		match part["id"]:
 			"propulsor":
-				var len := 10.0 + l * 2.0
-				ci.draw_rect(Rect2(-22 - len, -12, len, 5), P.STEEL.darkened(0.2))
-				ci.draw_rect(Rect2(-22 - len, -12, 3, 5), P.RUST)
-				ci.draw_line(Vector2(-22 - len, -11), Vector2(-22, -11), P.CHROME, 1.0)
+				var len := 10.0 + l * 2.5
+				var y0 := -13.0
+				ci.draw_rect(Rect2(-half - len + 4, y0, len, 6), P.STEEL.darkened(0.2))
+				ci.draw_rect(Rect2(-half - len + 4, y0, 3, 6), P.RUST)
+				ci.draw_line(Vector2(-half - len + 4, y0 + 1), Vector2(-half + 4, y0 + 1), P.CHROME, 1.0)
+				ci.draw_line(Vector2(-half + 2, y0 + 6), Vector2(-half + 5, -8), P.STEEL, 1.5)  # suporte
 				if d.get("boosting", false):
-					var flick := 6.0 + randf() * 6.0
+					var flick := 7.0 + randf() * 7.0
 					ci.draw_colored_polygon(PackedVector2Array([
-						Vector2(-22 - len, -12), Vector2(-22 - len - flick - 6, -9.5), Vector2(-22 - len, -7)]),
+						Vector2(-half - len + 4, y0), Vector2(-half - len - flick - 3, y0 + 3), Vector2(-half - len + 4, y0 + 6)]),
 						P.SPORE_AMBER)
-			"tanque":
-				var tw := 12.0 + l * 1.5
-				ci.draw_colored_polygon(PackedVector2Array([
-					Vector2(-1, -9), Vector2(-1 + tw, -12), Vector2(1 + tw, -6), Vector2(0, -4)]), paint)
-				ci.draw_line(Vector2(0, -9), Vector2(tw - 1, -11.5), P.OCHRE_LIGHT, 1.0)
-				if l >= 2:  # galão extra na traseira
-					ci.draw_rect(Rect2(-19, -10 - l, 6, 6 + l), P.MOSS)
-					ci.draw_rect(Rect2(-18, -11 - l, 3, 1.5), P.STEEL)
-			"motor":
-				var s := 7.0 + l * 1.2
-				ci.draw_rect(Rect2(-3, -4, s, s * 0.8), P.SLATE_LIGHT)
-				for i in 2 + l:
-					ci.draw_line(Vector2(-2, -3 + i * 1.6), Vector2(-3 + s - 1, -3 + i * 1.6), P.STEEL, 0.8)
-				if l >= 3:
-					ci.draw_rect(Rect2(-3, -4 - 2, s, 2), P.CHROME)
-				# escapamento
-				ci.draw_line(Vector2(-1, 3), Vector2(-20, 1), P.CHROME.darkened(0.25 - l * 0.05), 2.0)
-			"transmissao":
-				var sp := 2.5 + l * 0.6
-				ci.draw_arc(rear, sp, 0, TAU, 10, P.STEEL, 1.2)
-				ci.draw_line(rear + Vector2(0, -sp), Vector2(2, 0), P.RUBBER.lightened(0.25), 1.0)
-				ci.draw_line(rear + Vector2(0, sp), Vector2(2, 3), P.RUBBER.lightened(0.25), 1.0)
-			"pneus":
-				pass  # desenhado nas rodas (cravos)
-			"grade":
-				var gh := 8.0 + l * 2.0
-				var base_x := 22.0
-				ci.draw_line(Vector2(base_x, -6 - gh * 0.4), Vector2(base_x + 4 + l, 4), P.STEEL, 2.0)
-				for i in l + 1:
-					var y := -6.0 - gh * 0.4 + i * (gh / (l + 1))
-					ci.draw_line(Vector2(base_x - 1, y), Vector2(base_x + 3 + l * 0.8, y + 2), P.STEEL.lightened(0.1), 1.2)
-				if l >= 3:
 					ci.draw_colored_polygon(PackedVector2Array([
-						Vector2(base_x + 4 + l, 4), Vector2(base_x + 9 + l, 6), Vector2(base_x + 4 + l, 6)]), P.CHROME)
+						Vector2(-half - len + 4, y0 + 1.5), Vector2(-half - len - flick * 0.5, y0 + 3), Vector2(-half - len + 4, y0 + 4.5)]),
+						P.BONE)
+			"transmissao":
+				# cardã e diferencial por baixo do assoalho
+				var sp := 2.5 + l * 0.7
+				ci.draw_line(Vector2(-ax, 7), Vector2(ax, 7), P.STEEL.darkened(0.3), 1.5 + l * 0.3)
+				ci.draw_circle(Vector2(-ax + 5, 7), sp, P.SLATE_LIGHT)
+				ci.draw_arc(Vector2(-ax + 5, 7), sp, 0, TAU, 10, P.STEEL, 1.0)
+	# carroceria
+	var body := PackedVector2Array([
+		Vector2(-half, -9), Vector2(-half + 2, -10), Vector2(-17, -10), Vector2(16, -10),
+		Vector2(half - 2, -7), Vector2(half, -5), Vector2(half, 5), Vector2(half - 2, 6), Vector2(-half + 2, 6), Vector2(-half, 5)])
+	ci.draw_colored_polygon(body, paint)
+	var cabin := PackedVector2Array([Vector2(-26, -10), Vector2(-21, -21), Vector2(5, -21), Vector2(15, -10)])
+	ci.draw_colored_polygon(cabin, paint.darkened(0.08))
+	# janelas e coluna do meio
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-23, -11), Vector2(-19.5, -19), Vector2(-7, -19), Vector2(-7, -11)]), glass)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-5, -11), Vector2(-5, -19), Vector2(4, -19), Vector2(12, -11)]), glass)
+	ci.draw_line(Vector2(-20, -18.5), Vector2(-9, -18.5), Color(P.SPORE_CYAN, 0.18), 1.0)  # reflexo
+	# Kaelen ao volante
+	ci.draw_line(Vector2(-1, -11), Vector2(0, -14), P.JACKET, 3.0)
+	ci.draw_circle(Vector2(0.5, -16), 2.6, P.SKIN)
+	ci.draw_arc(Vector2(0.2, -16.5), 2.6, PI * 1.05, PI * 1.95, 8, Color("2a1d14"), 1.6)
+	ci.draw_line(Vector2(2, -13), Vector2(7, -12.5), P.SKIN.darkened(0.1), 1.2)
+	# frisos, portas, maçaneta e ferrugem
+	ci.draw_line(Vector2(-half, -9.5), Vector2(-17, -9.5), paint.lightened(0.2), 1.0)
+	ci.draw_line(Vector2(16, -9.5), Vector2(half - 2, -6.5), paint.lightened(0.2), 1.0)
+	ci.draw_line(Vector2(-half + 1, -3), Vector2(half - 1, -3), paint.darkened(0.25), 1.0)
+	ci.draw_line(Vector2(-6, -10), Vector2(-6, 4), paint.darkened(0.3), 1.0)
+	ci.draw_line(Vector2(13, -10), Vector2(13, 4), paint.darkened(0.3), 1.0)
+	ci.draw_line(Vector2(-12, 5.5), Vector2(10, 5.5), paint.darkened(0.35), 1.0)  # soleira
+	ci.draw_line(Vector2(-3, -7), Vector2(0, -7), P.CHROME.darkened(0.2), 1.0)
+	ci.draw_circle(Vector2(-half + 4, 0), 2.0, P.RUST)
+	ci.draw_circle(Vector2(-half + 5, 2), 1.4, P.RUST.darkened(0.2))
+	ci.draw_circle(Vector2(8, 3), 1.6, P.RUST)
+	# caixas de roda
+	for sx: float in [-1.0, 1.0]:
+		var arch := PackedVector2Array()
+		for i in 13:
+			arch.append(Vector2(sx * ax, rest) + Vector2.from_angle(PI + PI * i / 12.0) * (r + 1.5))
+		ci.draw_colored_polygon(arch, Color("120f0d"))
+	# para-choques, farol e lanterna
+	ci.draw_line(Vector2(-half - 1, 3), Vector2(-half + 5, 3), P.STEEL, 2.0)
+	ci.draw_line(Vector2(half - 5, 3), Vector2(half + 1, 3), P.STEEL, 2.0)
+	ci.draw_rect(Rect2(half - 3, -6, 3, 3), P.SPORE_AMBER.lightened(0.4))
+	ci.draw_rect(Rect2(-half, -8, 2, 3), P.DANGER)
+	# peças por cima da carroceria
+	for part in car_parts(levels):
+		if lost.has(part["id"]):
+			continue
+		var l: int = part["level"]
+		match part["id"]:
+			"tanque":
+				ci.draw_circle(Vector2(-half + 5, -6), 1.2, P.SLATE_DARK)  # tampa do tanque
+				if l >= 1:  # galão no porta-malas
+					ci.draw_rect(Rect2(-half + 1, -17, 7, 7), P.MOSS)
+					ci.draw_rect(Rect2(-half + 2, -18, 3, 1.5), P.STEEL)
+				if l >= 2:  # bagageiro de teto com galões extras
+					ci.draw_line(Vector2(-20, -22.5), Vector2(4, -22.5), P.STEEL, 1.2)
+					for i in l - 1:
+						ci.draw_rect(Rect2(-19 + i * 7, -28.5, 6, 6), P.MOSS.lightened(0.05 * i))
+						ci.draw_line(Vector2(-18 + i * 7, -27), Vector2(-14 + i * 7, -27), P.MOSS_LIGHT, 1.0)
+			"motor":
+				# tomada de ar no capô e escapamento
+				if l >= 1:
+					var sw := 5.0 + l * 2.0
+					ci.draw_colored_polygon(PackedVector2Array([Vector2(18, -10), Vector2(18 + sw * 0.3, -10 - 1.5 - l * 0.6),
+						Vector2(18 + sw, -10 - 1.5 - l * 0.6), Vector2(18 + sw + 1.5, -9)]), P.SLATE_LIGHT)
+				if l >= 3:
+					ci.draw_rect(Rect2(19, -14.5 - l * 0.4, 6, 2.5), P.CHROME)
+				ci.draw_line(Vector2(-half + 4, 3), Vector2(-half - 3 - l, 3), P.CHROME.darkened(0.3 - l * 0.05), 1.5 + l * 0.3)
+			"grade":
+				# aríete / grade frontal
+				var gh := 7.0 + l * 2.5
+				var fx := half + 1.0
+				ci.draw_line(Vector2(fx, 3), Vector2(fx + 2 + l, 3 - gh), P.STEEL, 2.0)
+				ci.draw_line(Vector2(fx, 3), Vector2(fx + 3 + l, 4), P.STEEL, 2.0)
+				for i in l + 1:
+					var y := 3.0 - gh * (i + 1) / (l + 1.5)
+					ci.draw_line(Vector2(fx - 1, y), Vector2(fx + 2 + l * (1.0 - float(i) / (l + 1)), y), P.STEEL.lightened(0.1), 1.2)
+				if l >= 3:
+					for i in 2:
+						var y := 2.0 - i * gh * 0.45
+						ci.draw_colored_polygon(PackedVector2Array([
+							Vector2(fx + 2 + l, y - 1.5), Vector2(fx + 7 + l, y), Vector2(fx + 2 + l, y + 1.5)]), P.CHROME)
 			"arma":
-				var gl := 8.0 + l * 2.0
-				ci.draw_rect(Rect2(8, -22, 6, 4), P.SLATE_LIGHT)
-				ci.draw_line(Vector2(14, -20), Vector2(14 + gl, -20), P.STEEL, 1.6 + l * 0.2)
+				var m := gun_muzzle(l)
+				ci.draw_rect(Rect2(-6, -24, 10, 3), P.SLATE_LIGHT)
+				ci.draw_rect(Rect2(-3, -27, 7, 4), P.SLATE_LIGHT.lightened(0.1))
+				ci.draw_line(Vector2(4, m.y), m, P.STEEL, 1.6 + l * 0.2)
 				if l >= 2:
-					ci.draw_rect(Rect2(6, -19, 4, 3), P.MOSS)  # caixa de munição
-	# assento e paralama
-	ci.draw_line(Vector2(-14, -9), Vector2(-1, -9), Color("221c18"), 3.0)
-	ci.draw_arc(rear, r + 2.0, PI * 1.05, PI * 1.6, 6, paint.darkened(0.3), 1.6)
-	ci.draw_arc(front, r + 2.0, PI * 1.3, PI * 1.9, 6, paint.darkened(0.3), 1.6)
-	# guidão e farol
-	ci.draw_line(head_tube, head_tube + Vector2(-3, -5), P.STEEL, 1.6)
-	ci.draw_circle(head_tube + Vector2(3, 0), 2.2, P.SPORE_AMBER.lightened(0.4))
-	draw_wheel(ci, rear, r, ang, pneus)
-	draw_wheel(ci, front, r, ang, pneus)
-	# piloto inclinado para a frente
-	draw_person(ci, {
-		"hip": Vector2(-7, -11), "shoulder": Vector2(2, -19), "head": Vector2(5, -23),
-		"hand_a": head_tube + Vector2(-3, -5), "hand_b": head_tube + Vector2(-4, -4),
-		"foot_a": Vector2(-1, -1), "foot_b": Vector2(-3, -1),
-	})
-
-
-static func draw_skate(ci: CanvasItem, d: Dictionary) -> void:
-	var w: Array = d.get("wheels", [Vector2(-8, 4), Vector2(8, 4)])
-	var r: float = d.get("wheel_r", 3.5)
-	var crouch: float = d.get("crouch", 0.0)
-	var push: float = d.get("push_phase", 0.0)
-	var deck_y: float = (w[0].y + w[1].y) * 0.5 - r - 1.5
-	ci.draw_line(Vector2(w[0].x - 4, deck_y - 1.5), Vector2(w[1].x + 4, deck_y - 1.5), P.OCHRE, 2.2)
-	ci.draw_line(Vector2(w[0].x - 4, deck_y - 1.5), Vector2(w[0].x - 6, deck_y - 3.5), P.OCHRE, 2.0)
-	ci.draw_line(Vector2(w[1].x + 4, deck_y - 1.5), Vector2(w[1].x + 6, deck_y - 3.5), P.OCHRE, 2.0)
-	for p: Vector2 in w:
-		ci.draw_circle(p, r, P.BONE)
-		ci.draw_circle(p, 1.0, P.STEEL)
-	var hip := Vector2(-1, deck_y - 13 + crouch * 4)
-	var kick := Vector2(-6 + sin(push * TAU) * 6, deck_y - 2 + maxf(0, cos(push * TAU)) * 3) if push > 0 else Vector2(-5, deck_y - 2.5)
-	draw_person(ci, {
-		"hip": hip, "shoulder": hip + Vector2(2, -9 + crouch * 2), "foot_a": Vector2(5, deck_y - 2.5),
-		"foot_b": kick, "hand_a": hip + Vector2(9, -4), "hand_b": hip + Vector2(-7, -3),
-	})
-
-
-static func draw_patinete(ci: CanvasItem, d: Dictionary) -> void:
-	var w: Array = d.get("wheels", [Vector2(-10, 5), Vector2(10, 5)])
-	var r: float = d.get("wheel_r", 4.0)
-	var ang: float = d.get("wheel_angle", 0.0)
-	var push: float = d.get("push_phase", 0.0)
-	var deck_y: float = (w[0].y + w[1].y) * 0.5 - 1.5
-	ci.draw_line(Vector2(w[0].x - 1, deck_y), Vector2(w[1].x - 3, deck_y), P.SLATE_LIGHT, 2.4)
-	var stem_top := Vector2(w[1].x - 1, deck_y - 22)
-	ci.draw_line(w[1], stem_top, P.STEEL, 1.8)
-	ci.draw_line(stem_top + Vector2(-3, 0), stem_top + Vector2(3, 0), P.RUBBER, 2.0)
-	draw_wheel(ci, w[0], r, ang)
-	draw_wheel(ci, w[1], r, ang)
-	var hip := Vector2(-2, deck_y - 12)
-	var kick := Vector2(-8 + sin(push * TAU) * 7, deck_y + maxf(0, cos(push * TAU)) * 4) if push > 0 else Vector2(-6, deck_y - 1)
-	draw_person(ci, {
-		"hip": hip, "shoulder": hip + Vector2(4, -9), "foot_a": Vector2(1, deck_y - 1),
-		"foot_b": kick, "hand_a": stem_top + Vector2(-1, 0), "hand_b": stem_top + Vector2(-2, 1),
-	})
-
-
-static func draw_bicicleta(ci: CanvasItem, d: Dictionary) -> void:
-	var w: Array = d.get("wheels", [Vector2(-15, 7), Vector2(15, 7)])
-	var r: float = d.get("wheel_r", 7.0)
-	var ang: float = d.get("wheel_angle", 0.0)
-	var crank: float = d.get("crank", 0.0)
-	var bb := Vector2(-1, 4)  # movimento central
-	var seat := Vector2(-6, -9)
-	var head := Vector2(11, -8)
-	draw_wheel(ci, w[0], r, ang)
-	draw_wheel(ci, w[1], r, ang)
-	ci.draw_line(w[0], bb, P.OCHRE, 1.6)
-	ci.draw_line(w[0], seat, P.OCHRE, 1.4)
-	ci.draw_line(seat, bb, P.OCHRE, 1.8)
-	ci.draw_line(seat + Vector2(1, 1), head, P.OCHRE, 1.8)
-	ci.draw_line(bb, head, P.OCHRE, 1.8)
-	ci.draw_line(head, w[1], P.STEEL, 1.6)
-	ci.draw_line(head, head + Vector2(-2, -4), P.STEEL, 1.4)
-	ci.draw_line(seat + Vector2(-3, -1), seat + Vector2(3, -1), Color("221c18"), 2.0)
-	var pa := bb + Vector2.from_angle(crank) * 4.0
-	var pb := bb - Vector2.from_angle(crank) * 4.0
-	ci.draw_line(pa, pb, P.STEEL, 1.2)
-	draw_person(ci, {
-		"hip": seat + Vector2(0, -2), "shoulder": seat + Vector2(9, -11), "head": seat + Vector2(12, -15),
-		"hand_a": head + Vector2(-2, -4), "hand_b": head + Vector2(-3, -3), "foot_a": pa, "foot_b": pb,
-	})
-
-
-static func draw_vehicle(ci: CanvasItem, kind: StringName, d: Dictionary) -> void:
-	match kind:
-		&"skate":
-			draw_skate(ci, d)
-		&"patinete":
-			draw_patinete(ci, d)
-		&"bicicleta":
-			draw_bicicleta(ci, d)
-		_:
-			draw_moto(ci, d)
+					ci.draw_rect(Rect2(-9, -26, 4, 3), P.MOSS)  # caixa de munição
+	draw_wheel(ci, w[0], r, ang, pneus)
+	draw_wheel(ci, w[1], r, ang, pneus)

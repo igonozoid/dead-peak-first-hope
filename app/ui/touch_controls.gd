@@ -1,21 +1,28 @@
 extends Control
-## Controles por toque (celular): botões desenhados por código que apertam e
-## soltam as mesmas ações do InputMap (core/input_setup.gd), então a moto, a
-## bicicleta e o Kaelen a pé não sabem se o comando veio do teclado ou do dedo.
-## Multitoque: cada dedo segura um botão e pode deslizar entre ◀ e ▶.
+## Controles por toque (celular), estilo Earn to Die: exatamente 3 botões
+## desenhados por código que apertam e soltam as mesmas ações do InputMap
+## (core/input_setup.gd), então o carro não sabe se o comando veio do teclado
+## ou do dedo.
+##   ◀ Trás (frear/ré) no canto inferior esquerdo
+##   ▶ Frente (acelerar) no canto inferior direito
+##   Propulsor logo acima do ▶ (apagado se o carro ainda não tem propulsor)
+## No ar, ▶ e ◀ também giram o carro. Multitoque: cada dedo segura um botão.
 ## Aparece conforme Configurações › Controles na tela (automático = só em tela
 ## de toque). O mouse físico também aperta (para testar no PC).
 
 const P := preload("res://gfx/palette.gd")
 
-const SIDE := 62.0
+const SIDE := 66.0
+const BOOST_SIDE := 54.0
 const GAP := 8.0
 const MARGIN := 10.0
 const MOUSE_FINGER := -100
 
-## id -> {action, rect, modes}; rect é recalculado pelo tamanho da tela.
+## id -> {action, rect}; rect é recalculado pelo tamanho da tela.
 var buttons: Dictionary = {}
-var mode := "moto"
+## O carro tem propulsor instalado / ainda tem carga.
+var has_boost := false
+var boost_ready := false
 var _fingers: Dictionary = {}  # índice do dedo -> id do botão
 var _held: Dictionary = {}  # ação -> quantos dedos seguram
 
@@ -24,11 +31,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	buttons = {
-		"frear": {"action": "frear", "modes": ["moto", "leve", "pe"]},
-		"acelerar": {"action": "acelerar", "modes": ["moto", "leve", "pe"]},
-		"baixo": {"action": "baixo", "modes": ["moto", "leve"]},
-		"cima": {"action": "cima", "modes": ["moto", "leve", "pe"]},
-		"propulsor": {"action": "propulsor", "modes": ["moto", "leve", "pe"]},
+		"frear": {"action": "frear"},
+		"acelerar": {"action": "acelerar"},
+		"propulsor": {"action": "propulsor"},
 	}
 	resized.connect(_layout)
 	_layout()
@@ -39,18 +44,18 @@ func _layout() -> void:
 	var h := size.y if size.y > 0.0 else 360.0
 	var y := h - MARGIN - SIDE
 	buttons["frear"]["rect"] = Rect2(MARGIN, y, SIDE, SIDE)
-	buttons["acelerar"]["rect"] = Rect2(MARGIN + SIDE + GAP, y, SIDE, SIDE)
-	buttons["cima"]["rect"] = Rect2(w - MARGIN - SIDE, y, SIDE, SIDE)
-	buttons["baixo"]["rect"] = Rect2(w - MARGIN - SIDE * 2.0 - GAP, y, SIDE, SIDE)
-	buttons["propulsor"]["rect"] = Rect2(w - MARGIN - SIDE, y - SIDE - GAP, SIDE, SIDE)
+	buttons["acelerar"]["rect"] = Rect2(w - MARGIN - SIDE, y, SIDE, SIDE)
+	var bx := w - MARGIN - SIDE + (SIDE - BOOST_SIDE) * 0.5
+	buttons["propulsor"]["rect"] = Rect2(bx, y - GAP - BOOST_SIDE, BOOST_SIDE, BOOST_SIDE)
 	queue_redraw()
 
 
-func set_mode(m: String) -> void:
-	if m == mode or m == "":
+## O nível mostra o propulsor apagado até o carro ter um (e sem carga).
+func set_boost(installed: bool, ready: bool) -> void:
+	if installed == has_boost and ready == boost_ready:
 		return
-	mode = m
-	release_all()
+	has_boost = installed
+	boost_ready = ready
 	queue_redraw()
 
 
@@ -58,8 +63,7 @@ func set_mode(m: String) -> void:
 ## A área de toque é um pouco maior que o desenho, para o dedo não escorregar.
 func button_at(pos: Vector2) -> String:
 	for id: String in buttons:
-		var b: Dictionary = buttons[id]
-		if mode in b["modes"] and (b["rect"] as Rect2).grow(GAP * 0.5).has_point(pos):
+		if (buttons[id]["rect"] as Rect2).grow(GAP * 0.5).has_point(pos):
 			return id
 	return ""
 
@@ -132,16 +136,11 @@ func _notification(what: int) -> void:
 
 func _label(id: String) -> String:
 	match id:
-		"cima":
-			return tr("Pular") if mode == "pe" else tr("Empinar")
-		"baixo":
-			return tr("Inclinar")
+		"frear":
+			return tr("Trás")
+		"acelerar":
+			return tr("Frente")
 		"propulsor":
-			match mode:
-				"pe":
-					return tr("Golpe")
-				"leve":
-					return tr("Arrancar")
 			return tr("Propulsor")
 	return ""
 
@@ -149,54 +148,30 @@ func _label(id: String) -> String:
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	for id: String in buttons:
-		var b: Dictionary = buttons[id]
-		if not mode in b["modes"]:
-			continue
-		var r: Rect2 = b["rect"]
+		var r: Rect2 = buttons[id]["rect"]
 		var held := is_held(id)
+		# propulsor apagado: sem peça instalada ou sem carga
+		var dim := id == "propulsor" and not (has_boost and boost_ready)
 		var c := r.get_center()
 		var rad := r.size.x * 0.5
-		draw_circle(c, rad, Color(P.SPORE_AMBER, 0.28) if held else Color(P.HUD_BG, 0.45))
-		draw_arc(c, rad - 1.0, 0.0, TAU, 40, Color(P.SPORE_AMBER if held else P.HUD_TEXT, 0.75 if held else 0.35), 1.5)
-		var ink := Color(P.HUD_TEXT, 0.95 if held else 0.7)
-		_icon(id, c, rad * 0.42, ink)
-		var text := _label(id)
-		if text != "":
-			draw_string(font, Vector2(r.position.x, r.end.y - 9.0), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 7, Color(ink, 0.8))
+		var alpha := 0.35 if dim else 1.0
+		draw_circle(c, rad, Color(P.SPORE_AMBER, 0.28) if held and not dim else Color(P.HUD_BG, 0.45 * alpha))
+		draw_arc(c, rad - 1.0, 0.0, TAU, 40, Color(P.SPORE_AMBER if held else P.HUD_TEXT, (0.75 if held else 0.35) * alpha), 1.5)
+		var ink := Color(P.HUD_TEXT, (0.95 if held else 0.7) * alpha)
+		_icon(id, c, rad * 0.4, ink)
+		draw_string(font, Vector2(r.position.x, r.end.y - 8.0), _label(id), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 7, Color(ink, ink.a * 0.85))
 
 
 func _icon(id: String, c: Vector2, s: float, ink: Color) -> void:
+	c += Vector2(0, -s * 0.2)
 	match id:
 		"frear":
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-s, 0), c + Vector2(s * 0.7, -s), c + Vector2(s * 0.7, s)]), ink)
 		"acelerar":
 			draw_colored_polygon(PackedVector2Array([c + Vector2(s, 0), c + Vector2(-s * 0.7, -s), c + Vector2(-s * 0.7, s)]), ink)
-		"cima":
-			if mode == "pe":
-				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, s * 0.6), c + Vector2(-s, s * 0.6)]), ink)
-			else:
-				_turn_arrow(c, s, -1.0, ink)
-		"baixo":
-			_turn_arrow(c, s, 1.0, ink)
 		"propulsor":
-			if mode == "pe":
-				# golpe: barra de ferro em diagonal com rastro
-				draw_line(c + Vector2(-s, s), c + Vector2(s, -s), ink, 3.0)
-				draw_arc(c, s * 1.1, -PI * 0.9, -PI * 0.2, 12, Color(ink, 0.5), 1.5)
-			else:
-				# chama do propulsor
-				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 1.1), c + Vector2(s * 0.7, s * 0.2),
-					c + Vector2(0, s), c + Vector2(-s * 0.7, s * 0.2)]), ink)
-				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.3), c + Vector2(s * 0.3, s * 0.3),
-					c + Vector2(0, s * 0.7), c + Vector2(-s * 0.3, s * 0.3)]), Color(P.BOOST, ink.a))
-
-
-## Seta curva: dir -1 gira para trás (empinar), +1 para frente.
-func _turn_arrow(c: Vector2, s: float, dir: float, ink: Color) -> void:
-	var a0 := -PI * 0.15 if dir < 0.0 else PI * 1.15
-	var a1 := -PI * 0.85 if dir < 0.0 else PI * 1.85
-	draw_arc(c + Vector2(0, s * 0.25), s, a0, a1, 16, ink, 2.5)
-	var tip := c + Vector2(0, s * 0.25) + Vector2.from_angle(a1) * s
-	var tangent := Vector2.from_angle(a1 + (PI * 0.5 if a1 > a0 else -PI * 0.5))
-	var side := tangent.orthogonal()
-	draw_colored_polygon(PackedVector2Array([tip + tangent * s * 0.5, tip + side * s * 0.4, tip - side * s * 0.4]), ink)
+			# chama do propulsor
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 1.1), c + Vector2(s * 0.7, s * 0.2),
+				c + Vector2(0, s), c + Vector2(-s * 0.7, s * 0.2)]), ink)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.3), c + Vector2(s * 0.3, s * 0.3),
+				c + Vector2(0, s * 0.7), c + Vector2(-s * 0.3, s * 0.3)]), Color(P.BOOST, ink.a))

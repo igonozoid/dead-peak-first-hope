@@ -43,7 +43,7 @@ static func generate(seed_value: int, overrides: Dictionary = {}) -> Dictionary:
 	var ph_b := rng.randf() * TAU
 	var ramp_h: float = c["ramp_h"]
 	# inclinação máxima da rampa (1,5·h/len) fica abaixo de ~22° para dar
-	# para subir pedalando; o salto vem da velocidade, não de um muro
+	# para subir acelerando; o salto vem da velocidade, não de um muro
 	var ramp_len: float = maxf(c["ramp_len"], ramp_h * MAX_RAMP_RATIO)
 
 	var ramps := PackedFloat32Array()

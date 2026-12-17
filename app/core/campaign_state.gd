@@ -1,17 +1,18 @@
 extends RefCounted
-## Estado da campanha: sucata, progresso do prólogo, ato e upgrades.
-## Puro (sem nós) para ser testado e serializado em JSON.
+## Estado da campanha: sucata, ato, upgrades do carro e se a cartela de
+## abertura já foi vista. Puro (sem nós) para ser testado e serializado em JSON.
 
 const UpgradeDefs := preload("res://core/upgrade_defs.gd")
 const Balance := preload("res://core/balance.gd")
 
-## Fases do prólogo (PRD §2). Índice 0..3; PROLOGUE_DONE = 4.
-const PROLOGUE_PHASES: Array[String] = ["0.1", "0.2", "0.3", "0.4"]
-const PROLOGUE_DONE := 4
 const MAX_ACT := 3
+const SAVE_VERSION := 2
+## O único veículo do vertical slice (chave dos upgrades).
+const VEHICLE := "carro"
 
 var scrap: int = 0
-var prologue_phase: int = 0
+## A cartela "Dia 0" (fuga da cidade no carro da oficina) já foi mostrada.
+var intro_seen: bool = false
 var act: int = 1
 var upgrades: Dictionary = {}  # veículo (String) -> {slot: nível}
 var best_distance_m: float = 0.0
@@ -31,21 +32,7 @@ var settings: Dictionary = {
 
 
 func _init() -> void:
-	upgrades["moto"] = UpgradeDefs.empty_levels()
-
-
-func is_prologue_done() -> bool:
-	return prologue_phase >= PROLOGUE_DONE
-
-
-func current_phase_id() -> String:
-	if is_prologue_done():
-		return "1"
-	return PROLOGUE_PHASES[prologue_phase]
-
-
-func complete_prologue_phase() -> void:
-	prologue_phase = mini(prologue_phase + 1, PROLOGUE_DONE)
+	upgrades[VEHICLE] = UpgradeDefs.empty_levels()
 
 
 func levels_for(vehicle: String) -> Dictionary:
@@ -91,13 +78,12 @@ func record_run(distance_m: float, kills: int, crates: int) -> int:
 
 func unlock_all() -> void:
 	unlocked_all = true
-	prologue_phase = PROLOGUE_DONE
+	intro_seen = true
 
 
 func set_act(n: int) -> void:
 	act = clampi(n, 1, MAX_ACT)
-	if not is_prologue_done():
-		prologue_phase = PROLOGUE_DONE
+	intro_seen = true
 
 
 func to_dict() -> Dictionary:
@@ -108,9 +94,9 @@ func to_dict() -> Dictionary:
 			lv[String(s)] = int(upgrades[v][s])
 		up[v] = lv
 	return {
-		"version": 1,
+		"version": SAVE_VERSION,
 		"scrap": scrap,
-		"prologue_phase": prologue_phase,
+		"intro_seen": intro_seen,
 		"act": act,
 		"upgrades": up,
 		"best_distance_m": best_distance_m,
@@ -124,18 +110,26 @@ func to_dict() -> Dictionary:
 static func from_dict(d: Dictionary) -> RefCounted:
 	var s: RefCounted = load("res://core/campaign_state.gd").new()
 	s.scrap = maxi(int(d.get("scrap", 0)), 0)
-	s.prologue_phase = clampi(int(d.get("prologue_phase", 0)), 0, PROLOGUE_DONE)
+	s.runs = int(d.get("runs", 0))
+	# saves da versão 1 tinham o prólogo a pé/skate/patinete/bicicleta: quem já
+	# começou o jogo não vê a cartela de abertura de novo
+	s.intro_seen = bool(d.get("intro_seen", false)) or int(d.get("prologue_phase", 0)) > 0 or s.runs > 0
 	s.act = clampi(int(d.get("act", 1)), 1, MAX_ACT)
 	s.best_distance_m = float(d.get("best_distance_m", 0.0))
 	s.total_kills = int(d.get("total_kills", 0))
-	s.runs = int(d.get("runs", 0))
 	s.unlocked_all = bool(d.get("unlocked_all", false))
 	var up: Dictionary = d.get("upgrades", {})
-	for v in up:
+	for v: String in up:
+		if not up[v] is Dictionary:
+			continue
 		var lv := UpgradeDefs.empty_levels()
 		for slot in UpgradeDefs.SLOTS:
 			lv[slot] = clampi(int(up[v].get(String(slot), 0)), 0, UpgradeDefs.MAX_LEVEL)
-		s.upgrades[v] = lv
+		# a moto do save antigo vira o carro (o que foi comprado não se perde)
+		var key := VEHICLE if v == "moto" and not up.has(VEHICLE) else v
+		if key == "moto":
+			continue
+		s.upgrades[key] = lv
 	var st: Dictionary = d.get("settings", {})
 	for k in st:
 		if s.settings.has(k):

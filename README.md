@@ -4,7 +4,7 @@
 
 # DEAD PEAK: First Hope
 
-**Ação e física veicular em 2D: fuja da cidade infectada, improvise o que tiver rodas e suba a montanha até o bunker soviético que guarda a cura.**
+**Ação e física veicular em 2D: fuja da cidade infectada num carro velho, transforme a lata-velha com sucata e suba a montanha até o bunker soviético que guarda a cura.**
 
 [![build](https://github.com/igonozoid/dead-peak-first-hope/actions/workflows/build.yml/badge.svg)](https://github.com/igonozoid/dead-peak-first-hope/actions/workflows/build.yml)
 ![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf?logo=godotengine&logoColor=white)
@@ -12,13 +12,13 @@
 ![Status](https://img.shields.io/badge/status-protótipo%20(M1)-d9493a)
 ![Idiomas](https://img.shields.io/badge/PT%20·%20EN%20·%20ES-3d4f3d)
 
-<img src="docs/screenshots/07_ato1_moto.png" alt="Kaelen sobe a Estrada Vicinal de moto, com o propulsor aceso e o farol cortando a noite, enquanto um infectado espera no alto do morro" width="100%">
+<img src="docs/screenshots/09_toque_com_propulsor.png" alt="Kaelen sobe a Estrada Vicinal num hatch velho com aríete, arma de teto e propulsor aceso, com os 3 botões de toque na tela: Trás, Frente e Propulsor" width="100%">
 
 </div>
 
 > [!WARNING]
-> **Protótipo em desenvolvimento.** Este é um vertical slice: só o Prólogo e um trecho do Ato I
-> estão jogáveis, e mecânicas, arte e balanceamento ainda vão mudar. Espere bugs e conteúdo
+> **Protótipo em desenvolvimento.** Este é um vertical slice: só um trecho do Ato I
+> está jogável, e mecânicas, arte e balanceamento ainda vão mudar. Espere bugs e conteúdo
 > incompleto.
 
 ---
@@ -35,14 +35,12 @@ genético raro, gente ou bicho, vira um hospedeiro canibal.
 **Semana 3.** Uma transmissão automática em onda curta, em **4625 kHz**, repete as coordenadas do
 Monte Kholodny e fala de amostras de imunidade guardadas no **Setor 4**.
 
-**Kaelen Vance**, mecânico da zona metropolitana, sobreviveu ao colapso. Agora ele precisa sair da
-cidade com o que encontrar pelo caminho, primeiro a pé, depois de skate, patinete e bicicleta, até
-achar uma oficina, consertar uma moto e começar a subida.
+**Kaelen Vance**, mecânico da zona metropolitana, sobreviveu ao colapso. Ele tira da oficina um
+carro soviético velho, que mal pega no tranco, e foge da cidade rumo à serra.
 
 | Etapa | Veículo | O caminho |
 |---|---|---|
-| **Prólogo — A Fuga da Cidade** | A pé · skate · patinete · bicicleta | Becos, ladeiras e destroços até a oficina abandonada |
-| **Ato I — Estrada Vicinal** | **Moto** | Ágil e com saltos longos, mas pouco protegida contra hordas |
+| **Ato I — Estrada Vicinal** | **Hatch velho da oficina** | Estável e fácil de guiar; ganha aríete, propulsor, arma de teto e pneus maiores |
 | **Ato II — Serra Esporulada** | **Sedan urbano** | Grade frontal, propulsor e tanque maior na serra tomada por esporos |
 | **Ato III — Perímetro Soviético** | **Picape 4x4** | Rochas, lobos e ursos infectados, e o portão do bunker |
 
@@ -54,49 +52,49 @@ achar uma oficina, consertar uma moto e começar a subida.
 <table>
   <tr>
     <td><img src="docs/screenshots/01_menu.png" alt="Menu principal com o Monte Kholodny sob esporos"><br><sub>O menu, com o Monte Kholodny sob a chuva de esporos</sub></td>
-    <td><img src="docs/screenshots/02_a_pe.png" alt="Fase 0.1, a pé, com lanterna"><br><sub><b>Fase 0.1</b> — a pé, de lanterna e bastão no beco</sub></td>
+    <td><img src="docs/screenshots/02_dia0.png" alt="Cartela Dia 0: Kaelen foge num carro velho da oficina e o rádio chia 4625 kHz"><br><sub><b>Dia 0</b> — a fuga começa no carro da oficina</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/03_skate.png" alt="Fase 0.2, de skate, rumo a uma rampa"><br><sub><b>Fase 0.2</b> — embalo de skate ladeira abaixo</sub></td>
-    <td><img src="docs/screenshots/04_bicicleta.png" alt="Fase 0.4, de bicicleta, com um infectado à frente"><br><sub><b>Fase 0.4</b> — fôlego contado até a oficina</sub></td>
+    <td><img src="docs/screenshots/03_garagem_fabrica.png" alt="Garagem com o hatch de fábrica"><br><sub>A Garagem, com o carro como saiu da oficina</sub></td>
+    <td><img src="docs/screenshots/04_garagem_upgrades.png" alt="Garagem com o carro cheio de upgrades"><br><sub>O mesmo carro com aríete, galões, propulsor, arma de teto e pneus maiores</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/05_garagem.png" alt="Garagem com a moto de fábrica"><br><sub>A Garagem, com a moto como saiu da oficina</sub></td>
-    <td><img src="docs/screenshots/06_garagem_upgrades.png" alt="Garagem com a moto cheia de upgrades"><br><sub>A mesma moto com grade, propulsor e arma de teto</sub></td>
+    <td><img src="docs/screenshots/05_ato1_fabrica.png" alt="O carro de fábrica sobe a Estrada Vicinal à noite"><br><sub><b>Ato I</b> — o carro de fábrica na Estrada Vicinal</sub></td>
+    <td><img src="docs/screenshots/09_toque_fabrica.png" alt="Ato I no celular com os 3 botões: Trás, Frente e Propulsor apagado"><br><sub>No celular, só 3 botões: ◀ Trás, ▶ Frente e Propulsor</sub></td>
   </tr>
 </table>
 
 ## 🎮 Como se joga
 
 Corra, gaste o combustível, junte sucata e volte mais forte. Cada tentativa termina quando o tanque
-seca ou o chassi não aguenta mais, e a sucata vem da distância percorrida, dos infectados atropelados
+seca ou o carro capota, e a sucata vem da distância percorrida, dos infectados atropelados
 e das caixas quebradas. Na Garagem, ela vira peça nova, e a próxima corrida vai mais longe.
 
-- **Prólogo em quatro micro-fases**: correr e golpear a pé, embalar e girar no ar de skate, desviar
-  de patinete e administrar o fôlego na bicicleta.
-- **Uma física de duas rodas para tudo**: suspensão com mola e amortecedor, tração limitada pela
-  aderência e controle de inclinação no ar, com ajuda no pouso.
+- **Só 3 comandos, como em Earn to Die**: frente, trás e o propulsor. No ar, frente e trás giram o
+  carro; sem comando, a ajuda no pouso nivela.
+- **Um carro de verdade**: dois eixos, suspensão com mola e amortecedor, tração nas 4 rodas
+  limitada pela aderência e centro de massa baixo. Só capota se o teto bater no chão.
 - **7 categorias de upgrade**: motor, transmissão, pneus e suspensão, tanque, grade e blindagem,
-  propulsor e arma de teto. Cada peça comprada aparece na hora no veículo.
+  propulsor e arma de teto. Cada peça comprada aparece na hora no carro.
 - **Terreno procedural** gerado por semente, com rampas, ladeiras e checkpoints de altitude.
 - **Ronco do motor sintetizado em tempo real** conforme o RPM, e todos os efeitos gerados por código.
 - **Três idiomas**: Português, English e Español.
-- **Console de testes** na tecla `=`: `ajuda`, `god`, `combustivel`, `sucata N`, `ato N`,
-  `fase 0.1..0.4` e `desbloquear_tudo`.
+- **Console de testes** na tecla `=`: `ajuda`, `god`, `combustivel`, `sucata N`, `ato N` e
+  `desbloquear_tudo`.
 
 ### Controles
 
-| Ação | Teclado | Controle |
-|---|---|---|
-| Acelerar / correr / pedalar / remar | **D** ou → | A / analógico |
-| Frear / ré | **A** ou ← | B / analógico |
-| Pular (no chão) / inclinar no ar | **W** / **S** ou ↑ / ↓ | Analógico |
-| Propulsor · impulso · arrancada · bastão | **Espaço** ou **Shift** | X |
-| Pausa | Esc | Start |
-| Console de testes | **=** | — |
+| Ação | Teclado | Controle | Celular |
+|---|---|---|---|
+| **Frente** (acelerar; no ar, nariz para cima) | **D** ou → | A, analógico ou gatilho direito | ▶ no canto inferior direito |
+| **Trás** (frear e dar ré; no ar, nariz para baixo) | **A** ou ← | B, analógico ou gatilho esquerdo | ◀ no canto inferior esquerdo |
+| **Propulsor** (depois de comprado) | **Espaço** ou **Shift** | X | botão acima do ▶ |
+| Pausa | Esc | Start | ❚❚ ou Voltar |
+| Console de testes | **=** | — | — |
 
-As teclas podem ser trocadas em **Configurações**, que também tem idioma, resolução, volumes,
-gore e efeitos.
+Em **Configurações** ficam idioma, controles na tela, sons, volume, vibração, efeitos, gore e
+resolução. O motivo de serem só 3 comandos está na
+[ADR-003](docs/DECISOES.md#adr-003--só-carro-3-controles).
 
 ### Visual
 
@@ -110,13 +108,14 @@ da tela.
 
 ## 🗺️ Situação do projeto
 
-O jogo está no **Marco 1 (vertical slice)**: o Prólogo inteiro jogável, a transição para a moto, a
-Garagem com os 7 upgrades e um trecho de 1,5 km do Ato I para fechar o ciclo corrida → sucata →
-upgrade.
+O jogo está no **Marco 1 (vertical slice)**: a cartela de abertura, o carro da oficina com 3
+controles, a Garagem com os 7 upgrades e um trecho de 1,5 km do Ato I para fechar o ciclo
+corrida → sucata → upgrade. O prólogo a pé, de skate, patinete e bicicleta foi abandonado em
+17/12/2026 ([ADR-003](docs/DECISOES.md#adr-003--só-carro-3-controles)).
 
 | Marco | Conteúdo | |
 |---|---|---|
-| **M1 — Vertical slice** | Prólogo 0.1 a 0.4, moto, Garagem básica | ✅ |
+| **M1 — Vertical slice** | Abertura, carro com 3 controles, Garagem, trecho do Ato I | ✅ |
 | **M2 — Ciclo completo** | Física dos 3 veículos, 7 upgrades, desmonte dinâmico das peças, combustível | ⏳ |
 | **M3 — Conteúdo e lore** | Os 3 Atos com rotas altas e baixas, fauna infectada, chefões de portão, 24 Arquivos Soviéticos | ⏳ |
 | **M4 — Polimento e release** | Áudio e luz completos, traduções, builds para desktop, Android e itch.io | ⏳ |
@@ -145,7 +144,7 @@ Testes headless (terminam em `RESULT: ALL PASS`):
 godot --headless --path app -s tests/test_runner.gd
 ```
 
-Estrutura do código, física de duas rodas e traduções estão em [`app/README.md`](app/README.md).
+Estrutura do código, física do carro e traduções estão em [`app/README.md`](app/README.md).
 ### Publicar uma versão
 
 As versões são geradas e publicadas nesta máquina, sem o GitHub Actions:

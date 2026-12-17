@@ -45,23 +45,20 @@ msgstr "Rear rocket to clear chasms"
 msgid "Disparo automático contra infectados à frente"
 msgstr "Auto-fires at infected ahead"
 
-msgid "Dia 0. Os esporos chegaram à cidade."
-msgstr "Day 0. The spores have reached the city."
+msgid "Dia 0"
+msgstr "Day 0"
 
-msgid "Kaelen Vance precisa sair antes que a rua feche."
-msgstr "Kaelen Vance must get out before the street closes in."
+msgid "Os esporos chegaram à cidade."
+msgstr "The spores have reached the city."
 
-msgid "A Oficina"
-msgstr "The Workshop"
-
-msgid "Entre ferramentas enferrujadas, uma moto velha ainda pega no tranco."
-msgstr "Among rusty tools, an old motorbike still kick-starts."
+msgid "Kaelen Vance foge num carro velho tirado da oficina."
+msgstr "Kaelen Vance flees in an old car pulled from the workshop."
 
 msgid "O rádio chia: 4625 kHz... Monte Kholodny... Setor 4."
 msgstr "The radio crackles: 4625 kHz... Mount Kholodny... Sector 4."
 
-msgid "Use a sucata para melhorar a moto e suba a serra."
-msgstr "Use scrap to upgrade the bike and climb the ridge."
+msgid "Use a sucata para melhorar o carro e suba a serra."
+msgstr "Use scrap to upgrade the car and climb the ridge."
 
 msgid "Ato I concluído"
 msgstr "Act I complete"
@@ -72,20 +69,8 @@ msgstr "End of the vertical slice."
 msgid "A Serra Esporulada espera no Marco 2."
 msgstr "The Spore Ridge awaits in Milestone 2."
 
-msgid "Chegou!"
-msgstr "Made it!"
-
 msgid "Fim do trecho!"
 msgstr "End of the stretch!"
-
-msgid "Tentando de novo..."
-msgstr "Trying again..."
-
-msgid "OFICINA"
-msgstr "WORKSHOP"
-
-msgid "Os infectados te alcançaram!"
-msgstr "The infected caught you!"
 
 msgid "Você caiu!"
 msgstr "You crashed!"
@@ -93,68 +78,20 @@ msgstr "You crashed!"
 msgid "Sem combustível"
 msgstr "Out of fuel"
 
-msgid "Chassi destruído"
-msgstr "Chassis destroyed"
-
-msgid "Fase 0.1 — A Pé"
-msgstr "Stage 0.1 — On Foot"
-
-msgid "A fuga começa no beco"
-msgstr "The escape starts in the alley"
-
-msgid "D para correr · W para pular · Espaço para golpear com o bastão"
-msgstr "D to run · W to jump · Space to swing the bat"
-
-msgid "▶ para correr · Pular · Golpe com o bastão"
-msgstr "▶ to run · Jump · Strike with the bat"
-
-msgid "Fase 0.2 — Skate"
-msgstr "Stage 0.2 — Skateboard"
-
-msgid "Embalo ladeira abaixo"
-msgstr "Rolling downhill"
-
-msgid "D para remar · W pula no chão · W/S inclinam no ar · Espaço dá um impulso"
-msgstr "D to push · W jumps on the ground · W/S tilt in the air · Space gives a kick"
-
-msgid "▶ para remar · Empinar pula no chão · Empinar/Inclinar giram no ar · Arrancar dá um impulso"
-msgstr "▶ to push · Wheelie jumps on the ground · Wheelie/Lean spin in the air · Sprint gives a boost"
-
-msgid "Fase 0.3 — Patinete"
-msgstr "Stage 0.3 — Kick Scooter"
-
-msgid "Velocidade entre destroços"
-msgstr "Speed through the wreckage"
-
-msgid "Pule os destroços com W e desvie dos infectados"
-msgstr "Jump the debris with W and dodge the infected"
-
-msgid "Pule os destroços com Empinar e desvie dos infectados"
-msgstr "Jump the debris with Wheelie and dodge the infected"
-
-msgid "Fase 0.4 — Bicicleta"
-msgstr "Stage 0.4 — Bicycle"
-
-msgid "Fôlego até a oficina"
-msgstr "Keep your breath to the workshop"
-
-msgid "Pedalar gasta fôlego · solte D para recuperar · Espaço = arrancada"
-msgstr "Pedaling costs breath · release D to recover · Space = sprint"
-
-msgid "Pedalar gasta fôlego · solte ▶ para recuperar · Arrancar = arrancada"
-msgstr "Pedaling costs stamina · let go of ▶ to recover · Sprint = burst"
+msgid "Capotou!"
+msgstr "You flipped!"
 
 msgid "Ato I — Estrada Vicinal"
 msgstr "Act I — Back Road"
 
-msgid "A moto da oficina"
-msgstr "The workshop motorbike"
+msgid "O carro da oficina"
+msgstr "The workshop car"
 
-msgid "D acelera · A freia · W/S inclinam · Espaço/Shift = propulsor"
-msgstr "D throttle · A brake · W/S tilt · Space/Shift = booster"
+msgid "D acelera · A freia e dá ré · no ar, D e A giram o carro · Espaço = propulsor"
+msgstr "D accelerates · A brakes and reverses · in the air, D and A rotate the car · Space = booster"
 
-msgid "▶ acelera · ◀ freia · Empinar/Inclinar giram a moto · Propulsor"
-msgstr "▶ throttle · ◀ brake · Wheelie/Lean rotate the bike · Booster"
+msgid "▶ acelera · ◀ freia e dá ré · no ar, ▶ e ◀ giram o carro · Propulsor"
+msgstr "▶ accelerates · ◀ brakes and reverses · in the air, ▶ and ◀ rotate the car · Booster"
 
 msgid "versão %s"
 msgstr "version %s"
@@ -203,12 +140,6 @@ msgstr "FUEL"
 
 msgid "PROP"
 msgstr "BOOST"
-
-msgid "FÔLEGO"
-msgstr "BREATH"
-
-msgid "VIDA"
-msgstr "LIFE"
 
 msgid "Continuar"
 msgstr "Continue"
@@ -306,18 +237,9 @@ msgstr "Light"
 msgid "Nítida"
 msgstr "Sharp"
 
-msgid "Pular"
-msgstr "Jump"
+msgid "Trás"
+msgstr "Back"
 
-msgid "Empinar"
-msgstr "Wheelie"
-
-msgid "Inclinar"
-msgstr "Lean"
-
-msgid "Golpe"
-msgstr "Strike"
-
-msgid "Arrancar"
-msgstr "Sprint"
+msgid "Frente"
+msgstr "Forward"
 

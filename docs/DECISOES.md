@@ -75,3 +75,47 @@ criados localmente), sem passar pelo Actions.
 - Os testes não rodam mais sozinhos a cada push: rode
   `godot --headless --path app -s tests/test_runner.gd` antes de commitar mudanças grandes.
 - Para voltar ao CI automático, basta devolver `push` ao bloco `on:` do workflow.
+
+## ADR-003 — Só carro, 3 controles
+
+- **Data:** 17/12/2026
+- **Status:** Aceita
+- **Decidido por:** Rodrigo (IGNF LAB)
+
+### Contexto
+
+Testando o APK no celular, a fase a pé ficou ruim de jogar e, de skate, não deu para passar da
+segunda rampa. O prólogo tinha quatro micro-fases (a pé, skate, patinete e bicicleta), cada uma com
+regras e botões próprios (pular, inclinar, empinar, golpe, fôlego), e só depois chegava à moto do
+Ato I. No toque isso virava cinco ou seis botões na tela, e cada fase ensinava controles que a
+seguinte já mudava.
+
+### Decisão
+
+- **Sai o prólogo jogável.** O jogo abre com uma cartela curta ("Dia 0": Kaelen Vance foge da cidade
+  num carro velho da oficina; o rádio chia 4625 kHz, Monte Kholodny, Setor 4) e vai direto à
+  Garagem e ao Ato I.
+- **A moto vira carro.** Um hatch soviético velho, de dois eixos, entre-eixos longo, centro de
+  massa baixo e tração nas 4 rodas, bem estável. Ele só cai quando o teto toca o chão ou fica de
+  cabeça para baixo apoiado. As 7 categorias de upgrade, a economia e o Ato I continuam; as peças
+  (grade/aríete, propulsor, arma de teto, galões, pneus maiores) aparecem no carro.
+- **Só 3 controles, como em Earn to Die:** Frente (acelerar), Trás (frear e depois dar ré) e
+  Especial (propulsor), mais a pausa. No ar, Frente gira o nariz para cima e Trás para baixo; sem
+  comando, uma assistência de pouso forte nivela o carro. No chão o carro não empina por tecla.
+  No celular são exatamente 3 botões: ◀ Trás no canto inferior esquerdo, ▶ Frente no canto
+  inferior direito e Propulsor logo acima do ▶ (apagado enquanto não houver propulsor).
+- Saves antigos continuam carregando: quem já tinha começado o prólogo pula a cartela, e os
+  upgrades comprados para a moto passam para o carro.
+
+### Consequências
+
+- O primeiro contato com o jogo já é o ciclo principal (corrida → sucata → upgrade), com os mesmos
+  3 comandos do começo ao fim.
+- Saem do código o Kaelen a pé (`walker.gd`), os perfis de skate, patinete e bicicleta, fôlego,
+  pulo e impulso, as ações `cima`/`baixo` e o comando de console `fase`. A física de duas rodas
+  (`two_wheeler.gd`) virou `vehicle.gd`.
+- O PRD, a mecânica, o mapa de telas e o escopo foram atualizados. Os Atos II (sedã) e III (picape
+  4x4) seguem previstos, agora como evolução natural do carro.
+- Balanceamento inicial (piloto automático da suíte de testes, sem modo god): o carro de fábrica
+  passa as 2 primeiras rampas e chega a ~590 m dos 1.500 m do trecho; com motor, transmissão, pneus
+  e tanque no nível 2 chega a ~1.370 m; com tudo no máximo termina o Ato I.

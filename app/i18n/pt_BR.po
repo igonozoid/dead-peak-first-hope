@@ -45,23 +45,20 @@ msgstr "Foguete traseiro para cruzar abismos"
 msgid "Disparo automático contra infectados à frente"
 msgstr "Disparo automático contra infectados à frente"
 
-msgid "Dia 0. Os esporos chegaram à cidade."
-msgstr "Dia 0. Os esporos chegaram à cidade."
+msgid "Dia 0"
+msgstr "Dia 0"
 
-msgid "Kaelen Vance precisa sair antes que a rua feche."
-msgstr "Kaelen Vance precisa sair antes que a rua feche."
+msgid "Os esporos chegaram à cidade."
+msgstr "Os esporos chegaram à cidade."
 
-msgid "A Oficina"
-msgstr "A Oficina"
-
-msgid "Entre ferramentas enferrujadas, uma moto velha ainda pega no tranco."
-msgstr "Entre ferramentas enferrujadas, uma moto velha ainda pega no tranco."
+msgid "Kaelen Vance foge num carro velho tirado da oficina."
+msgstr "Kaelen Vance foge num carro velho tirado da oficina."
 
 msgid "O rádio chia: 4625 kHz... Monte Kholodny... Setor 4."
 msgstr "O rádio chia: 4625 kHz... Monte Kholodny... Setor 4."
 
-msgid "Use a sucata para melhorar a moto e suba a serra."
-msgstr "Use a sucata para melhorar a moto e suba a serra."
+msgid "Use a sucata para melhorar o carro e suba a serra."
+msgstr "Use a sucata para melhorar o carro e suba a serra."
 
 msgid "Ato I concluído"
 msgstr "Ato I concluído"
@@ -72,20 +69,8 @@ msgstr "Fim do vertical slice."
 msgid "A Serra Esporulada espera no Marco 2."
 msgstr "A Serra Esporulada espera no Marco 2."
 
-msgid "Chegou!"
-msgstr "Chegou!"
-
 msgid "Fim do trecho!"
 msgstr "Fim do trecho!"
-
-msgid "Tentando de novo..."
-msgstr "Tentando de novo..."
-
-msgid "OFICINA"
-msgstr "OFICINA"
-
-msgid "Os infectados te alcançaram!"
-msgstr "Os infectados te alcançaram!"
 
 msgid "Você caiu!"
 msgstr "Você caiu!"
@@ -93,68 +78,20 @@ msgstr "Você caiu!"
 msgid "Sem combustível"
 msgstr "Sem combustível"
 
-msgid "Chassi destruído"
-msgstr "Chassi destruído"
-
-msgid "Fase 0.1 — A Pé"
-msgstr "Fase 0.1 — A Pé"
-
-msgid "A fuga começa no beco"
-msgstr "A fuga começa no beco"
-
-msgid "D para correr · W para pular · Espaço para golpear com o bastão"
-msgstr "D para correr · W para pular · Espaço para golpear com o bastão"
-
-msgid "▶ para correr · Pular · Golpe com o bastão"
-msgstr "▶ para correr · Pular · Golpe com o bastão"
-
-msgid "Fase 0.2 — Skate"
-msgstr "Fase 0.2 — Skate"
-
-msgid "Embalo ladeira abaixo"
-msgstr "Embalo ladeira abaixo"
-
-msgid "D para remar · W pula no chão · W/S inclinam no ar · Espaço dá um impulso"
-msgstr "D para remar · W pula no chão · W/S inclinam no ar · Espaço dá um impulso"
-
-msgid "▶ para remar · Empinar pula no chão · Empinar/Inclinar giram no ar · Arrancar dá um impulso"
-msgstr "▶ para remar · Empinar pula no chão · Empinar/Inclinar giram no ar · Arrancar dá um impulso"
-
-msgid "Fase 0.3 — Patinete"
-msgstr "Fase 0.3 — Patinete"
-
-msgid "Velocidade entre destroços"
-msgstr "Velocidade entre destroços"
-
-msgid "Pule os destroços com W e desvie dos infectados"
-msgstr "Pule os destroços com W e desvie dos infectados"
-
-msgid "Pule os destroços com Empinar e desvie dos infectados"
-msgstr "Pule os destroços com Empinar e desvie dos infectados"
-
-msgid "Fase 0.4 — Bicicleta"
-msgstr "Fase 0.4 — Bicicleta"
-
-msgid "Fôlego até a oficina"
-msgstr "Fôlego até a oficina"
-
-msgid "Pedalar gasta fôlego · solte D para recuperar · Espaço = arrancada"
-msgstr "Pedalar gasta fôlego · solte D para recuperar · Espaço = arrancada"
-
-msgid "Pedalar gasta fôlego · solte ▶ para recuperar · Arrancar = arrancada"
-msgstr "Pedalar gasta fôlego · solte ▶ para recuperar · Arrancar = arrancada"
+msgid "Capotou!"
+msgstr "Capotou!"
 
 msgid "Ato I — Estrada Vicinal"
 msgstr "Ato I — Estrada Vicinal"
 
-msgid "A moto da oficina"
-msgstr "A moto da oficina"
+msgid "O carro da oficina"
+msgstr "O carro da oficina"
 
-msgid "D acelera · A freia · W/S inclinam · Espaço/Shift = propulsor"
-msgstr "D acelera · A freia · W/S inclinam · Espaço/Shift = propulsor"
+msgid "D acelera · A freia e dá ré · no ar, D e A giram o carro · Espaço = propulsor"
+msgstr "D acelera · A freia e dá ré · no ar, D e A giram o carro · Espaço = propulsor"
 
-msgid "▶ acelera · ◀ freia · Empinar/Inclinar giram a moto · Propulsor"
-msgstr "▶ acelera · ◀ freia · Empinar/Inclinar giram a moto · Propulsor"
+msgid "▶ acelera · ◀ freia e dá ré · no ar, ▶ e ◀ giram o carro · Propulsor"
+msgstr "▶ acelera · ◀ freia e dá ré · no ar, ▶ e ◀ giram o carro · Propulsor"
 
 msgid "versão %s"
 msgstr "versão %s"
@@ -203,12 +140,6 @@ msgstr "COMB"
 
 msgid "PROP"
 msgstr "PROP"
-
-msgid "FÔLEGO"
-msgstr "FÔLEGO"
-
-msgid "VIDA"
-msgstr "VIDA"
 
 msgid "Continuar"
 msgstr "Continuar"
@@ -306,18 +237,9 @@ msgstr "Leve"
 msgid "Nítida"
 msgstr "Nítida"
 
-msgid "Pular"
-msgstr "Pular"
+msgid "Trás"
+msgstr "Trás"
 
-msgid "Empinar"
-msgstr "Empinar"
-
-msgid "Inclinar"
-msgstr "Inclinar"
-
-msgid "Golpe"
-msgstr "Golpe"
-
-msgid "Arrancar"
-msgstr "Arrancar"
+msgid "Frente"
+msgstr "Frente"
 

@@ -32,16 +32,13 @@ func _run() -> void:
 	game.goto_menu()
 	await frames(20)
 	await shot("01_menu")
-	for id in ["0.1", "0.2", "0.4"]:
-		game.start_phase(id)
-		await frames(10)
-		Input.action_press("acelerar")
-		await frames(150)
-		Input.action_release("acelerar")
-		await shot("02_fase_" + id)
-	game.state.prologue_phase = 4
+	game.start_game()
+	await frames(40)
+	await shot("02_dia0")
+	game.current._go()
 	game.state.scrap = 3000
-	game.goto_garage()
+	await frames(5)
+	game.current.refresh()
 	await frames(5)
 	await shot("03_garagem_fabrica")
 	for s in [&"motor", &"grade", &"propulsor", &"arma", &"tanque", &"pneus"]:
@@ -49,14 +46,13 @@ func _run() -> void:
 		game.current._buy(s)
 	await frames(5)
 	await shot("04_garagem_upgrades")
+	game.state.upgrades["carro"] = {}
+	game.state.levels_for("carro")
 	game.start_phase("1")
 	await frames(10)
 	Input.action_press("acelerar")
 	await frames(200)
-	Input.action_press("propulsor")
-	await frames(20)
-	await shot("05_ato1")
-	Input.action_release("propulsor")
+	await shot("05_ato1_fabrica")
 	Input.action_release("acelerar")
 	root.get_node("DebugConsole").toggle()
 	root.get_node("DebugConsole").run("ajuda")
@@ -70,13 +66,18 @@ func _run() -> void:
 	await frames(5)
 	await shot("08_sobre")
 	game.go_back()
+	# celular: os 3 botões (◀ Trás, ▶ Frente, Propulsor), sem e com propulsor
 	game.state.settings["touch"] = "on"
-	for id in ["0.1", "1"]:
-		game.start_phase(id)
+	for lvl in [0, 2]:
+		game.state.upgrades["carro"] = {&"propulsor": lvl, &"grade": lvl, &"arma": lvl}
+		game.start_phase("1")
 		await frames(20)
 		var touch: Control = game.level.touch
 		touch._finger(0, (touch.buttons["acelerar"]["rect"] as Rect2).get_center(), true)
-		await frames(60)
-		await shot("09_toque_" + id)
+		await frames(120)
+		if lvl > 0:
+			touch._finger(1, (touch.buttons["propulsor"]["rect"] as Rect2).get_center(), true)
+			await frames(20)
+		await shot("09_toque_%s" % ("com_propulsor" if lvl > 0 else "fabrica"))
 		touch.release_all()
 	quit()

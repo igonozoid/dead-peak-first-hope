@@ -43,6 +43,7 @@ func _run() -> void:
 	_test_balance()
 	_test_upgrades()
 	_test_profiles()
+	_test_input()
 	_test_campaign()
 	_test_save()
 	_test_console()
@@ -50,10 +51,10 @@ func _run() -> void:
 	_test_painter()
 	_test_i18n()
 	_test_audio()
-	await _test_walker()
-	await _test_vehicles()
+	await _test_car_physics()
+	await _test_ramps_holding_throttle()
 	await _test_autopilot()
-	await _test_moto_run()
+	await _test_car_run()
 	await _test_garage()
 	await _test_hud_and_console_ui()
 	await _test_flow()
@@ -150,48 +151,55 @@ func _test_upgrades() -> void:
 
 
 func _test_profiles() -> void:
-	section("perfis de duas rodas")
-	for k in RideProfiles.KINDS:
-		var p := RideProfiles.build(k)
-		check(p["kind"] == k and float(p["wheelbase"]) > 0.0 and float(p["ride_height"]) > float(p["wheel_radius"]),
-			"perfil %s válido" % k)
-	check(float(RideProfiles.BASE[RideProfiles.SKATE]["rolling_drag"]) < float(RideProfiles.BASE[RideProfiles.BICICLETA]["rolling_drag"]),
-		"skate tem menos atrito de rolagem que bicicleta (embalo)")
-	check(float(RideProfiles.BASE[RideProfiles.SKATE]["jump_impulse"]) > float(RideProfiles.BASE[RideProfiles.PATINETE]["jump_impulse"]),
-		"skate salta mais alto que patinete")
-	check(float(RideProfiles.build(RideProfiles.BICICLETA)["stamina"]) > 0.0, "bicicleta usa fôlego")
+	section("perfil do carro")
+	check(RideProfiles.KINDS == [RideProfiles.CARRO], "o carro é o único veículo")
 	var lv := UpgradeDefs.empty_levels()
-	var base := RideProfiles.build(RideProfiles.MOTO, lv)
+	var base := RideProfiles.build(RideProfiles.CARRO, lv)
+	check(base["kind"] == RideProfiles.CARRO and float(base["ride_height"]) > float(base["wheel_radius"]), "perfil do carro válido")
+	check(float(base["wheelbase"]) >= 40.0 and float(base["wheel_radius"]) >= 8.0, "carro: entre-eixos longo (%.0f px) e rodas de %.0f px" % [base["wheelbase"], base["wheel_radius"]])
+	check(float(base["air_assist"]) > 1.5, "assistência de pouso mais forte que a da moto (%.1f > 1.5)" % base["air_assist"])
 	var effects := {&"motor": "max_speed", &"transmissao": "drive_force", &"pneus": "grip", &"tanque": "fuel",
 		&"grade": "armor", &"propulsor": "boost", &"arma": "gun_rate"}
 	for s: StringName in effects:
 		var up := lv.duplicate()
 		up[s] = 2
-		var p := RideProfiles.build(RideProfiles.MOTO, up)
+		var p := RideProfiles.build(RideProfiles.CARRO, up)
 		check(float(p[effects[s]]) > float(base[effects[s]]), "upgrade %s melhora %s" % [s, effects[s]])
-	check(float(base["boost"]) == 0.0 and float(base["gun_rate"]) == 0.0, "moto de fábrica sem propulsor nem arma")
-	var skate_up := RideProfiles.build(RideProfiles.SKATE, {&"motor": 4})
-	check(float(skate_up["max_speed"]) == float(RideProfiles.BASE[RideProfiles.SKATE]["max_speed"]), "veículos leves ignoram upgrades")
+	check(float(RideProfiles.build(RideProfiles.CARRO, {&"pneus": 3})["wheel_radius"]) > float(base["wheel_radius"]), "pneus maiores com upgrade")
+	check(float(base["boost"]) == 0.0 and float(base["gun_rate"]) == 0.0, "carro de fábrica sem propulsor nem arma")
+
+
+func _test_input() -> void:
+	section("só 3 comandos de jogo")
+	var actions: Array = InputSetup.ACTIONS.keys()
+	actions.sort()
+	check(actions == ["acelerar", "frear", "pausa", "propulsor"], "ações: frente, trás, propulsor e pausa (%s)" % str(actions))
+	check(InputSetup.GAME_ACTIONS == ["acelerar", "frear", "propulsor"], "3 ações de jogo")
+	check(not InputMap.has_action("cima") and not InputMap.has_action("baixo"), "sem ações cima/baixo (inclinar por tecla)")
+	for a: String in InputSetup.GAME_ACTIONS:
+		var keys := 0
+		var pads := 0
+		for ev in InputMap.action_get_events(a):
+			if ev is InputEventKey:
+				keys += 1
+			elif ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+				pads += 1
+		check(keys >= 2 and pads >= 1, "%s tem teclado (%d) e gamepad (%d)" % [a, keys, pads])
 
 
 func _test_campaign() -> void:
 	section("campanha")
 	var s := CampaignState.new()
-	check(s.current_phase_id() == "0.1" and not s.is_prologue_done(), "novo jogo começa na fase 0.1")
-	for i in 4:
-		s.complete_prologue_phase()
-	check(s.is_prologue_done() and s.current_phase_id() == "1", "4 fases concluem o prólogo")
-	s.complete_prologue_phase()
-	check(s.prologue_phase == CampaignState.PROLOGUE_DONE, "prólogo não passa do fim")
-	check(not s.buy("moto", &"motor"), "sem sucata não compra")
+	check(not s.intro_seen and s.upgrades.keys() == ["carro"], "novo jogo: cartela de abertura pendente e garagem do carro")
+	check(not s.buy("carro", &"motor"), "sem sucata não compra")
 	s.scrap = 1000
-	check(s.buy("moto", &"motor") and s.level_of("moto", &"motor") == 1 and s.scrap == 880, "compra motor 1 por 120")
-	check(not s.buy("moto", &"xyz"), "slot inválido não compra")
+	check(s.buy("carro", &"motor") and s.level_of("carro", &"motor") == 1 and s.scrap == 880, "compra motor 1 por 120")
+	check(not s.buy("carro", &"xyz"), "slot inválido não compra")
 	s.scrap = 100000
 	for i in 10:
-		s.buy("moto", &"motor")
-	check(s.level_of("moto", &"motor") == UpgradeDefs.MAX_LEVEL, "nível para no máximo")
-	check(s.next_cost("moto", &"motor") == -1 and not s.can_buy("moto", &"motor"), "nível máximo não tem próximo custo")
+		s.buy("carro", &"motor")
+	check(s.level_of("carro", &"motor") == UpgradeDefs.MAX_LEVEL, "nível para no máximo")
+	check(s.next_cost("carro", &"motor") == -1 and not s.can_buy("carro", &"motor"), "nível máximo não tem próximo custo")
 	var before := s.scrap
 	var reward := s.record_run(200.0, 5, 1)
 	check(reward == 100 + 30 + 15 and s.scrap == before + reward and s.runs == 1 and s.best_distance_m == 200.0, "registra corrida e soma sucata")
@@ -203,23 +211,37 @@ func _test_save() -> void:
 	section("save")
 	var s := CampaignState.new()
 	s.scrap = 321
-	s.prologue_phase = 2
-	s.upgrades["moto"][&"grade"] = 3
+	s.intro_seen = true
+	s.upgrades["carro"][&"grade"] = 3
 	s.settings["locale"] = "es"
 	var d := s.to_dict()
+	check(not d.has("prologue_phase") and int(d["version"]) == CampaignState.SAVE_VERSION, "save novo sem prólogo (versão %d)" % d["version"])
 	var r: RefCounted = CampaignState.from_dict(JSON.parse_string(JSON.stringify(d)))
-	check(r.scrap == 321 and r.prologue_phase == 2 and r.level_of("moto", &"grade") == 3 and r.settings["locale"] == "es",
+	check(r.scrap == 321 and r.intro_seen and r.level_of("carro", &"grade") == 3 and r.settings["locale"] == "es",
 		"to_dict/from_dict preserva o estado via JSON")
 	check(SaveSystem.save(s, TEST_SAVE) and SaveSystem.exists(TEST_SAVE), "salva em arquivo")
 	var loaded: RefCounted = SaveSystem.load_state(TEST_SAVE)
-	check(loaded.scrap == 321 and loaded.level_of("moto", &"grade") == 3, "carrega do arquivo")
+	check(loaded.scrap == 321 and loaded.level_of("carro", &"grade") == 3, "carrega do arquivo")
+	# save antigo (versão 1, com prólogo a pé e upgrades da moto)
+	var errors_before := catcher.script_errors.size()
 	var f := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "scrap": 75, "prologue_phase": 2, "act": 1,
+		"upgrades": {"moto": {"motor": 2, "grade": 1, "propulsor": 1}}, "runs": 0, "settings": {"locale": "en"}}))
+	f.close()
+	var old: RefCounted = SaveSystem.load_state(TEST_SAVE)
+	check(catcher.script_errors.size() == errors_before and old.scrap == 75 and old.settings["locale"] == "en", "save antigo com prologue_phase carrega sem erro")
+	check(old.intro_seen, "quem já tinha começado o prólogo não vê a cartela de novo")
+	check(old.level_of("carro", &"motor") == 2 and old.level_of("carro", &"propulsor") == 1 and not old.upgrades.has("moto"),
+		"upgrades da moto passam para o carro")
+	var fresh_v1: RefCounted = CampaignState.from_dict({"version": 1, "prologue_phase": 0, "runs": 0})
+	check(not fresh_v1.intro_seen, "save antigo sem progresso ainda mostra a cartela")
+	f = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
 	f.store_string("{isto não é json")
 	f.close()
 	var fresh: RefCounted = SaveSystem.load_state(TEST_SAVE)
-	check(fresh.scrap == 0 and fresh.prologue_phase == 0, "save corrompido vira jogo novo")
-	var hacked: RefCounted = CampaignState.from_dict({"scrap": -50, "prologue_phase": 99, "upgrades": {"moto": {"motor": 99}}})
-	check(hacked.scrap == 0 and hacked.prologue_phase == 4 and hacked.level_of("moto", &"motor") == 4, "valores absurdos são limitados")
+	check(fresh.scrap == 0 and not fresh.intro_seen, "save corrompido vira jogo novo")
+	var hacked: RefCounted = CampaignState.from_dict({"scrap": -50, "upgrades": {"carro": {"motor": 99}, "moto": 3}})
+	check(hacked.scrap == 0 and hacked.level_of("carro", &"motor") == 4, "valores absurdos são limitados")
 	SaveSystem.erase(TEST_SAVE)
 	check(not SaveSystem.exists(TEST_SAVE), "apaga o save de teste")
 
@@ -228,7 +250,6 @@ class FakeHost extends RefCounted:
 	var god_mode := false
 	var refilled := 0
 	var act_goto := 0
-	var phase_goto := -1
 
 	func set_god(on: bool) -> void:
 		god_mode = on
@@ -238,9 +259,6 @@ class FakeHost extends RefCounted:
 
 	func goto_act(n: int) -> void:
 		act_goto = n
-
-	func goto_phase(i: int) -> void:
-		phase_goto = i
 
 
 func _test_console() -> void:
@@ -258,12 +276,11 @@ func _test_console() -> void:
 	check(s.scrap == 777, "sucata N define a sucata")
 	check(ConsoleCommands.execute("sucata abc", s, h).begins_with("uso"), "sucata sem número mostra uso")
 	ConsoleCommands.execute("ato 2", s, h)
-	check(s.act == 2 and h.act_goto == 2 and s.is_prologue_done(), "ato N muda o ato e pula o prólogo")
+	check(s.act == 2 and h.act_goto == 2 and s.intro_seen, "ato N muda o ato e pula a abertura")
 	check(ConsoleCommands.execute("ato 7", s, h).begins_with("uso") and s.act == 2, "ato inválido é recusado")
-	ConsoleCommands.execute("fase 0.3", s, h)
-	check(s.prologue_phase == 2 and h.phase_goto == 2, "fase 0.3 pula para a patinete")
+	check(ConsoleCommands.execute("fase 0.3", s, h).contains("desconhecido"), "comando fase (prólogo) não existe mais")
 	ConsoleCommands.execute("desbloquear_tudo", s, h)
-	check(s.unlocked_all and s.is_prologue_done(), "desbloquear_tudo")
+	check(s.unlocked_all and s.intro_seen, "desbloquear_tudo")
 	check(ConsoleCommands.execute("voar", s, h).contains("desconhecido"), "comando desconhecido avisa")
 	check(ConsoleCommands.execute("   ", s, h) == "", "linha vazia não faz nada")
 	check(ConsoleCommands.execute("SUCATA 5", s, null).contains("5") and s.scrap == 5, "funciona sem host e sem diferenciar maiúsculas")
@@ -297,12 +314,12 @@ func _test_terrain() -> void:
 
 
 func _test_painter() -> void:
-	section("visual da moto por upgrades")
+	section("visual do carro por upgrades")
 	var lv := UpgradeDefs.empty_levels()
 	var ids := func(levels: Dictionary) -> Array:
-		return Painter.moto_parts(levels).map(func(p: Dictionary) -> String: return "%s%d" % [p["id"], p["level"]])
+		return Painter.car_parts(levels).map(func(p: Dictionary) -> String: return "%s%d" % [p["id"], p["level"]])
 	var base: Array = ids.call(lv)
-	check(not base.has("grade1") and not base.has("arma1") and not base.has("propulsor1"), "moto de fábrica sem grade, arma e propulsor")
+	check(not base.has("grade1") and not base.has("arma1") and not base.has("propulsor1"), "carro de fábrica sem grade, arma e propulsor")
 	for s in UpgradeDefs.SLOTS:
 		var up := lv.duplicate()
 		up[s] = 1
@@ -340,6 +357,17 @@ func _test_i18n() -> void:
 				untranslated += 1
 				print("  sem .po: ", k)
 	check(untranslated == 0, "todo tr() do código está nos .po (rode tools/i18n.py)")
+	# e nenhum texto dos .po sobra sem uso no código (chaves órfãs)
+	var src := ""
+	for path in _gd_files("res://"):
+		if not (path.begins_with("res://tests") or path.begins_with("res://tools")):
+			src += FileAccess.get_file_as_string(path)
+	var orphans := 0
+	for k: String in keys:
+		if not src.contains(k.replace("\n", "\\n")):
+			orphans += 1
+			print("  órfã: ", k)
+	check(orphans == 0, "nenhuma chave órfã nos .po (%d)" % orphans)
 
 
 func _po_entries(path: String) -> Dictionary:
@@ -372,7 +400,7 @@ func _gd_files(dir: String) -> Array:
 func _test_audio() -> void:
 	section("áudio procedural")
 	var sfx := root.get_node("Sfx")
-	for s in ["thud", "splat", "swing", "crash", "crate", "gun", "buy", "click", "vento"]:
+	for s in ["thud", "splat", "crash", "crate", "gun", "buy", "click", "vento"]:
 		check(sfx.has_sound(s), "som sintetizado: " + s)
 	var eng := EngineSynth.new()
 	var peak_idle := 0.0
@@ -410,193 +438,193 @@ func load_level(id: String, levels: Dictionary = {}) -> Node2D:
 	return lv
 
 
-func _test_walker() -> void:
-	section("fase 0.1 a pé")
-	var lv := await load_level("0.1")
-	var w: CharacterBody2D = lv.avatar
-	check(w.is_on_floor(), "Kaelen nasce no chão")
+## Coloca o carro parado no ar, alto o bastante para ~1 s de queda.
+func _launch(v: RigidBody2D, lv: Node2D, height: float = 500.0) -> void:
+	var x: float = v.global_position.x
+	v.global_position = Vector2(x, lv.terrain.height_at(x) - height)
+	v.linear_velocity = Vector2(60, 0)
+	v.angular_velocity = 0.0
+	v.rotation = 0.0
+	await frames(3)
+
+
+func _test_car_physics() -> void:
+	section("física do carro")
+	var lv := await load_level("1")
+	var v: RigidBody2D = lv.avatar
+	check(v.kind == RideProfiles.CARRO, "Ato I usa o carro")
+	await frames(30)
+	check(v.wheel_contact[0] and v.wheel_contact[1], "assenta com as 4 rodas (2 eixos)")
+	var gap: float = lv.terrain.height_at(v.global_position.x) - v.global_position.y
+	check(gap > float(v.profile["wheel_radius"]) and gap < float(v.profile["ride_height"]) + 4.0,
+		"suspensão sustenta a carroceria (%.1f px acima do chão)" % gap)
+	await frames(180)
+	check(absf(v.rotation) < 0.1 and not v.is_crashed and v.wheel_contact[0] and v.wheel_contact[1],
+		"parado 3 s não capota nem tomba (%.2f rad)" % v.rotation)
+	# no chão o acelerador não empina
+	var x0 := v.global_position.x
+	var max_pitch := 0.0
 	Input.action_press("acelerar")
-	await frames(40)
-	check(w.velocity.x > 100.0, "corre para a direita (%.0f px/s)" % w.velocity.x)
-	Input.action_press("cima")
-	await frames(2)
-	Input.action_release("cima")
-	await frames(6)
-	check(w.velocity.y < -100.0 and not w.is_on_floor(), "salta")
+	for i in 90:
+		await frames(1)
+		max_pitch = maxf(max_pitch, absf(v.rotation - lv.terrain.normal_at(v.global_position.x).angle() - PI * 0.5))
+	check(v.speed_along > 60.0 and v.global_position.x > x0 + 50.0, "acelera (%.0f px/s)" % v.speed_along)
+	check(max_pitch < 0.2, "acelerar no chão não empina (máx %.2f rad)" % max_pitch)
+	check(v.fuel < v.fuel_max, "gasta combustível (%.1f)" % v.fuel)
+	check(v.rpm > 1000.0 and v.gear >= 1, "RPM e marcha calculados (%.0f rpm, %dª)" % [v.rpm, v.gear])
 	Input.action_release("acelerar")
+	v.fuel = 0.0
+	check(not v.can_drive(), "sem combustível não acelera")
+	v.refill()
+	check(v.fuel == v.fuel_max, "combustivel enche o tanque")
+	Input.action_press("frear")
+	await frames(70)
+	check(v.speed_along < 40.0, "trás freia (%.0f px/s)" % v.speed_along)
+	await frames(90)
+	check(v.speed_along < -10.0, "segurar trás depois de parar dá ré (%.0f px/s)" % v.speed_along)
+	Input.action_release("frear")
 	await frames(60)
-	check(w.is_on_floor(), "aterrissa")
-	# infectado na frente leva bastão
-	var z: Node2D = lv.infected[0]
-	z.position.x = w.global_position.x + 14.0
-	w.facing = 1
-	var kills_before: int = lv.kills
-	Input.action_press("propulsor")
-	await frames(2)
-	Input.action_release("propulsor")
-	await frames(4)
-	check(not z.is_alive() and lv.kills == kills_before + 1, "bastão abate o infectado à frente")
-	var start_pos: Vector2 = z.pieces[0][0] if z.pieces.size() > 0 else Vector2.ZERO
-	await frames(10)
-	check(z.pieces.size() == 5 and z.pieces[0][0] != start_pos, "corpo se desmonta em pedaços que voam")
-	# levar dano
-	var z2: Node2D = lv.infected[1]
-	z2.position.x = w.global_position.x + 2.0
-	await frames(3)
-	check(w.hp == w.MAX_HP - 1, "infectado encostando tira vida")
-	await frames(3)
-	check(w.hp == w.MAX_HP - 1, "invulnerabilidade breve após dano")
-	if is_instance_valid(z2) and z2.is_alive():
-		z2.kill(Vector2.ZERO)
+	# no ar: frente gira o nariz para cima, trás para baixo
+	await _launch(v, lv)
+	Input.action_press("acelerar")
+	await frames(12)
+	Input.action_release("acelerar")
+	check(v.angular_velocity < -0.5, "frente no ar gira o nariz para cima (%.2f)" % v.angular_velocity)
+	await _launch(v, lv)
+	Input.action_press("frear")
+	await frames(12)
+	Input.action_release("frear")
+	check(v.angular_velocity > 0.5, "trás no ar gira o nariz para baixo (%.2f)" % v.angular_velocity)
+	# sem comando, a assistência nivela
+	await _launch(v, lv)
+	v.rotation = 0.7
+	await frames(36)
+	check(absf(v.rotation) < 0.25, "sem comando no ar o carro nivela sozinho (%.2f rad)" % v.rotation)
+	# segurar frente no ar não vira cambalhota sem querer
+	await _launch(v, lv, 900.0)
+	var most := 0.0
+	Input.action_press("acelerar")
+	for i in 70:
+		await frames(1)
+		most = minf(most, v.rotation)
+	Input.action_release("acelerar")
+	check(most > -1.4, "segurar frente no ar inclina até um limite (%.2f rad)" % most)
+	await frames(120)
+	await clear_screen()
+
+
+func _first_ramps(lv: Node2D, n: int) -> Array:
+	var out: Array = []
+	for r in lv.terrain.ramps:
+		if out.size() < n:
+			out.append(float(r))
+	return out
+
+
+func _test_ramps_holding_throttle() -> void:
+	section("rampas só com o acelerador")
+	var lv := await load_level("1")
+	var v: RigidBody2D = lv.avatar
+	var ramps := _first_ramps(lv, 2)
+	check(ramps.size() == 2, "Ato I tem rampas (%s)" % str(ramps))
+	var goal: float = ramps[-1] + 400.0
+	var n := 0
+	Input.action_press("acelerar")
+	while v.global_position.x < goal and not v.is_crashed and not lv.ended and n < 60 * 60:
+		v.fuel = v.fuel_max
+		await frames(5)
+		n += 5
+	Input.action_release("acelerar")
+	check(not v.is_crashed and v.global_position.x >= goal,
+		"segurando frente passa as 2 primeiras rampas sem capotar (%d m em %.1f s)" % [int(lv.distance_m()), n / 60.0])
+	await clear_screen()
+
+
+## Pilota o Ato I como um jogador simples: segura frente; no ar, se o nariz
+## sobe demais aperta trás, se desce demais aperta frente, senão solta e deixa a
+## assistência nivelar. Sem modo god: combustível e capotagem valem.
+func _autopilot_run(levels: Dictionary) -> Dictionary:
+	var lv := await load_level("1", levels)
 	var result := [{}]
 	lv.finished.connect(func(r: Dictionary) -> void: result[0] = r)
-	w.invuln = 0.0
-	w.hp = 1
-	w.hurt(w.global_position.x + 5.0)
-	await frames(120)
-	check(result[0].get("outcome", "") == "failed", "morrer no prólogo reinicia a fase")
-
-
-func _test_vehicles() -> void:
-	for id in ["0.2", "0.3", "0.4", "1"]:
-		section("física duas rodas: fase " + id)
-		var lv := await load_level(id)
-		var v: RigidBody2D = lv.avatar
-		await frames(30)
-		check(v.wheel_contact[0] and v.wheel_contact[1], "%s assenta com as duas rodas" % v.kind)
-		check(absf(v.rotation) < 0.2 and not v.is_crashed, "%s nivelado e inteiro" % v.kind)
-		var gap: float = lv.terrain.height_at(v.global_position.x) - v.global_position.y
-		check(gap > float(v.profile["wheel_radius"]) and gap < float(v.profile["ride_height"]) + 4.0,
-			"suspensão sustenta o chassi (%.1f px acima do chão)" % gap)
-		var x0 := v.global_position.x
-		Input.action_press("acelerar")
-		await frames(90)
-		check(v.speed_along > 60.0 and v.global_position.x > x0 + 50.0, "%s acelera (%.0f px/s)" % [v.kind, v.speed_along])
-		Input.action_release("acelerar")
-		if v.kind == RideProfiles.BICICLETA:
-			check(v.stamina < v.stamina_max, "pedalar gasta fôlego (%.0f)" % v.stamina)
-			var st: float = v.stamina
-			await frames(60)
-			check(v.stamina > st, "fôlego recupera sem pedalar")
-			v.stamina = 0.0
-			v.exhausted = true
-			check(v.drive_factor() < 0.5, "sem fôlego a pedalada fica fraca")
-		if v.kind == RideProfiles.MOTO:
-			check(v.fuel < v.fuel_max, "moto gasta combustível (%.1f)" % v.fuel)
-			check(v.rpm > 1000.0 and v.gear >= 1, "RPM e marcha calculados (%.0f rpm, %dª)" % [v.rpm, v.gear])
-			v.fuel = 0.0
-			check(not v.can_drive(), "sem combustível não acelera")
-			v.refill()
-			check(v.fuel == v.fuel_max, "combustivel enche o tanque")
-		Input.action_press("frear")
-		await frames(90)
-		Input.action_release("frear")
-		check(v.speed_along < 40.0, "%s freia (%.0f px/s)" % [v.kind, v.speed_along])
-		if float(v.profile["jump_impulse"]) > 0.0:
-			await frames(20)
-			Input.action_press("cima")
-			await frames(1)
-			Input.action_release("cima")
-			await frames(8)
-			check(not v.is_grounded() and v.linear_velocity.y < -40.0, "%s salta com W" % v.kind)
-			await frames(60)
-		# controle de inclinação no ar
-		v.global_position += Vector2(0, -120)
-		v.linear_velocity = Vector2(60, 0)
-		v.angular_velocity = 0.0
-		v.rotation = 0.0
-		await frames(2)
-		Input.action_press("cima")
-		await frames(12)
-		Input.action_release("cima")
-		check(v.angular_velocity < -0.5, "%s inclina o nariz para cima no ar (%.2f)" % [v.kind, v.angular_velocity])
-		v.angular_velocity = 0.0
-		Input.action_press("baixo")
-		await frames(12)
-		Input.action_release("baixo")
-		check(v.angular_velocity > 0.5, "%s inclina o nariz para baixo no ar" % v.kind)
-		await frames(90)
+	var v: RigidBody2D = lv.avatar
+	var n := 0
+	while result[0].is_empty() and n < 60 * 150:
+		await frames(3)
+		n += 3
+		var rot := wrapf(v.rotation, -PI, PI)
+		var want := "acelerar"
+		if not v.is_grounded():
+			want = ""
+			if rot < -0.35:
+				want = "frear"
+			elif rot > 0.35:
+				want = "acelerar"
+		for a in ["acelerar", "frear"]:
+			if a == want:
+				Input.action_press(a)
+			else:
+				Input.action_release(a)
+		if v.boost_max > 0.0 and v.is_grounded() and absf(rot) < 0.5 and v.speed_along < float(v.profile["max_speed"]) * 0.9:
+			Input.action_press("propulsor")
+		else:
+			Input.action_release("propulsor")
+	InputSetup.release_all()
+	var out := {"outcome": result[0].get("outcome", ""), "distance": lv.distance_m(), "crashed": v.is_crashed,
+		"ramps": _first_ramps(lv, 6), "x": v.global_position.x, "time": n / 60.0}
+	await clear_screen()
+	return out
 
 
 func _test_autopilot() -> void:
-	# Pilota cada fase do prólogo do início ao fim como um jogador simples:
-	# segura D, pula destroços à frente, nivela no ar e descansa o fôlego.
-	# Em modo god (sem dano); se capotar, o piloto "levanta" o veículo e isso
-	# conta como uma recuperação. Garante que o terreno gerado é atravessável.
-	for id in ["0.1", "0.2", "0.3", "0.4"]:
-		section("piloto automático fase " + id)
-		var lv := await load_level(id)
-		lv.set_god(true)
-		var result := [{}]
-		lv.finished.connect(func(r: Dictionary) -> void: result[0] = r)
-		var a: Node2D = lv.avatar
-		var limit := 60 * 120
-		var n := 0
-		var stuck := 0
-		var recoveries := 0
-		var last_x: float = a.global_position.x
-		Input.action_press("acelerar")
-		while result[0].is_empty() and n < limit:
-			await frames(5)
-			n += 5
-			var x: float = a.global_position.x
-			stuck = stuck + 1 if x - last_x < 2.0 else 0
-			last_x = x
-			var ahead := false
-			for d in lv.debris:
-				var dx: float = d.global_position.x - x
-				if dx > 0.0 and dx < 46.0:
-					ahead = true
-			var grounded: bool = a.is_on_floor() if a is CharacterBody2D else a.is_grounded()
-			if grounded and (ahead or stuck >= 6):
-				Input.action_press("cima")
-				await frames(2)
-				Input.action_release("cima")
-				n += 2
-			if a is RigidBody2D:
-				var v: RigidBody2D = a
-				var rot := wrapf(v.rotation, -PI, PI)
-				if not grounded and absf(rot) > 0.5:
-					Input.action_press("cima" if rot > 0.0 else "baixo")
-					await frames(3)
-					Input.action_release("cima")
-					Input.action_release("baixo")
-					n += 3
-				if stuck >= 12 and absf(rot) > 1.0:
-					v.rotation = 0.0
-					v.angular_velocity = 0.0
-					v.global_position.y = lv.terrain.height_at(x) - float(v.profile["ride_height"]) - 4.0
-					recoveries += 1
-					stuck = 0
-		Input.action_release("acelerar")
-		check(result[0].get("outcome", "") == "complete", "fase %s concluída (%.1f s de jogo, %d m)" % [id, n / 60.0, int(lv.distance_m())])
-		check(recoveries <= 2, "fase %s com no máximo 2 capotadas do piloto simples (%d)" % [id, recoveries])
+	section("piloto automático no Ato I")
+	var factory := await _autopilot_run({})
+	var ramps: Array = factory["ramps"]
+	var passed := 0
+	for r in ramps:
+		if float(factory["x"]) > float(r) + 200.0 or float(factory["distance"]) * Balance.PX_PER_M + 80.0 > float(r) + 200.0:
+			passed += 1
+	print("  carro de fábrica: %d m, %d rampas, %s em %.1f s" % [int(factory["distance"]), passed, factory["outcome"], factory["time"]])
+	check(not factory["crashed"], "carro de fábrica não capota no piloto automático")
+	check(passed >= 2, "carro de fábrica passa das 2 primeiras rampas (%d)" % passed)
+	check(float(factory["distance"]) >= 300.0 and float(factory["distance"]) < Balance.ACT1_LENGTH_M,
+		"carro de fábrica vai longe mas não termina o Ato I na primeira (%d m)" % int(factory["distance"]))
+	var mid := {&"motor": 2, &"transmissao": 2, &"pneus": 2, &"tanque": 2}
+	var upgraded := await _autopilot_run(mid)
+	print("  carro com upgrades nível 2: %d m, %s" % [int(upgraded["distance"]), upgraded["outcome"]])
+	check(float(upgraded["distance"]) > float(factory["distance"]) * 1.3,
+		"upgrades levam mais longe (%d m > %d m)" % [int(upgraded["distance"]), int(factory["distance"])])
+	var full := UpgradeDefs.empty_levels()
+	for s in UpgradeDefs.SLOTS:
+		full[s] = UpgradeDefs.MAX_LEVEL
+	var maxed := await _autopilot_run(full)
+	print("  carro completo: %d m, %s" % [int(maxed["distance"]), maxed["outcome"]])
+	check(maxed["outcome"] == "complete", "carro com tudo no máximo termina o Ato I (%d m)" % int(maxed["distance"]))
 
 
-func _test_moto_run() -> void:
-	section("corrida de moto no Ato I")
+func _test_car_run() -> void:
+	section("corrida de carro no Ato I")
 	game.reset_state(TEST_SAVE)
-	game.state.prologue_phase = CampaignState.PROLOGUE_DONE
+	game.state.intro_seen = true
 	await clear_screen()
 	game.start_phase("1")
 	await frames(20)
 	var lv: Node2D = game.level
 	check(lv != null and lv.phase_id == "1", "Ato I carregado pelo Game")
 	var v: RigidBody2D = lv.avatar
-	check(v.kind == RideProfiles.MOTO, "Ato I usa a moto")
 	# atropelar um infectado em velocidade
 	var z: Node2D = lv.infected[0]
 	Input.action_press("acelerar")
 	await frames(120)
-	z.position.x = v.global_position.x + 30.0
+	z.position.x = v.global_position.x + 34.0
 	var speed_before := v.linear_velocity.length()
 	await frames(10)
-	check(not z.is_alive(), "moto em velocidade atropela infectado")
+	check(not z.is_alive(), "carro em velocidade atropela infectado")
 	check(lv.kills >= 1, "abate contado")
 	check(v.linear_velocity.length() < speed_before * 1.05, "atropelar custa velocidade")
 	# caixa de sucata
 	var c: Dictionary = lv.crates[0]
-	c["x"] = v.global_position.x + 25.0
+	c["x"] = v.global_position.x + 28.0
 	c["y"] = lv.terrain.height_at(c["x"])
 	await frames(15)
 	check(c["broken"] and lv.crates_broken == 1, "caixa destruída ao passar")
@@ -619,12 +647,27 @@ func _test_moto_run() -> void:
 	game.current._continue()
 	await frames(3)
 	check(game.current.get_script() == load("res://ui/garage.gd"), "resumo volta para a garagem")
+	# capotar (teto no chão) encerra a corrida
+	game.start_phase("1")
+	await frames(20)
+	lv = game.level
+	v = lv.avatar
+	v.global_position += Vector2(0, -60)
+	v.rotation = PI
+	v.linear_velocity = Vector2.ZERO
+	v.angular_velocity = 0.0
+	waited = 0
+	while not v.is_crashed and waited < 240:
+		await frames(5)
+		waited += 5
+	check(v.is_crashed, "teto no chão = capotou")
+	await clear_screen()
 
 
 func _test_garage() -> void:
 	section("garagem")
 	game.reset_state(TEST_SAVE)
-	game.state.prologue_phase = CampaignState.PROLOGUE_DONE
+	game.state.intro_seen = true
 	await clear_screen()
 	game.goto_garage()
 	await frames(3)
@@ -633,14 +676,14 @@ func _test_garage() -> void:
 	check(not g._buy(&"grade"), "sem sucata a compra falha")
 	game.state.scrap = 2000
 	g.refresh()
-	var before := Painter.moto_parts(game.state.levels_for("moto")).size()
+	var before := Painter.car_parts(game.state.levels_for("carro")).size()
 	check(g._buy(&"grade"), "compra grade frontal")
-	check(game.state.level_of("moto", &"grade") == 1 and game.state.scrap == 2000 - UpgradeDefs.cost(&"grade", 1), "nível e sucata atualizados")
-	check(Painter.moto_parts(game.state.levels_for("moto")).size() == before + 1, "a grade aparece na moto")
+	check(game.state.level_of("carro", &"grade") == 1 and game.state.scrap == 2000 - UpgradeDefs.cost(&"grade", 1), "nível e sucata atualizados")
+	check(Painter.car_parts(game.state.levels_for("carro")).size() == before + 1, "a grade aparece no carro")
 	check(g.slot_buttons[&"grade"].text.contains("■"), "botão mostra o nível comprado")
 	check(g._buy(&"arma") and g._buy(&"propulsor") and g._buy(&"motor"), "compra arma, propulsor e motor")
 	await frames(2)
-	var prof := RideProfiles.build(RideProfiles.MOTO, game.state.levels_for("moto"))
+	var prof := RideProfiles.build(RideProfiles.CARRO, game.state.levels_for("carro"))
 	check(float(prof["gun_rate"]) > 0.0 and float(prof["boost"]) > 0.0, "upgrades valem na próxima corrida")
 	# a corrida com a arma de teto atira sozinha e o propulsor empurra
 	g.run_button.emit_signal("pressed")
@@ -648,7 +691,7 @@ func _test_garage() -> void:
 	var lv: Node2D = game.level
 	check(lv != null and lv.phase_id == "1", "Correr! inicia o Ato I")
 	var v: RigidBody2D = lv.avatar
-	check(v.boost_max > 0.0, "moto chega com propulsor")
+	check(v.boost_max > 0.0, "carro chega com propulsor")
 	var z: Node2D = lv.infected[0]
 	z.position.x = v.global_position.x + 120.0
 	await frames(60)
@@ -694,14 +737,14 @@ func _test_hud_and_console_ui() -> void:
 	check(game.god_mode and lv.avatar.god, "god chega ao veículo")
 	lv.avatar.fuel = 0.0
 	console.run("combustivel")
-	check(lv.avatar.fuel == lv.avatar.fuel_max, "combustivel reabastece a moto")
+	check(lv.avatar.fuel == lv.avatar.fuel_max, "combustivel reabastece o carro")
 	console.run("god")
 	console.toggle()
 	check(not console.is_open() and not paused, "console fecha e despausa")
 
 
 func _test_flow() -> void:
-	section("fluxo de telas do prólogo")
+	section("fluxo de telas")
 	await clear_screen()
 	game.reset_state(TEST_SAVE)
 	game.goto_menu()
@@ -710,28 +753,19 @@ func _test_flow() -> void:
 	check(game.current.buttons["missoes"].disabled, "modos fora do slice desabilitados")
 	game.start_game()
 	await frames(3)
-	check(game.current.get_script() == load("res://ui/story_card.gd"), "novo jogo abre a cartela da fase 0.1")
-	game.current._go()
-	await frames(5)
-	check(game.level != null and game.level.phase_id == "0.1", "cartela inicia a fase 0.1")
-	for expected in ["0.2", "0.3", "0.4"]:
-		game.level._outcome = "complete"
-		game.level._emit_finished()
-		await frames(3)
-		game.current._go()
-		await frames(5)
-		check(game.level != null and game.level.phase_id == expected, "concluir avança para %s" % expected)
-	game.level._outcome = "failed"
-	game.level._emit_finished()
-	await frames(5)
-	check(game.level != null and game.level.phase_id == "0.4", "falhar repete a fase")
-	game.level._outcome = "complete"
-	game.level._emit_finished()
-	await frames(3)
-	check(game.state.is_prologue_done() and game.current.get_script() == load("res://ui/story_card.gd"), "fim do prólogo: cartela da oficina")
+	check(game.current.get_script() == load("res://ui/story_card.gd") and game.current.title == tr("Dia 0"), "novo jogo abre a cartela Dia 0")
+	check(game.current.body.contains("4625 kHz") and game.current.body.contains("Kaelen"), "cartela fala de Kaelen e do rádio 4625 kHz")
 	game.current._go()
 	await frames(3)
-	check(game.current.get_script() == load("res://ui/garage.gd"), "oficina leva à garagem da moto")
+	check(game.current.get_script() == load("res://ui/garage.gd") and game.state.intro_seen, "cartela leva à garagem do carro")
+	game.goto_menu()
+	await frames(2)
+	game.start_game()
+	await frames(3)
+	check(game.current.get_script() == load("res://ui/garage.gd"), "Continuar vai direto à garagem")
+	game.current.run_button.emit_signal("pressed")
+	await frames(5)
+	check(game.level != null and game.level.phase_id == "1", "garagem → Ato I")
 	game.goto_settings()
 	await frames(2)
 	check(game.state.settings["locale"] == "auto", "idioma começa automático (idioma do celular)")
@@ -762,42 +796,45 @@ func _test_touch() -> void:
 	var lv := await load_level("1")
 	var touch: Control = lv.touch
 	check(touch != null and touch.visible and lv.hud.touch_layout, "controles aparecem com a opção ligada")
-	check(touch.mode == "moto", "moto mostra os botões da moto")
+	check(touch.buttons.keys() == ["frear", "acelerar", "propulsor"], "exatamente 3 botões: trás, frente e propulsor")
+	var back: Rect2 = touch.buttons["frear"]["rect"]
+	var fwd: Rect2 = touch.buttons["acelerar"]["rect"]
+	var boost: Rect2 = touch.buttons["propulsor"]["rect"]
+	check(back.position.x < 40.0 and back.end.y > 330.0, "◀ Trás no canto inferior esquerdo")
+	check(fwd.end.x > 600.0 and fwd.end.y > 330.0, "▶ Frente no canto inferior direito")
+	check(boost.end.y < fwd.position.y and absf(boost.get_center().x - fwd.get_center().x) < 20.0, "propulsor logo acima do ▶")
+	check(not touch.has_boost, "sem propulsor instalado o botão fica apagado")
 	_tap(touch, 0, "acelerar")
 	check(Input.is_action_pressed("acelerar"), "▶ aperta acelerar")
-	_tap(touch, 1, "cima")
-	check(Input.is_action_pressed("acelerar") and Input.is_action_pressed("cima"), "dois dedos ao mesmo tempo")
+	_tap(touch, 1, "propulsor")
+	check(Input.is_action_pressed("acelerar") and Input.is_action_pressed("propulsor"), "dois dedos ao mesmo tempo")
 	await frames(10)
-	check(lv.avatar.throttle > 0.5 and lv.avatar.pitch > 0.5, "a moto lê o toque como lê o teclado")
+	check(lv.avatar.throttle > 0.5 and lv.avatar.boost_held, "o carro lê o toque como lê o teclado")
+	_tap(touch, 1, "propulsor", false)
 	_tap(touch, 0, "frear")
 	check(not Input.is_action_pressed("acelerar") and Input.is_action_pressed("frear"), "deslizar o dedo troca ▶ por ◀")
+	await frames(3)
+	check(lv.avatar.throttle < -0.5, "◀ é trás para o carro")
 	_tap(touch, 2, "frear")
 	_tap(touch, 0, "frear", false)
 	check(Input.is_action_pressed("frear"), "ação segue apertada enquanto outro dedo segura")
 	_tap(touch, 2, "frear", false)
-	_tap(touch, 1, "cima", false)
-	check(not Input.is_action_pressed("frear") and not Input.is_action_pressed("cima"), "soltar libera as ações")
+	check(not Input.is_action_pressed("frear") and not Input.is_action_pressed("propulsor"), "soltar libera as ações")
 	touch._finger(3, Vector2(320, 180), true)
 	check(touch._held.is_empty(), "toque fora dos botões não aperta nada")
 	touch._finger(3, Vector2(320, 180), false)
-	_tap(touch, 0, "propulsor")
+	_tap(touch, 0, "acelerar")
 	game.toggle_pause()
 	await process_frame
-	check(not Input.is_action_pressed("propulsor"), "pausar solta os botões")
+	check(not Input.is_action_pressed("acelerar"), "pausar solta os botões")
 	game.toggle_pause()
 	game.state.settings["touch"] = "off"
 	await frames(3)
 	check(not touch.visible and not lv.hud.touch_layout, "opção desligada esconde os controles")
 	game.state.settings["touch"] = "on"
-	lv = await load_level("0.1")
+	lv = await load_level("1", {&"propulsor": 1})
 	await frames(3)
-	touch = lv.touch
-	check(touch.mode == "pe", "a pé mostra os botões a pé")
-	check(touch.button_at((touch.buttons["baixo"]["rect"] as Rect2).get_center()) == "", "a pé não tem botão de inclinar")
-	_tap(touch, 0, "acelerar")
-	await frames(20)
-	check(lv.avatar.velocity.x > 10.0, "Kaelen anda com o toque")
-	_tap(touch, 0, "acelerar", false)
+	check(lv.touch.has_boost and lv.touch.boost_ready, "com propulsor o botão acende")
 	await clear_screen()
 
 

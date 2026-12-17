@@ -70,10 +70,13 @@ def main():
                 missing.append((lang, k))
             pairs.append((k, v))
         write_po(os.path.join(ROOT, "i18n", "%s.po" % lang), lang, pairs)
-    for k in keys:
-        table.setdefault(k, {l: "" for l in LANGS})
+    # a tabela guarda só os textos que o código ainda usa (sem chaves órfãs)
+    orphans = sorted(k for k in table if k not in set(keys))
+    table = {k: table.get(k, {l: "" for l in LANGS}) for k in keys}
     json.dump(table, open(tpath, "w", encoding="utf-8"), ensure_ascii=False, indent=1, sort_keys=True)
-    print("%d textos; %d traduções faltando" % (len(keys), len(missing)))
+    print("%d textos; %d traduções faltando; %d chaves órfãs removidas" % (len(keys), len(missing), len(orphans)))
+    for k in orphans:
+        print("  removida: %s" % k)
     for lang, k in missing:
         print("  falta [%s]: %s" % (lang, k))
     return 1 if missing else 0

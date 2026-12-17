@@ -103,16 +103,6 @@ func _build_all() -> void:
 		lp = lerpf(lp, _noise(), 0.35)
 		buf[i] = (lp * 0.9 + sin(TAU * 110.0 * i / RATE) * 0.3) * _env(i, n, 0.002)
 	streams["splat"] = _to_stream(buf)
-	# golpe do bastão
-	n = int(RATE * 0.14)
-	buf = PackedFloat32Array()
-	buf.resize(n)
-	lp = 0.0
-	for i in n:
-		var t := float(i) / n
-		lp = lerpf(lp, _noise(), 0.1 + t * 0.5)
-		buf[i] = lp * sin(PI * t) * 0.8
-	streams["swing"] = _to_stream(buf)
 	# queda / batida forte
 	n = int(RATE * 0.6)
 	buf = PackedFloat32Array()

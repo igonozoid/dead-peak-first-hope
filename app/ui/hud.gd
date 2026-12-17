@@ -1,6 +1,6 @@
 extends Control
 ## HUD minimalista (MAPA_TELAS.md §5), todo desenhado por código:
-## topo esquerdo combustível/propulsor (ou fôlego/vida), topo centro progresso,
+## topo esquerdo combustível/propulsor, topo centro progresso,
 ## topo direito sucata e pausa, inferior direito velocímetro analógico com marcha/RPM.
 
 signal pause_pressed
@@ -64,23 +64,11 @@ func _bar(pos: Vector2, label: String, value: float, max_value: float, col: Colo
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
-	var mode: String = data.get("mode", "")
 	# topo esquerdo
-	var y := 6.0
-	if mode == "moto":
-		_bar(Vector2(6, y), tr("COMB"), data.get("fuel", 0.0), data.get("fuel_max", 1.0), P.FUEL)
-		y += 13.0
+	if data.has("fuel"):
+		_bar(Vector2(6, 6), tr("COMB"), data.get("fuel", 0.0), data.get("fuel_max", 1.0), P.FUEL)
 		if float(data.get("boost_max", 0.0)) > 0.0:
-			_bar(Vector2(6, y), tr("PROP"), data.get("boost", 0.0), data.get("boost_max", 1.0), P.BOOST)
-	elif mode == "leve":
-		if float(data.get("stamina_max", 0.0)) > 0.0:
-			_bar(Vector2(6, y), tr("FÔLEGO"), data.get("stamina", 0.0), data.get("stamina_max", 1.0), P.STAMINA)
-	elif mode == "pe":
-		draw_rect(Rect2(6, y, 60, 11), P.HUD_BG)
-		draw_string(font, Vector2(9, y + 9), tr("VIDA"), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, P.HUD_TEXT)
-		for i in int(data.get("hp_max", 3)):
-			var c := P.DANGER if i < int(data.get("hp", 0)) else Color(0.2, 0.2, 0.2)
-			draw_rect(Rect2(36 + i * 9, y + 2, 7, 7), c)
+			_bar(Vector2(6, 19), tr("PROP"), data.get("boost", 0.0), data.get("boost_max", 1.0), P.BOOST)
 	# topo centro: progresso até o próximo checkpoint
 	if data.has("progress"):
 		var pw := 180.0
@@ -126,7 +114,7 @@ func _speedometer(c: Vector2, r: float) -> void:
 		var d := Vector2.from_angle(a)
 		draw_line(c + d * (r - 4), c + d * r, P.HUD_TEXT, 1.0)
 	var rpm: float = data.get("rpm", 0.0)
-	if data.get("mode", "") == "moto":
+	if data.has("rpm"):
 		var rf := clampf(rpm / 8000.0, 0.0, 1.0)
 		draw_arc(c, r - 7, a0, lerpf(a0, a1, rf), 20, P.DANGER if rf > 0.85 else P.FUEL, 2.0)
 		draw_string(font, c + Vector2(-r + 6, 12), "%d" % int(data.get("gear", 1)), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, P.SPORE_CYAN)
