@@ -1,7 +1,9 @@
 extends Control
-## Boot (1,5 s): logotipo procedural da IGNF LAB. Cena principal do projeto.
+## Boot (1,5 s): logo da IGNF Lab num cartão claro (a mesma marca da tela
+## Sobre e do OverFlow). Cena principal do projeto.
 
 const P := preload("res://gfx/palette.gd")
+const IGNF := preload("res://gfx/marca/ignf_lab.png")
 const DURATION := 1.5
 
 var t := 0.0
@@ -9,6 +11,7 @@ var t := 0.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func _process(delta: float) -> void:
@@ -27,14 +30,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), P.SLATE_DARK)
 	var a := clampf(minf(t / 0.4, (DURATION - t) / 0.3), 0.0, 1.0)
-	var c := size * 0.5 + Vector2(0, -16)
-	# marca: hexágono com faísca
-	var hex := PackedVector2Array()
-	for i in 6:
-		hex.append(c + Vector2.from_angle(TAU * i / 6.0 + PI / 6.0) * 26.0)
-	hex.append(hex[0])
-	draw_polyline(hex, Color(P.SPORE_AMBER, a), 2.0)
-	var bolt := PackedVector2Array([c + Vector2(-4, -16), c + Vector2(4, -2), c + Vector2(-2, 0), c + Vector2(5, 15)])
-	draw_polyline(bolt, Color(P.SPORE_CYAN, a), 2.0)
-	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(0, c.y + 50), "IGNF LAB", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(P.HUD_TEXT, a))
+	var w := 200.0
+	var h := w * IGNF.get_height() / IGNF.get_width()
+	var card := Rect2(size * 0.5 - Vector2(w + 32, h + 24) * 0.5, Vector2(w + 32, h + 24))
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(Color("f4f3ee"), a)
+	box.set_corner_radius_all(8)
+	draw_style_box(box, card)
+	draw_texture_rect(IGNF, Rect2(card.position + Vector2(16, 12), Vector2(w, h)), false, Color(1, 1, 1, a))

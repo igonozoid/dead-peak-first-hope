@@ -19,11 +19,14 @@ var total_kills: int = 0
 var runs: int = 0
 var unlocked_all: bool = false
 var settings: Dictionary = {
-	"locale": "pt_BR",
+	"locale": "auto",  # "auto" segue o idioma do celular/sistema
 	"resolution": "leve",
 	"gore": true,
 	"effects": true,
 	"volume": 0.8,
+	"sound": true,
+	"vibration": true,
+	"touch": "auto",  # controles na tela: auto (só em tela de toque), on, off
 }
 
 

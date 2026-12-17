@@ -105,6 +105,9 @@ msgstr "The escape starts in the alley"
 msgid "D para correr · W para pular · Espaço para golpear com o bastão"
 msgstr "D to run · W to jump · Space to swing the bat"
 
+msgid "▶ para correr · Pular · Golpe com o bastão"
+msgstr "▶ to run · Jump · Strike with the bat"
+
 msgid "Fase 0.2 — Skate"
 msgstr "Stage 0.2 — Skateboard"
 
@@ -113,6 +116,9 @@ msgstr "Rolling downhill"
 
 msgid "D para remar · W pula no chão · W/S inclinam no ar · Espaço dá um impulso"
 msgstr "D to push · W jumps on the ground · W/S tilt in the air · Space gives a kick"
+
+msgid "▶ para remar · Empinar pula no chão · Empinar/Inclinar giram no ar · Arrancar dá um impulso"
+msgstr "▶ to push · Wheelie jumps on the ground · Wheelie/Lean spin in the air · Sprint gives a boost"
 
 msgid "Fase 0.3 — Patinete"
 msgstr "Stage 0.3 — Kick Scooter"
@@ -123,6 +129,9 @@ msgstr "Speed through the wreckage"
 msgid "Pule os destroços com W e desvie dos infectados"
 msgstr "Jump the debris with W and dodge the infected"
 
+msgid "Pule os destroços com Empinar e desvie dos infectados"
+msgstr "Jump the debris with Wheelie and dodge the infected"
+
 msgid "Fase 0.4 — Bicicleta"
 msgstr "Stage 0.4 — Bicycle"
 
@@ -132,6 +141,9 @@ msgstr "Keep your breath to the workshop"
 msgid "Pedalar gasta fôlego · solte D para recuperar · Espaço = arrancada"
 msgstr "Pedaling costs breath · release D to recover · Space = sprint"
 
+msgid "Pedalar gasta fôlego · solte ▶ para recuperar · Arrancar = arrancada"
+msgstr "Pedaling costs stamina · let go of ▶ to recover · Sprint = burst"
+
 msgid "Ato I — Estrada Vicinal"
 msgstr "Act I — Back Road"
 
@@ -140,6 +152,21 @@ msgstr "The workshop motorbike"
 
 msgid "D acelera · A freia · W/S inclinam · Espaço/Shift = propulsor"
 msgstr "D throttle · A brake · W/S tilt · Space/Shift = booster"
+
+msgid "▶ acelera · ◀ freia · Empinar/Inclinar giram a moto · Propulsor"
+msgstr "▶ throttle · ◀ brake · Wheelie/Lean rotate the bike · Booster"
+
+msgid "versão %s"
+msgstr "version %s"
+
+msgid "Desenvolvido por"
+msgstr "Developed by"
+
+msgid "Suporte e contato"
+msgstr "Support and contact"
+
+msgid "Voltar"
+msgstr "Back"
 
 msgid "comando (ajuda)"
 msgstr "command (ajuda = help)"
@@ -237,11 +264,38 @@ msgstr "Crates smashed"
 msgid "Sucata convertida"
 msgstr "Scrap earned"
 
-msgid "Voltar"
-msgstr "Back"
+msgid "Sobre"
+msgstr "About"
+
+msgid "Ligado"
+msgstr "On"
+
+msgid "Desligado"
+msgstr "Off"
+
+msgid "Automático"
+msgstr "Automatic"
 
 msgid "Idioma"
 msgstr "Language"
+
+msgid "Controles na tela"
+msgstr "On-screen controls"
+
+msgid "Sons"
+msgstr "Sounds"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "Vibração"
+msgstr "Vibration"
+
+msgid "Efeitos de tela"
+msgstr "Screen effects"
+
+msgid "Gore"
+msgstr "Gore"
 
 msgid "Resolução"
 msgstr "Resolution"
@@ -252,18 +306,18 @@ msgstr "Light"
 msgid "Nítida"
 msgstr "Sharp"
 
-msgid "Gore"
-msgstr "Gore"
+msgid "Pular"
+msgstr "Jump"
 
-msgid "Ligado"
-msgstr "On"
+msgid "Empinar"
+msgstr "Wheelie"
 
-msgid "Desligado"
-msgstr "Off"
+msgid "Inclinar"
+msgstr "Lean"
 
-msgid "Efeitos"
-msgstr "Effects"
+msgid "Golpe"
+msgstr "Strike"
 
-msgid "Volume"
-msgstr "Volume"
+msgid "Arrancar"
+msgstr "Sprint"
 

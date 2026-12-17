@@ -13,6 +13,7 @@ const PHASES := {
 		"terrain": {"slope": 0.0, "amp": 6.0, "wavelength": 300.0},
 		"debris": 4, "infected": 3, "night": 0.55,
 		"hint": "D para correr · W para pular · Espaço para golpear com o bastão",
+		"touch_hint": "▶ para correr · Pular · Golpe com o bastão",
 	},
 	"0.2": {
 		"title": "Fase 0.2 — Skate", "subtitle": "Embalo ladeira abaixo",
@@ -20,6 +21,7 @@ const PHASES := {
 		"terrain": {"slope": -0.07, "amp": 14.0, "wavelength": 380.0, "ramps": 3, "ramp_h": 30.0},
 		"debris": 3, "infected": 4, "night": 0.5,
 		"hint": "D para remar · W pula no chão · W/S inclinam no ar · Espaço dá um impulso",
+		"touch_hint": "▶ para remar · Empinar pula no chão · Empinar/Inclinar giram no ar · Arrancar dá um impulso",
 	},
 	"0.3": {
 		"title": "Fase 0.3 — Patinete", "subtitle": "Velocidade entre destroços",
@@ -27,6 +29,7 @@ const PHASES := {
 		"terrain": {"slope": -0.02, "amp": 10.0, "wavelength": 260.0, "ramps": 2, "ramp_h": 24.0},
 		"debris": 8, "infected": 6, "night": 0.45,
 		"hint": "Pule os destroços com W e desvie dos infectados",
+		"touch_hint": "Pule os destroços com Empinar e desvie dos infectados",
 	},
 	"0.4": {
 		"title": "Fase 0.4 — Bicicleta", "subtitle": "Fôlego até a oficina",
@@ -34,6 +37,7 @@ const PHASES := {
 		"terrain": {"slope": 0.04, "amp": 12.0, "wavelength": 460.0, "ramps": 2, "ramp_h": 22.0},
 		"debris": 5, "infected": 8, "night": 0.4,
 		"hint": "Pedalar gasta fôlego · solte D para recuperar · Espaço = arrancada",
+		"touch_hint": "Pedalar gasta fôlego · solte ▶ para recuperar · Arrancar = arrancada",
 	},
 	"1": {
 		"title": "Ato I — Estrada Vicinal", "subtitle": "A moto da oficina",
@@ -41,6 +45,7 @@ const PHASES := {
 		"terrain": {"slope": 0.09, "amp": 18.0, "wavelength": 560.0, "ramps": 6, "ramp_h": 34.0, "ramp_len": 128.0},
 		"debris": 0, "infected": 40, "night": 0.35, "crates": 16,
 		"hint": "D acelera · A freia · W/S inclinam · Espaço/Shift = propulsor",
+		"touch_hint": "▶ acelera · ◀ freia · Empinar/Inclinar giram a moto · Propulsor",
 	},
 }
 

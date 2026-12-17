@@ -14,6 +14,9 @@ const StoryCard := preload("res://ui/story_card.gd")
 const RunSummary := preload("res://ui/run_summary.gd")
 const SettingsMenu := preload("res://ui/settings_menu.gd")
 const PauseMenu := preload("res://ui/pause_menu.gd")
+const AboutScreen := preload("res://ui/about.gd")
+
+const LOCALES := ["pt_BR", "en", "es"]
 
 var state: RefCounted
 var save_path := SaveSystem.DEFAULT_PATH
@@ -28,6 +31,8 @@ var _pause_menu: CanvasLayer
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	InputSetup.register()
+	# O botão Voltar do Android pausa/volta em vez de fechar o jogo.
+	get_tree().set_quit_on_go_back(false)
 	state = SaveSystem.load_state(save_path)
 	apply_settings()
 
@@ -49,7 +54,7 @@ func has_progress() -> bool:
 
 func apply_settings() -> void:
 	var s: Dictionary = state.settings
-	TranslationServer.set_locale(s.get("locale", "pt_BR"))
+	TranslationServer.set_locale(resolve_locale(str(s.get("locale", "auto"))))
 	var win := get_window()
 	if win != null:
 		if s.get("resolution", "leve") == "nitida":
@@ -58,7 +63,31 @@ func apply_settings() -> void:
 			win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	var vol := clampf(float(s.get("volume", 0.8)), 0.0, 1.0)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol, 0.0001)))
-	AudioServer.set_bus_mute(0, vol <= 0.001)
+	AudioServer.set_bus_mute(0, vol <= 0.001 or not bool(s.get("sound", true)))
+
+
+## "auto" vira o idioma do sistema quando o jogo tem tradução; senão português.
+static func resolve_locale(code: String) -> String:
+	if code != "auto":
+		return code
+	var lang := OS.get_locale_language()
+	if lang == "pt":
+		return "pt_BR"
+	return lang if lang in LOCALES else "en"
+
+
+func touch_controls_enabled() -> bool:
+	match str(state.settings.get("touch", "auto")):
+		"on":
+			return true
+		"off":
+			return false
+	return DisplayServer.is_touchscreen_available()
+
+
+func vibrate(ms: int) -> void:
+	if bool(state.settings.get("vibration", true)) and OS.has_feature("mobile"):
+		Input.vibrate_handheld(ms)
 
 
 # ------------------------------------------------------------ telas
@@ -89,6 +118,13 @@ func goto_menu() -> void:
 
 func goto_settings() -> void:
 	set_screen(SettingsMenu.new())
+
+
+## Sobre abre por cima da tela atual (Configurações, no menu ou na pausa).
+func open_about() -> CanvasLayer:
+	var about := AboutScreen.new()
+	get_tree().root.add_child(about)
+	return about
 
 
 func goto_garage() -> void:
@@ -166,6 +202,30 @@ func after_summary(act_complete: bool) -> void:
 
 
 # ------------------------------------------------------------ pausa
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		go_back()
+
+
+## Voltar do Android (e Esc fora das fases): fecha o que estiver por cima.
+func go_back() -> void:
+	for n in get_tree().root.get_children():
+		if n is CanvasLayer and n.has_method("close") and n.get_script() == AboutScreen:
+			n.close()
+			return
+	if _pause_menu != null and is_instance_valid(_pause_menu) and _pause_menu.has_method("go_back"):
+		_pause_menu.go_back()
+		return
+	if level != null:
+		toggle_pause()
+	elif current is MainMenu:
+		get_tree().quit()
+	elif current != null and current.has_method("go_back"):
+		current.go_back()
+	else:
+		goto_menu()
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if level != null and event.is_action_pressed("pausa"):

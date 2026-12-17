@@ -62,4 +62,21 @@ func _run() -> void:
 	root.get_node("DebugConsole").run("ajuda")
 	await frames(3)
 	await shot("06_console")
+	root.get_node("DebugConsole").toggle()
+	game.goto_settings()
+	await frames(5)
+	await shot("07_configuracoes")
+	game.current._open_about()
+	await frames(5)
+	await shot("08_sobre")
+	game.go_back()
+	game.state.settings["touch"] = "on"
+	for id in ["0.1", "1"]:
+		game.start_phase(id)
+		await frames(20)
+		var touch: Control = game.level.touch
+		touch._finger(0, (touch.buttons["acelerar"]["rect"] as Rect2).get_center(), true)
+		await frames(60)
+		await shot("09_toque_" + id)
+		touch.release_all()
 	quit()

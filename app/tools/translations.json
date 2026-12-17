@@ -35,6 +35,10 @@
   "en": "Faster launch and recovery after hordes",
   "es": "Arranca más rápido y se recupera tras las hordas"
  },
+ "Arrancar": {
+  "en": "Sprint",
+  "es": "Arrancar"
+ },
  "Ato I concluído": {
   "en": "Act I complete",
   "es": "Acto I completado"
@@ -42,6 +46,10 @@
  "Ato I — Estrada Vicinal": {
   "en": "Act I — Back Road",
   "es": "Acto I — Camino Vecinal"
+ },
+ "Automático": {
+  "en": "Automatic",
+  "es": "Automático"
  },
  "Blindagem": {
   "en": "Armor",
@@ -75,6 +83,10 @@
   "en": "Continue",
   "es": "Continuar"
  },
+ "Controles na tela": {
+  "en": "On-screen controls",
+  "es": "Controles en pantalla"
+ },
  "Correr!": {
   "en": "Ride!",
   "es": "¡A correr!"
@@ -90,6 +102,10 @@
  "D para remar · W pula no chão · W/S inclinam no ar · Espaço dá um impulso": {
   "en": "D to push · W jumps on the ground · W/S tilt in the air · Space gives a kick",
   "es": "D para remar · W salta en el suelo · W/S inclinan en el aire · Espacio da un impulso"
+ },
+ "Desenvolvido por": {
+  "en": "Developed by",
+  "es": "Desarrollado por"
  },
  "Desligado": {
   "en": "Off",
@@ -107,6 +123,10 @@
   "en": "Effects",
   "es": "Efectos"
  },
+ "Efeitos de tela": {
+  "en": "Screen effects",
+  "es": "Efectos de pantalla"
+ },
  "Em breve": {
   "en": "Coming soon",
   "es": "Próximamente"
@@ -114,6 +134,10 @@
  "Embalo ladeira abaixo": {
   "en": "Rolling downhill",
   "es": "Cuesta abajo a toda velocidad"
+ },
+ "Empinar": {
+  "en": "Wheelie",
+  "es": "Caballito"
  },
  "Entre ferramentas enferrujadas, uma moto velha ainda pega no tranco.": {
   "en": "Among rusty tools, an old motorbike still kick-starts.",
@@ -167,6 +191,10 @@
   "en": "Garage",
   "es": "Garaje"
  },
+ "Golpe": {
+  "en": "Strike",
+  "es": "Golpe"
+ },
  "Gore": {
   "en": "Gore",
   "es": "Gore"
@@ -178,6 +206,10 @@
  "Idioma": {
   "en": "Language",
   "es": "Idioma"
+ },
+ "Inclinar": {
+  "en": "Lean",
+  "es": "Inclinar"
  },
  "Infectados abatidos": {
   "en": "Infected killed",
@@ -263,6 +295,10 @@
   "en": "Pedaling costs breath · release D to recover · Space = sprint",
   "es": "Pedalear gasta aliento · suelta D para recuperar · Espacio = arrancada"
  },
+ "Pedalar gasta fôlego · solte ▶ para recuperar · Arrancar = arrancada": {
+  "en": "Pedaling costs stamina · let go of ▶ to recover · Sprint = burst",
+  "es": "Pedalear gasta aliento · suelta ▶ para recuperar · Arrancar = arrancada"
+ },
  "Perde menos velocidade ao atropelar infectados": {
   "en": "Loses less speed when ramming infected",
   "es": "Pierde menos velocidad al atropellar infectados"
@@ -274,6 +310,14 @@
  "Propulsor": {
   "en": "Booster",
   "es": "Propulsor"
+ },
+ "Pular": {
+  "en": "Jump",
+  "es": "Saltar"
+ },
+ "Pule os destroços com Empinar e desvie dos infectados": {
+  "en": "Jump the debris with Wheelie and dodge the infected",
+  "es": "Salta los escombros con Caballito y esquiva a los infectados"
  },
  "Pule os destroços com W e desvie dos infectados": {
   "en": "Jump the debris with W and dodge the infected",
@@ -295,9 +339,21 @@
   "en": "Out of fuel",
   "es": "Sin combustible"
  },
+ "Sobre": {
+  "en": "About",
+  "es": "Acerca de"
+ },
+ "Sons": {
+  "en": "Sounds",
+  "es": "Sonidos"
+ },
  "Sucata convertida": {
   "en": "Scrap earned",
   "es": "Chatarra obtenida"
+ },
+ "Suporte e contato": {
+  "en": "Support and contact",
+  "es": "Soporte y contacto"
  },
  "Tanque de Combustível": {
   "en": "Fuel Tank",
@@ -335,6 +391,10 @@
   "en": "Speed through the wreckage",
   "es": "Velocidad entre escombros"
  },
+ "Vibração": {
+  "en": "Vibration",
+  "es": "Vibración"
+ },
  "Você caiu!": {
   "en": "You crashed!",
   "es": "¡Te caíste!"
@@ -350,5 +410,21 @@
  "comando (ajuda)": {
   "en": "command (ajuda = help)",
   "es": "comando (ajuda = ayuda)"
+ },
+ "versão %s": {
+  "en": "version %s",
+  "es": "versión %s"
+ },
+ "▶ acelera · ◀ freia · Empinar/Inclinar giram a moto · Propulsor": {
+  "en": "▶ throttle · ◀ brake · Wheelie/Lean rotate the bike · Booster",
+  "es": "▶ acelera · ◀ frena · Caballito/Inclinar giran la moto · Propulsor"
+ },
+ "▶ para correr · Pular · Golpe com o bastão": {
+  "en": "▶ to run · Jump · Strike with the bat",
+  "es": "▶ para correr · Saltar · Golpe con el bate"
+ },
+ "▶ para remar · Empinar pula no chão · Empinar/Inclinar giram no ar · Arrancar dá um impulso": {
+  "en": "▶ to push · Wheelie jumps on the ground · Wheelie/Lean spin in the air · Sprint gives a boost",
+  "es": "▶ para impulsar · Caballito salta en el suelo · Caballito/Inclinar giran en el aire · Arrancar da un impulso"
  }
 }

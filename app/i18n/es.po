@@ -105,6 +105,9 @@ msgstr "La huida empieza en el callejón"
 msgid "D para correr · W para pular · Espaço para golpear com o bastão"
 msgstr "D para correr · W para saltar · Espacio para golpear con el bate"
 
+msgid "▶ para correr · Pular · Golpe com o bastão"
+msgstr "▶ para correr · Saltar · Golpe con el bate"
+
 msgid "Fase 0.2 — Skate"
 msgstr "Fase 0.2 — Monopatín"
 
@@ -113,6 +116,9 @@ msgstr "Cuesta abajo a toda velocidad"
 
 msgid "D para remar · W pula no chão · W/S inclinam no ar · Espaço dá um impulso"
 msgstr "D para remar · W salta en el suelo · W/S inclinan en el aire · Espacio da un impulso"
+
+msgid "▶ para remar · Empinar pula no chão · Empinar/Inclinar giram no ar · Arrancar dá um impulso"
+msgstr "▶ para impulsar · Caballito salta en el suelo · Caballito/Inclinar giran en el aire · Arrancar da un impulso"
 
 msgid "Fase 0.3 — Patinete"
 msgstr "Fase 0.3 — Patinete"
@@ -123,6 +129,9 @@ msgstr "Velocidad entre escombros"
 msgid "Pule os destroços com W e desvie dos infectados"
 msgstr "Salta los escombros con W y esquiva a los infectados"
 
+msgid "Pule os destroços com Empinar e desvie dos infectados"
+msgstr "Salta los escombros con Caballito y esquiva a los infectados"
+
 msgid "Fase 0.4 — Bicicleta"
 msgstr "Fase 0.4 — Bicicleta"
 
@@ -132,6 +141,9 @@ msgstr "Aliento hasta el taller"
 msgid "Pedalar gasta fôlego · solte D para recuperar · Espaço = arrancada"
 msgstr "Pedalear gasta aliento · suelta D para recuperar · Espacio = arrancada"
 
+msgid "Pedalar gasta fôlego · solte ▶ para recuperar · Arrancar = arrancada"
+msgstr "Pedalear gasta aliento · suelta ▶ para recuperar · Arrancar = arrancada"
+
 msgid "Ato I — Estrada Vicinal"
 msgstr "Acto I — Camino Vecinal"
 
@@ -140,6 +152,21 @@ msgstr "La moto del taller"
 
 msgid "D acelera · A freia · W/S inclinam · Espaço/Shift = propulsor"
 msgstr "D acelera · A frena · W/S inclinan · Espacio/Shift = propulsor"
+
+msgid "▶ acelera · ◀ freia · Empinar/Inclinar giram a moto · Propulsor"
+msgstr "▶ acelera · ◀ frena · Caballito/Inclinar giran la moto · Propulsor"
+
+msgid "versão %s"
+msgstr "versión %s"
+
+msgid "Desenvolvido por"
+msgstr "Desarrollado por"
+
+msgid "Suporte e contato"
+msgstr "Soporte y contacto"
+
+msgid "Voltar"
+msgstr "Volver"
 
 msgid "comando (ajuda)"
 msgstr "comando (ajuda = ayuda)"
@@ -237,11 +264,38 @@ msgstr "Cajas destruidas"
 msgid "Sucata convertida"
 msgstr "Chatarra obtenida"
 
-msgid "Voltar"
-msgstr "Volver"
+msgid "Sobre"
+msgstr "Acerca de"
+
+msgid "Ligado"
+msgstr "Encendido"
+
+msgid "Desligado"
+msgstr "Apagado"
+
+msgid "Automático"
+msgstr "Automático"
 
 msgid "Idioma"
 msgstr "Idioma"
+
+msgid "Controles na tela"
+msgstr "Controles en pantalla"
+
+msgid "Sons"
+msgstr "Sonidos"
+
+msgid "Volume"
+msgstr "Volumen"
+
+msgid "Vibração"
+msgstr "Vibración"
+
+msgid "Efeitos de tela"
+msgstr "Efectos de pantalla"
+
+msgid "Gore"
+msgstr "Gore"
 
 msgid "Resolução"
 msgstr "Resolución"
@@ -252,18 +306,18 @@ msgstr "Ligera"
 msgid "Nítida"
 msgstr "Nítida"
 
-msgid "Gore"
-msgstr "Gore"
+msgid "Pular"
+msgstr "Saltar"
 
-msgid "Ligado"
-msgstr "Encendido"
+msgid "Empinar"
+msgstr "Caballito"
 
-msgid "Desligado"
-msgstr "Apagado"
+msgid "Inclinar"
+msgstr "Inclinar"
 
-msgid "Efeitos"
-msgstr "Efectos"
+msgid "Golpe"
+msgstr "Golpe"
 
-msgid "Volume"
-msgstr "Volumen"
+msgid "Arrancar"
+msgstr "Arrancar"
 

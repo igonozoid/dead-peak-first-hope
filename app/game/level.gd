@@ -16,6 +16,7 @@ const InfectedScript := preload("res://game/infected.gd")
 const DebrisScript := preload("res://game/debris.gd")
 const Backdrop := preload("res://gfx/backdrop.gd")
 const HudScript := preload("res://ui/hud.gd")
+const TouchControls := preload("res://ui/touch_controls.gd")
 const EngineSynth := preload("res://audio/engine_synth.gd")
 const P := preload("res://gfx/palette.gd")
 
@@ -35,6 +36,7 @@ var terrain: TerrainScript
 var avatar: Node2D
 var camera: Camera2D
 var hud: Control
+var touch: Control  # controles por toque (escondidos quando desligados)
 var fx: Node2D
 var infected: Array = []
 var crates: Array = []  # [{"x":, "y":, "broken": bool}]
@@ -99,7 +101,12 @@ func _ready() -> void:
 	var game := get_node_or_null("/root/Game")
 	if game != null:
 		hud.pause_pressed.connect(game.toggle_pause)
-	hud.show_message(tr(phase["title"]) + "\n" + tr(phase["hint"]), 5.0)
+	touch = TouchControls.new()
+	hud_layer.add_child(touch)
+	touch.visible = game != null and game.touch_controls_enabled()
+	hud.touch_layout = touch.visible
+	var hint: String = phase["touch_hint"] if touch.visible and phase.has("touch_hint") else phase["hint"]
+	hud.show_message(tr(phase["title"]) + "\n" + tr(hint), 5.0)
 
 
 func is_vehicle() -> bool:
@@ -369,6 +376,9 @@ func _emit_finished() -> void:
 
 func _on_crashed() -> void:
 	_play_sfx("crash")
+	var game := get_node_or_null("/root/Game")
+	if game != null:
+		game.vibrate(180)
 	if is_prologue():
 		_fail("Você caiu!")
 	else:
@@ -417,6 +427,10 @@ func _update_hud() -> void:
 		d["hp_max"] = w.MAX_HP
 		d["speed_kmh"] = Balance.to_kmh(absf(w.velocity.x))
 	hud.update_data(d)
+	touch.set_mode(d["mode"])
+	var game := get_node_or_null("/root/Game")
+	touch.visible = game != null and game.touch_controls_enabled()
+	hud.touch_layout = touch.visible
 
 
 func _scrap_now() -> int:

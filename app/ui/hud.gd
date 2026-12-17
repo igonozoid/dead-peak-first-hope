@@ -8,8 +8,13 @@ signal pause_pressed
 const P := preload("res://gfx/palette.gd")
 
 const PAUSE_RECT := Rect2(616, 6, 18, 16)
+## Área de toque da pausa, maior que o desenho para caber o dedo.
+const PAUSE_HIT := Rect2(596, 0, 44, 34)
 
 var data: Dictionary = {}
+## Com controles por toque, o velocímetro desce para o centro (os cantos
+## inferiores ficam com os botões).
+var touch_layout := false
 var message := ""
 var message_t := 0.0
 
@@ -39,7 +44,7 @@ func _process(delta: float) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and PAUSE_RECT.has_point(event.position):
+	if event is InputEventMouseButton and event.pressed and PAUSE_HIT.has_point(event.position):
 		pause_pressed.emit()
 		accept_event()
 
@@ -94,7 +99,10 @@ func _draw() -> void:
 	draw_rect(Rect2(PAUSE_RECT.position + Vector2(5, 4), Vector2(3, 8)), P.HUD_TEXT)
 	draw_rect(Rect2(PAUSE_RECT.position + Vector2(10, 4), Vector2(3, 8)), P.HUD_TEXT)
 	# inferior direito: velocímetro analógico
-	_speedometer(Vector2(size.x - 44, size.y - 30), 30.0)
+	if touch_layout:
+		_speedometer(Vector2(size.x * 0.5, size.y - 30), 26.0)
+	else:
+		_speedometer(Vector2(size.x - 44, size.y - 30), 30.0)
 	if message != "":
 		var lines := message.split("\n")
 		var h := 16.0 * lines.size() + 8.0

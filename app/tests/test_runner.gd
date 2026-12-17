@@ -57,6 +57,8 @@ func _run() -> void:
 	await _test_garage()
 	await _test_hud_and_console_ui()
 	await _test_flow()
+	await _test_touch()
+	await _test_settings_and_about()
 	SaveSystem.erase(TEST_SAVE)
 	section("erros de script")
 	check(catcher.script_errors.is_empty(), "nenhum erro de script durante a suíte (%d)" % catcher.script_errors.size())
@@ -732,12 +734,117 @@ func _test_flow() -> void:
 	check(game.current.get_script() == load("res://ui/garage.gd"), "oficina leva à garagem da moto")
 	game.goto_settings()
 	await frames(2)
+	check(game.state.settings["locale"] == "auto", "idioma começa automático (idioma do celular)")
+	check(game.resolve_locale("auto") in ["pt_BR", "en", "es"], "automático resolve para um idioma traduzido")
+	game.current._cycle("locale")
 	game.current._cycle("locale")
 	check(TranslationServer.get_locale().begins_with("en"), "configuração troca idioma")
 	game.current._cycle("resolution")
 	check(game.state.settings["resolution"] == "nitida", "resolução Nítida")
 	game.current._cycle("locale")
 	game.current._cycle("locale")
+	game.current._cycle("locale")
 	game.current._cycle("resolution")
 	check(TranslationServer.get_locale().begins_with("pt"), "volta ao português")
+	await clear_screen()
+
+
+# ------------------------------------------------------------ celular
+
+func _tap(touch: Control, index: int, id: String, down: bool = true) -> void:
+	touch._finger(index, (touch.buttons[id]["rect"] as Rect2).get_center(), down)
+
+
+func _test_touch() -> void:
+	section("controles por toque")
+	game.reset_state(TEST_SAVE)
+	game.state.settings["touch"] = "on"
+	var lv := await load_level("1")
+	var touch: Control = lv.touch
+	check(touch != null and touch.visible and lv.hud.touch_layout, "controles aparecem com a opção ligada")
+	check(touch.mode == "moto", "moto mostra os botões da moto")
+	_tap(touch, 0, "acelerar")
+	check(Input.is_action_pressed("acelerar"), "▶ aperta acelerar")
+	_tap(touch, 1, "cima")
+	check(Input.is_action_pressed("acelerar") and Input.is_action_pressed("cima"), "dois dedos ao mesmo tempo")
+	await frames(10)
+	check(lv.avatar.throttle > 0.5 and lv.avatar.pitch > 0.5, "a moto lê o toque como lê o teclado")
+	_tap(touch, 0, "frear")
+	check(not Input.is_action_pressed("acelerar") and Input.is_action_pressed("frear"), "deslizar o dedo troca ▶ por ◀")
+	_tap(touch, 2, "frear")
+	_tap(touch, 0, "frear", false)
+	check(Input.is_action_pressed("frear"), "ação segue apertada enquanto outro dedo segura")
+	_tap(touch, 2, "frear", false)
+	_tap(touch, 1, "cima", false)
+	check(not Input.is_action_pressed("frear") and not Input.is_action_pressed("cima"), "soltar libera as ações")
+	touch._finger(3, Vector2(320, 180), true)
+	check(touch._held.is_empty(), "toque fora dos botões não aperta nada")
+	touch._finger(3, Vector2(320, 180), false)
+	_tap(touch, 0, "propulsor")
+	game.toggle_pause()
+	await process_frame
+	check(not Input.is_action_pressed("propulsor"), "pausar solta os botões")
+	game.toggle_pause()
+	game.state.settings["touch"] = "off"
+	await frames(3)
+	check(not touch.visible and not lv.hud.touch_layout, "opção desligada esconde os controles")
+	game.state.settings["touch"] = "on"
+	lv = await load_level("0.1")
+	await frames(3)
+	touch = lv.touch
+	check(touch.mode == "pe", "a pé mostra os botões a pé")
+	check(touch.button_at((touch.buttons["baixo"]["rect"] as Rect2).get_center()) == "", "a pé não tem botão de inclinar")
+	_tap(touch, 0, "acelerar")
+	await frames(20)
+	check(lv.avatar.velocity.x > 10.0, "Kaelen anda com o toque")
+	_tap(touch, 0, "acelerar", false)
+	await clear_screen()
+
+
+func _test_settings_and_about() -> void:
+	section("configurações e sobre")
+	game.reset_state(TEST_SAVE)
+	game.goto_settings()
+	await frames(2)
+	var menu: Control = game.current
+	for key in ["locale", "touch", "sound", "volume", "vibration", "effects", "gore", "resolution"]:
+		check(menu.rows.has(key) and menu.rows[key].text != "", "linha de configuração: " + key)
+	menu._cycle("touch")
+	check(game.state.settings["touch"] == "on" and game.touch_controls_enabled(), "controles na tela: ligado")
+	menu._cycle("touch")
+	check(not game.touch_controls_enabled(), "controles na tela: desligado")
+	menu._cycle("touch")
+	menu._cycle("sound")
+	check(AudioServer.is_bus_mute(0), "sons desligados silenciam o jogo")
+	menu._cycle("sound")
+	check(not AudioServer.is_bus_mute(0), "sons voltam")
+	menu._open_about()
+	await frames(2)
+	var about: CanvasLayer = null
+	for n in root.get_children():
+		if n.get_script() == load("res://ui/about.gd"):
+			about = n
+	check(about != null, "Sobre abre por cima das configurações")
+	var mark: TextureRect = about.find_child("IgnfLab", true, false) if about != null else null
+	check(mark != null and mark.texture != null and mark.texture.get_width() > 0, "Sobre mostra a logo da IGNF Lab")
+	game.go_back()
+	await frames(2)
+	check(about == null or not is_instance_valid(about), "Voltar fecha o Sobre")
+	check(game.current == menu, "e continua nas configurações")
+	game.go_back()
+	await frames(2)
+	check(game.current.get_script() == load("res://ui/main_menu.gd"), "Voltar das configurações leva ao menu")
+	var lv := await load_level("1")
+	game.go_back()
+	await process_frame
+	check(paused, "Voltar do Android pausa a fase")
+	game._pause_menu.open_settings()
+	await process_frame
+	check(game._pause_menu.settings != null, "configurações abrem por cima da pausa")
+	game.go_back()
+	await process_frame
+	check(game._pause_menu.settings == null and paused, "Voltar fecha as configurações e mantém a pausa")
+	game.go_back()
+	await process_frame
+	check(not paused and lv.is_inside_tree(), "Voltar de novo despausa")
 	await clear_screen()
