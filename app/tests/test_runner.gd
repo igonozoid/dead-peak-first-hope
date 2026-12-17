@@ -16,6 +16,9 @@ const TerrainGen := preload("res://game/terrain_gen.gd")
 const PhaseDefs := preload("res://game/phase_defs.gd")
 const Painter := preload("res://gfx/vehicle_painter.gd")
 const EngineSynth := preload("res://audio/engine_synth.gd")
+const Music := preload("res://audio/music.gd")
+const DebrisScript := preload("res://game/debris.gd")
+const CarPiece := preload("res://game/car_piece.gd")
 
 const TEST_SAVE := "user://test_save.json"
 
@@ -55,6 +58,10 @@ func _run() -> void:
 	await _test_ramps_holding_throttle()
 	await _test_autopilot()
 	await _test_car_run()
+	await _test_damage_and_parts()
+	await _test_materials()
+	await _test_gore()
+	await _test_music()
 	await _test_garage()
 	await _test_hud_and_console_ui()
 	await _test_flow()
@@ -170,11 +177,20 @@ func _test_profiles() -> void:
 
 
 func _test_input() -> void:
-	section("só 3 comandos de jogo")
+	section("5 comandos de jogo")
 	var actions: Array = InputSetup.ACTIONS.keys()
 	actions.sort()
-	check(actions == ["acelerar", "frear", "pausa", "propulsor"], "ações: frente, trás, propulsor e pausa (%s)" % str(actions))
-	check(InputSetup.GAME_ACTIONS == ["acelerar", "frear", "propulsor"], "3 ações de jogo")
+	check(actions == ["acelerar", "frear", "girar_frente", "girar_tras", "pausa", "propulsor"],
+		"ações: acelerar, frear, girar ×2, propulsor e pausa (%s)" % str(actions))
+	check(InputSetup.GAME_ACTIONS.size() == 5, "5 ações de jogo")
+	var keys_of := func(a: String) -> Array:
+		var out: Array = []
+		for ev in InputMap.action_get_events(a):
+			if ev is InputEventKey:
+				out.append((ev as InputEventKey).physical_keycode if (ev as InputEventKey).keycode == 0 else (ev as InputEventKey).keycode)
+		return out
+	check(KEY_W in keys_of.call("acelerar") and KEY_S in keys_of.call("frear") and KEY_A in keys_of.call("girar_tras")
+		and KEY_D in keys_of.call("girar_frente") and KEY_SPACE in keys_of.call("propulsor"), "W acelera, S freia, A/D giram, Espaço propulsor")
 	check(not InputMap.has_action("cima") and not InputMap.has_action("baixo"), "sem ações cima/baixo (inclinar por tecla)")
 	for a: String in InputSetup.GAME_ACTIONS:
 		var keys := 0
@@ -400,8 +416,19 @@ func _gd_files(dir: String) -> Array:
 func _test_audio() -> void:
 	section("áudio procedural")
 	var sfx := root.get_node("Sfx")
-	for s in ["thud", "splat", "crash", "crate", "gun", "buy", "click", "vento"]:
+	for s in ["thud", "splat", "crash", "crate", "gun", "buy", "click", "vento", "madeira", "barril", "pneu",
+			"concreto", "vidro", "carcaca", "cerca", "osso", "metal_raspa", "pouso_metal", "explosao"]:
 		check(sfx.has_sound(s), "som sintetizado: " + s)
+	var lens := {}
+	for s in ["vidro", "concreto", "barril", "pneu"]:
+		lens[s] = (sfx.streams[s] as AudioStreamWAV).get_length()
+	check(lens["vidro"] != lens["concreto"] and lens["barril"] != lens["pneu"], "cada material tem um som diferente")
+	sfx.history.clear()
+	sfx.play_impact("barril", 0.1)
+	sfx.play_impact("barril", 1.0)
+	check(sfx.history[1][1] > sfx.history[0][1] * 4.0, "pancada mais forte toca mais alto")
+	sfx.play_material("infectado", 0.8)
+	check(sfx.last_sounds(2) == ["splat", "osso"], "atropelar infectado = carne + osso")
 	var eng := EngineSynth.new()
 	var peak_idle := 0.0
 	var peak_full := 0.0
@@ -427,10 +454,10 @@ func _test_audio() -> void:
 
 # ------------------------------------------------------------ cenas
 
-func load_level(id: String, levels: Dictionary = {}) -> Node2D:
+func load_level(id: String, levels: Dictionary = {}, settings: Dictionary = {"gore": true}) -> Node2D:
 	await clear_screen()
 	var lv: Node2D = load("res://game/level.gd").new()
-	lv.setup(id, levels, {"gore": true})
+	lv.setup(id, levels, settings)
 	root.add_child(lv)
 	game.current = lv
 	game.level = lv
@@ -445,6 +472,7 @@ func _launch(v: RigidBody2D, lv: Node2D, height: float = 500.0) -> void:
 	v.linear_velocity = Vector2(60, 0)
 	v.angular_velocity = 0.0
 	v.rotation = 0.0
+	v.ignore_impacts(6)
 	await frames(3)
 
 
@@ -484,31 +512,45 @@ func _test_car_physics() -> void:
 	check(v.speed_along < -10.0, "segurar trás depois de parar dá ré (%.0f px/s)" % v.speed_along)
 	Input.action_release("frear")
 	await frames(60)
-	# no ar: frente gira o nariz para cima, trás para baixo
+	# no ar: girar_tras levanta o nariz, girar_frente abaixa
+	await _launch(v, lv)
+	Input.action_press("girar_tras")
+	await frames(12)
+	Input.action_release("girar_tras")
+	check(v.angular_velocity < -1.5, "A (girar para trás) no ar levanta o nariz (%.2f)" % v.angular_velocity)
+	await _launch(v, lv)
+	Input.action_press("girar_frente")
+	await frames(12)
+	Input.action_release("girar_frente")
+	check(v.angular_velocity > 1.5, "D (girar para frente) no ar abaixa o nariz (%.2f)" % v.angular_velocity)
 	await _launch(v, lv)
 	Input.action_press("acelerar")
 	await frames(12)
 	Input.action_release("acelerar")
-	check(v.angular_velocity < -0.5, "frente no ar gira o nariz para cima (%.2f)" % v.angular_velocity)
+	check(absf(v.angular_velocity) < 0.3, "acelerar no ar não gira o carro (%.2f)" % v.angular_velocity)
 	await _launch(v, lv)
 	Input.action_press("frear")
 	await frames(12)
 	Input.action_release("frear")
-	check(v.angular_velocity > 0.5, "trás no ar gira o nariz para baixo (%.2f)" % v.angular_velocity)
+	check(absf(v.angular_velocity) < 0.3, "frear no ar não gira o carro (%.2f)" % v.angular_velocity)
 	# sem comando, a assistência nivela
 	await _launch(v, lv)
 	v.rotation = 0.7
 	await frames(36)
 	check(absf(v.rotation) < 0.25, "sem comando no ar o carro nivela sozinho (%.2f rad)" % v.rotation)
-	# segurar frente no ar não vira cambalhota sem querer
-	await _launch(v, lv, 900.0)
-	var most := 0.0
-	Input.action_press("acelerar")
-	for i in 70:
+	# segurar girar dá mortal completo, mas com velocidade angular limitada
+	await _launch(v, lv, 1400.0)
+	var turned := 0.0
+	var fastest := 0.0
+	Input.action_press("girar_tras")
+	for i in 80:
+		var r0 := v.rotation
 		await frames(1)
-		most = minf(most, v.rotation)
-	Input.action_release("acelerar")
-	check(most > -1.4, "segurar frente no ar inclina até um limite (%.2f rad)" % most)
+		turned += wrapf(v.rotation - r0, -PI, PI)
+		fastest = maxf(fastest, absf(v.angular_velocity))
+	Input.action_release("girar_tras")
+	check(turned < -PI, "segurar A no ar passa de meia volta, sem trava de ângulo (%.2f rad)" % turned)
+	check(fastest < 7.0, "giro no ar tem velocidade máxima razoável (%.1f rad/s)" % fastest)
 	await frames(120)
 	await clear_screen()
 
@@ -536,7 +578,7 @@ func _test_ramps_holding_throttle() -> void:
 		n += 5
 	Input.action_release("acelerar")
 	check(not v.is_crashed and v.global_position.x >= goal,
-		"segurando frente passa as 2 primeiras rampas sem capotar (%d m em %.1f s)" % [int(lv.distance_m()), n / 60.0])
+		"segurando o acelerador passa as 2 primeiras rampas sem capotar (%d m em %.1f s)" % [int(lv.distance_m()), n / 60.0])
 	await clear_screen()
 
 
@@ -544,7 +586,9 @@ func _test_ramps_holding_throttle() -> void:
 ## sobe demais aperta trás, se desce demais aperta frente, senão solta e deixa a
 ## assistência nivelar. Sem modo god: combustível e capotagem valem.
 func _autopilot_run(levels: Dictionary) -> Dictionary:
-	var lv := await load_level("1", levels)
+	# sem efeitos de tela: a pausa de impacto usa tempo real e deixaria a
+	# simulação diferente a cada rodada
+	var lv := await load_level("1", levels, {"gore": true, "effects": false})
 	var result := [{}]
 	lv.finished.connect(func(r: Dictionary) -> void: result[0] = r)
 	var v: RigidBody2D = lv.avatar
@@ -553,15 +597,16 @@ func _autopilot_run(levels: Dictionary) -> Dictionary:
 		await frames(3)
 		n += 3
 		var rot := wrapf(v.rotation, -PI, PI)
-		var want := "acelerar"
+		var want := ["acelerar"]
 		if not v.is_grounded():
-			want = ""
-			if rot < -0.35:
-				want = "frear"
-			elif rot > 0.35:
-				want = "acelerar"
-		for a in ["acelerar", "frear"]:
-			if a == want:
+			var slope: float = lv.terrain.normal_at(v.global_position.x + v.linear_velocity.x * 0.25).angle() + PI * 0.5
+			var err := wrapf(rot - slope, -PI, PI)
+			if err < -0.3:
+				want.append("girar_frente")
+			elif err > 0.3:
+				want.append("girar_tras")
+		for a in ["acelerar", "frear", "girar_tras", "girar_frente"]:
+			if a in want:
 				Input.action_press(a)
 			else:
 				Input.action_release(a)
@@ -571,6 +616,8 @@ func _autopilot_run(levels: Dictionary) -> Dictionary:
 			Input.action_release("propulsor")
 	InputSetup.release_all()
 	var out := {"outcome": result[0].get("outcome", ""), "distance": lv.distance_m(), "crashed": v.is_crashed,
+		"destroyed": v.is_destroyed, "integrity": v.integrity_frac(), "msg": result[0].get("reason", ""),
+		"y_gap": v.global_position.y - lv.terrain.height_at(v.global_position.x),
 		"ramps": _first_ramps(lv, 6), "x": v.global_position.x, "time": n / 60.0}
 	await clear_screen()
 	return out
@@ -586,6 +633,8 @@ func _test_autopilot() -> void:
 			passed += 1
 	print("  carro de fábrica: %d m, %d rampas, %s em %.1f s" % [int(factory["distance"]), passed, factory["outcome"], factory["time"]])
 	check(not factory["crashed"], "carro de fábrica não capota no piloto automático")
+	check(not factory["destroyed"] and float(factory["integrity"]) > 0.4,
+		"carro de fábrica não explode nas primeiras rampas (%.0f%% de integridade)" % (float(factory["integrity"]) * 100.0))
 	check(passed >= 2, "carro de fábrica passa das 2 primeiras rampas (%d)" % passed)
 	check(float(factory["distance"]) >= 300.0 and float(factory["distance"]) < Balance.ACT1_LENGTH_M,
 		"carro de fábrica vai longe mas não termina o Ato I na primeira (%d m)" % int(factory["distance"]))
@@ -598,7 +647,8 @@ func _test_autopilot() -> void:
 	for s in UpgradeDefs.SLOTS:
 		full[s] = UpgradeDefs.MAX_LEVEL
 	var maxed := await _autopilot_run(full)
-	print("  carro completo: %d m, %s" % [int(maxed["distance"]), maxed["outcome"]])
+	print("  carro completo: %d m, %s, integridade %.0f%%, destruído %s, capotou %s, %s, gap %.0f" % [int(maxed["distance"]), maxed["outcome"],
+		float(maxed["integrity"]) * 100.0, maxed["destroyed"], maxed["crashed"], maxed["msg"], maxed["y_gap"]])
 	check(maxed["outcome"] == "complete", "carro com tudo no máximo termina o Ato I (%d m)" % int(maxed["distance"]))
 
 
@@ -662,6 +712,196 @@ func _test_car_run() -> void:
 		waited += 5
 	check(v.is_crashed, "teto no chão = capotou")
 	await clear_screen()
+
+
+func _test_damage_and_parts() -> void:
+	section("integridade, peças e explosão")
+	var lv := await load_level("1")
+	var v: RigidBody2D = lv.avatar
+	check(lv.hud.data.has("integrity") and float(lv.hud.data["integrity"]) == 1.0, "HUD mostra a integridade do carro")
+	check(is_equal_approx(v.take_damage(10.0), 10.0), "carro de fábrica sem blindagem leva dano cheio")
+	# pouso pesado amassa e toca o chassi
+	root.get_node("Sfx").history.clear()
+	var before: float = v.integrity
+	await _launch(v, lv, 700.0)
+	v.linear_velocity = Vector2(0, 0)
+	var n := 0
+	while not v.is_grounded() and n < 300:
+		await frames(2)
+		n += 2
+	await frames(10)
+	check(v.integrity < before, "pouso pesado tira integridade (%.0f → %.0f, impacto %.0f)" % [before, v.integrity, v.max_dv])
+	check("pouso_metal" in root.get_node("Sfx").last_sounds(12), "pouso pesado toca chassi metálico")
+	lv = await load_level("1", {&"grade": 2, &"arma": 1, &"propulsor": 1})
+	v = lv.avatar
+	check(v.integrity_max > 100.0, "grade aumenta a integridade (%.0f)" % v.integrity_max)
+	var d: float = v.take_damage(10.0)
+	check(d < 9.0, "grade reduz o dano (%.1f de 10)" % d)
+	while v.integrity_frac() > 0.42:
+		v.take_damage(6.0)
+	await frames(5)
+	check(v.lost_parts.has("parachoque_d") and v.lost_parts.has("capo") and v.lost_parts.has("porta"),
+		"peças da lataria caem conforme o dano (%s)" % str(v.lost_parts))
+	var flying := 0
+	for c in lv.get_children():
+		if c is CarPiece:
+			flying += 1
+	check(flying >= 3 and lv.pieces_spawned >= 3, "peças arrancadas saem voando como corpos físicos (%d)" % flying)
+	check(v._smoke.emitting and not v._fire.emitting, "carro avariado solta fumaça")
+	for id in ["arma", "grade", "propulsor"]:
+		v._lose_part(id)
+	check(v.gun_rate() == 0.0 and v.armor() == 0.0 and not v.boost_installed(),
+		"arma, grade e propulsor perdidos param de funcionar")
+	while v.integrity_frac() > 0.2:
+		v.take_damage(4.0)
+	await frames(3)
+	check(v._fire.emitting, "abaixo de 25% o carro pega fogo")
+	root.get_node("Sfx").history.clear()
+	v.take_damage(500.0)
+	await frames(5)
+	check(v.is_destroyed and v.is_crashed and lv.ended, "integridade zero = explosão e fim da corrida")
+	check(lv.hud.message.contains(tr("Carro destruído")), "mensagem: Carro destruído")
+	check("explosao" in root.get_node("Sfx").last_sounds(20), "explosão tem som")
+	check(Engine.time_scale > 7.9 or lv.hitstop_active(), "pausa de impacto não trava o tempo do jogo")
+	await create_timer(0.4, true, false, true).timeout
+	await frames(2)
+	check(is_equal_approx(Engine.time_scale, 8.0), "tempo volta ao normal depois da pausa de impacto (%.2f)" % Engine.time_scale)
+	await clear_screen()
+
+
+func _test_materials() -> void:
+	section("obstáculos por material")
+	var sfx := root.get_node("Sfx")
+	var lv := await load_level("1")
+	var v: RigidBody2D = lv.avatar
+	check(lv.props.of_material("barril").size() > 0 and lv.props.of_material("vidro").size() > 0
+		and lv.props.of_material("cerca").size() > 0 and lv.props.of_material("pneu").size() > 0, "fase tem barris, pneus, vidraças e cercas")
+	var mats := {}
+	for d in lv.debris:
+		mats[d.mat_kind] = true
+	check(mats.has("concreto") and mats.has("carcaca"), "fase tem blocos de concreto e carcaças (%s)" % str(mats.keys()))
+	var near_ramp := 0
+	for it: Dictionary in lv.props.items:
+		if lv._near_ramp(float(it["x"]), 60.0):
+			near_ramp += 1
+	check(near_ramp == 0, "nenhum obstáculo em cima das rampas")
+	Input.action_press("acelerar")
+	await frames(90)
+	for mat in ["madeira", "barril", "pneu", "vidro", "cerca"]:
+		v.fuel = v.fuel_max
+		v.integrity = v.integrity_max
+		var it: Dictionary = lv.props.add(mat, v.global_position.x + 45.0)
+		sfx.history.clear()
+		var n := 0
+		while not (it["broken"] or it["loose"]) and n < 240:
+			await frames(2)
+			n += 2
+		check(it["broken"] or it["loose"], "%s: o carro atinge" % mat)
+		check(mat in sfx.last_sounds(8), "%s toca o som do próprio material (%s)" % [mat, str(sfx.last_sounds(8))])
+	var tire_ok := false
+	for t: Dictionary in lv.props.of_material("pneu"):
+		if t["loose"] and ((t["vel"] as Vector2).length() > 30.0 or (t["pos"] as Vector2).y < float(t["y"]) - 8.0):
+			tire_ok = true
+	check(tire_ok, "pneu atingido sai quicando")
+	check(lv.props.chunks.size() > 0, "tábuas e cacos soltos voam (%d)" % lv.props.chunks.size())
+	for mat in ["carcaca", "concreto"]:
+		v.fuel = v.fuel_max
+		v.integrity = v.integrity_max
+		var x: float = v.global_position.x + 70.0
+		var d: StaticBody2D = DebrisScript.new()
+		var nrm: Vector2 = lv.terrain.normal_at(x)
+		d.setup(Vector2(x, lv.terrain.height_at(x)), atan2(nrm.x, -nrm.y), 1 if mat == "carcaca" else 0, true)
+		lv.add_child(d)
+		lv.debris.append(d)
+		sfx.history.clear()
+		var n := 0
+		while not d.touching and n < 240:
+			await frames(2)
+			n += 2
+		check(d.touching and mat in sfx.last_sounds(8), "%s: som do material ao bater (%s)" % [mat, str(sfx.last_sounds(8))])
+	Input.action_release("acelerar")
+	await clear_screen()
+
+
+func _test_gore() -> void:
+	section("gore")
+	for on in [true, false]:
+		var lv := await load_level("1", {}, {"gore": on})
+		var v: RigidBody2D = lv.avatar
+		root.get_node("Sfx").history.clear()
+		Input.action_press("acelerar")
+		await frames(100)
+		var zs: Array = []
+		for i in 3:
+			var z: Node2D = lv.infected[i]
+			z.position.x = v.global_position.x + 45.0 + i * 14.0
+			zs.append(z)
+		await frames(40)
+		Input.action_release("acelerar")
+		check(lv.kills >= 2, "gore %s: atropela a horda (%d)" % ["ligado" if on else "desligado", lv.kills])
+		var kinds := {}
+		for z in zs:
+			if is_instance_valid(z):
+				for pc in z.pieces:
+					kinds[pc[4]] = true
+		if on:
+			check(kinds.has("cabeca") and kinds.has("perna") and kinds.has("tronco"), "desmembra: cabeça, tronco e membros voam (%s)" % str(kinds.keys()))
+			check(lv.decals.size() > 0, "manchas de sangue ficam no chão (%d)" % lv.decals.size())
+			check(v.blood_spots.size() > 0, "sangue gruda no carro (%d)" % v.blood_spots.size())
+			check("osso" in root.get_node("Sfx").last_sounds(30), "osso estala no atropelamento")
+		else:
+			check(kinds.keys() == ["corpo"], "gore desligado: sem desmembramento (%s)" % str(kinds.keys()))
+			check(lv.decals.is_empty() and v.blood_spots.is_empty(), "gore desligado: sem sangue no chão nem no carro")
+	await clear_screen()
+
+
+func _test_music() -> void:
+	section("trilha heavy metal")
+	var music := root.get_node("Music")
+	var n := 0
+	while not music.is_ready() and n < 60 * 120:
+		await frames(10)
+		n += 10
+	check(music.is_ready(), "camadas da trilha geradas sem travar o jogo (thread)")
+	for name in ["garagem", "bateria", "baixo", "guitarra", "pesado"]:
+		var st: AudioStreamWAV = music.streams.get(name)
+		if st == null:
+			check(false, "camada " + name)
+			continue
+		var peak := 0.0
+		var sum := 0.0
+		var count := 0
+		var frames_n := st.data.size() / 2 - 128
+		for i in range(0, frames_n, 37):
+			var x := st.data.decode_s16(i * 2) / 32768.0
+			peak = maxf(peak, absf(x))
+			sum += x * x
+			count += 1
+		var rms := sqrt(sum / maxf(count, 1))
+		check(st.loop_mode == AudioStreamWAV.LOOP_FORWARD and st.get_length() > 5.0 and peak > 0.2 and peak <= 1.0 and rms > 0.02,
+			"%s: loop de %.1f s com som (pico %.2f, rms %.2f)" % [name, st.get_length(), peak, rms])
+	check(Music.parse_riff(Music.RIFF_A)[0] == [0, true], "riff começa em Mi abafado (palm mute)")
+	check(Music.layer_db("pesado", 1.0) > Music.layer_db("pesado", 0.0) + 30.0
+		and Music.layer_db("guitarra", 1.0) > Music.layer_db("guitarra", 0.0), "intensidade traz guitarra e bumbo duplo")
+	check(music.players["guitarra"].bus == "Musica" and root.get_node("Sfx").players[0].bus == "Efeitos",
+		"música e efeitos em barramentos separados")
+	var lv := await load_level("1")
+	await frames(10)
+	check(music.mode == "corrida", "na corrida toca a trilha de corrida")
+	Input.action_press("acelerar")
+	Input.action_press("propulsor")
+	await frames(240)
+	Input.action_release("acelerar")
+	Input.action_release("propulsor")
+	check(music.intensity > 0.3, "velocidade sobe a intensidade (%.2f)" % music.intensity)
+	await clear_screen()
+	game.level = null
+	game.goto_menu()
+	var w := 0
+	while music.mode != "garagem" and w < 120:
+		await frames(1)
+		w += 1
+	check(music.mode == "garagem", "no menu e na garagem toca o riff lento (%s, level %s, pronto %s, %d quadros)" % [music.mode, str(game.level), music.is_ready(), w])
 
 
 func _test_garage() -> void:
@@ -796,13 +1036,18 @@ func _test_touch() -> void:
 	var lv := await load_level("1")
 	var touch: Control = lv.touch
 	check(touch != null and touch.visible and lv.hud.touch_layout, "controles aparecem com a opção ligada")
-	check(touch.buttons.keys() == ["frear", "acelerar", "propulsor"], "exatamente 3 botões: trás, frente e propulsor")
+	var ids: Array = touch.buttons.keys()
+	ids.sort()
+	check(ids == ["acelerar", "frear", "girar_frente", "girar_tras", "propulsor"], "5 botões: girar ×2, freio, acelerador e propulsor")
+	var spin_b: Rect2 = touch.buttons["girar_tras"]["rect"]
+	var spin_f: Rect2 = touch.buttons["girar_frente"]["rect"]
 	var back: Rect2 = touch.buttons["frear"]["rect"]
 	var fwd: Rect2 = touch.buttons["acelerar"]["rect"]
 	var boost: Rect2 = touch.buttons["propulsor"]["rect"]
-	check(back.position.x < 40.0 and back.end.y > 330.0, "◀ Trás no canto inferior esquerdo")
-	check(fwd.end.x > 600.0 and fwd.end.y > 330.0, "▶ Frente no canto inferior direito")
-	check(boost.end.y < fwd.position.y and absf(boost.get_center().x - fwd.get_center().x) < 20.0, "propulsor logo acima do ▶")
+	check(spin_b.position.x < 40.0 and spin_b.end.y > 330.0 and spin_f.end.x < 200.0, "↺ ↻ no canto inferior esquerdo")
+	check(fwd.end.x > 600.0 and fwd.end.y > 330.0 and fwd.size.x > back.size.x, "acelerador maior, no canto inferior direito")
+	check(back.end.x < fwd.position.x and back.position.x > 320.0, "freio à esquerda do acelerador")
+	check(boost.end.y < fwd.position.y and absf(boost.get_center().x - fwd.get_center().x) < 20.0, "propulsor logo acima do acelerador")
 	check(not touch.has_boost, "sem propulsor instalado o botão fica apagado")
 	_tap(touch, 0, "acelerar")
 	check(Input.is_action_pressed("acelerar"), "▶ aperta acelerar")
@@ -812,9 +1057,13 @@ func _test_touch() -> void:
 	check(lv.avatar.throttle > 0.5 and lv.avatar.boost_held, "o carro lê o toque como lê o teclado")
 	_tap(touch, 1, "propulsor", false)
 	_tap(touch, 0, "frear")
-	check(not Input.is_action_pressed("acelerar") and Input.is_action_pressed("frear"), "deslizar o dedo troca ▶ por ◀")
+	check(not Input.is_action_pressed("acelerar") and Input.is_action_pressed("frear"), "deslizar o dedo troca acelerador por freio")
 	await frames(3)
-	check(lv.avatar.throttle < -0.5, "◀ é trás para o carro")
+	check(lv.avatar.throttle < -0.5, "freio é throttle negativo para o carro")
+	_tap(touch, 4, "girar_tras")
+	await frames(2)
+	check(lv.avatar.tilt < -0.5, "↺ gira o carro para trás")
+	_tap(touch, 4, "girar_tras", false)
 	_tap(touch, 2, "frear")
 	_tap(touch, 0, "frear", false)
 	check(Input.is_action_pressed("frear"), "ação segue apertada enquanto outro dedo segura")
@@ -844,7 +1093,7 @@ func _test_settings_and_about() -> void:
 	game.goto_settings()
 	await frames(2)
 	var menu: Control = game.current
-	for key in ["locale", "touch", "sound", "volume", "vibration", "effects", "gore", "resolution"]:
+	for key in ["locale", "touch", "sound", "volume", "music", "vibration", "effects", "gore", "resolution"]:
 		check(menu.rows.has(key) and menu.rows[key].text != "", "linha de configuração: " + key)
 	menu._cycle("touch")
 	check(game.state.settings["touch"] == "on" and game.touch_controls_enabled(), "controles na tela: ligado")
@@ -855,6 +1104,16 @@ func _test_settings_and_about() -> void:
 	check(AudioServer.is_bus_mute(0), "sons desligados silenciam o jogo")
 	menu._cycle("sound")
 	check(not AudioServer.is_bus_mute(0), "sons voltam")
+	var mus_bus := AudioServer.get_bus_index("Musica")
+	var fx_bus := AudioServer.get_bus_index("Efeitos")
+	check(mus_bus > 0 and fx_bus > 0, "barramentos Musica e Efeitos existem")
+	var fx_db := AudioServer.get_bus_volume_db(fx_bus)
+	var before := float(game.state.settings["music"])
+	menu._cycle("music")
+	check(float(game.state.settings["music"]) != before and AudioServer.get_bus_volume_db(fx_bus) == fx_db,
+		"volume da música muda sem mexer nos efeitos (%.1f)" % float(game.state.settings["music"]))
+	var reloaded := CampaignState.from_dict(game.state.to_dict())
+	check(float(reloaded.settings["music"]) == float(game.state.settings["music"]), "volume da música é salvo")
 	menu._open_about()
 	await frames(2)
 	var about: CanvasLayer = null

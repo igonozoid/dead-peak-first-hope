@@ -1,10 +1,17 @@
 extends Node
 ## Efeitos sonoros sintetizados na inicialização (autoload "Sfx").
 ## Nenhum arquivo de áudio externo: cada som vira um AudioStreamWAV.
+## Cada material de obstáculo tem o seu som (madeira, barril, pneu, concreto,
+## vidro, carcaça, cerca) e `play_impact` varia tom e volume pela força.
 
 const RATE := 22050
+const BUS := "Efeitos"
+const MATERIALS := ["madeira", "barril", "pneu", "concreto", "vidro", "carcaca", "cerca", "infectado"]
+const HISTORY_MAX := 64
 
 var streams: Dictionary = {}
+## últimos sons tocados (para testes e para o console): [nome, força]
+var history: Array = []
 var players: Array[AudioStreamPlayer] = []
 var wind: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
@@ -13,20 +20,35 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_rng.seed = 4625  # a frequência do sinal soviético
-	for i in 12:
+	ensure_buses()
+	for i in 16:
 		var p := AudioStreamPlayer.new()
+		p.bus = BUS
 		add_child(p)
 		players.append(p)
 	_build_all()
 	wind = AudioStreamPlayer.new()
 	wind.stream = streams["vento"]
 	wind.volume_db = -20.0
+	wind.bus = BUS
 	add_child(wind)
 
+
+## Cria os barramentos "Musica" e "Efeitos" (filhos do Master) se faltarem.
+static func ensure_buses() -> void:
+	for b in ["Musica", "Efeitos"]:
+		if AudioServer.get_bus_index(b) < 0:
+			AudioServer.add_bus()
+			var i := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, b)
+			AudioServer.set_bus_send(i, "Master")
 
 func play(sound: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	if not streams.has(sound):
 		return
+	history.append([sound, db_to_linear(volume_db)])
+	if history.size() > HISTORY_MAX:
+		history.pop_front()
 	var chosen: AudioStreamPlayer = null
 	for p in players:
 		if not p.playing:
@@ -39,6 +61,28 @@ func play(sound: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	chosen.volume_db = volume_db
 	chosen.pitch_scale = pitch * randf_range(0.94, 1.06)
 	chosen.play()
+
+
+## Impacto com força 0..1: mais forte = mais alto e mais grave.
+func play_impact(sound: String, strength: float) -> void:
+	var k := clampf(strength, 0.0, 1.0)
+	play(sound, lerpf(-16.0, 2.0, k), lerpf(1.18, 0.82, k))
+
+
+## Som de um material de obstáculo ("infectado" = carne + osso).
+func play_material(material: String, strength: float) -> void:
+	if material == "infectado":
+		play_impact("splat", strength)
+		play_impact("osso", strength * 0.8)
+		return
+	play_impact(material, strength)
+
+
+func last_sounds(n: int = 8) -> Array:
+	var out: Array = []
+	for h in history.slice(maxi(history.size() - n, 0)):
+		out.append(h[0])
+	return out
 
 
 func start_wind() -> void:
@@ -154,3 +198,157 @@ func _build_all() -> void:
 		lp = lerpf(lp, _noise(), 0.02)
 		buf[i] = lp * (0.6 + 0.4 * sin(TAU * t * 2.0))
 	streams["vento"] = _to_stream(buf, true)
+	_build_materials()
+
+
+## Buffer vazio de `seconds`.
+func _buf(seconds: float) -> PackedFloat32Array:
+	var b := PackedFloat32Array()
+	b.resize(int(RATE * seconds))
+	return b
+
+
+## Parciais inarmônicas de metal: [[freq, amp, decaimento/s], ...]
+func _metal(buf: PackedFloat32Array, partials: Array, start: int = 0, gain: float = 1.0) -> void:
+	for i in range(start, buf.size()):
+		var t := float(i - start) / RATE
+		var v := 0.0
+		for p in partials:
+			v += sin(TAU * float(p[0]) * t) * float(p[1]) * exp(-float(p[2]) * t)
+		buf[i] += v * gain
+
+
+func _normalize(buf: PackedFloat32Array, peak: float = 0.9) -> PackedFloat32Array:
+	var m := 0.0001
+	for v in buf:
+		m = maxf(m, absf(v))
+	for i in buf.size():
+		buf[i] = buf[i] / m * peak
+	return buf
+
+
+func _build_materials() -> void:
+	# madeira (caixa): estalo seco + farpas
+	var buf := _buf(0.32)
+	var lp := 0.0
+	for i in buf.size():
+		var t := float(i) / RATE
+		var nz := _noise()
+		lp = lerpf(lp, nz, 0.3)
+		var hp := nz - lp
+		var cracks := 0.0
+		for c in [0.0, 0.035, 0.07, 0.12, 0.19]:
+			var dt: float = t - c
+			if dt >= 0.0:
+				cracks += exp(-dt * 90.0)
+		buf[i] = hp * cracks * 0.8 + sin(TAU * (160.0 - 200.0 * t) * t) * exp(-t * 30.0) * 0.6
+	streams["madeira"] = _to_stream(_normalize(buf))
+	# barril de metal: clang oco
+	buf = _buf(0.8)
+	_metal(buf, [[212.0, 0.6, 5.0], [523.0, 0.5, 7.0], [871.0, 0.35, 9.0], [1290.0, 0.25, 14.0], [1733.0, 0.15, 18.0]])
+	for i in 600:
+		buf[i] += _noise() * (1.0 - i / 600.0)
+	streams["barril"] = _to_stream(_normalize(buf))
+	# pneu: baque de borracha que quica
+	buf = _buf(0.4)
+	lp = 0.0
+	for i in buf.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, _noise(), 0.04)
+		var f := 110.0 - 50.0 * t + 12.0 * sin(TAU * 18.0 * t)
+		buf[i] = (sin(TAU * f * t) * 0.9 + lp * 0.8) * exp(-t * 9.0) * minf(t * 400.0, 1.0)
+	streams["pneu"] = _to_stream(_normalize(buf, 0.8))
+	# concreto: esmagamento grave + poeira
+	buf = _buf(0.6)
+	lp = 0.0
+	var lp2 := 0.0
+	for i in buf.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, _noise(), 0.12)
+		lp2 = lerpf(lp2, _noise(), 0.02)
+		var grit := _noise() * 0.6 if _rng.randf() < 0.04 else 0.0
+		buf[i] = (sin(TAU * (60.0 - 25.0 * t) * t) * 1.0 + lp * 0.9 + lp2 * 1.2 + grit) * exp(-t * 6.0)
+	streams["concreto"] = _to_stream(_normalize(buf))
+	# vidro: estilhaço agudo + cacos tilintando
+	buf = _buf(0.7)
+	for i in buf.size():
+		var t := float(i) / RATE
+		var nz := _noise()
+		lp = lerpf(lp, nz, 0.5)
+		buf[i] = (nz - lp) * exp(-t * 14.0) * 0.7
+	for k in 26:
+		var at := int(RATE * _rng.randf_range(0.0, 0.5) * pow(_rng.randf(), 0.6))
+		var f := _rng.randf_range(2200.0, 7500.0)
+		var amp := _rng.randf_range(0.15, 0.4)
+		for i in range(at, mini(at + int(RATE * 0.08), buf.size())):
+			var t := float(i - at) / RATE
+			buf[i] += sin(TAU * f * t) * amp * exp(-t * 60.0)
+	streams["vidro"] = _to_stream(_normalize(buf))
+	# carcaça de carro: metal pesado amassando
+	buf = _buf(1.0)
+	_metal(buf, [[96.0, 0.7, 4.0], [151.0, 0.5, 5.0], [287.0, 0.4, 6.0], [433.0, 0.3, 9.0], [688.0, 0.25, 12.0]])
+	lp = 0.0
+	for i in buf.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, _noise(), 0.2)
+		var crunch := _noise() if _rng.randf() < 0.08 * exp(-t * 4.0) else 0.0
+		buf[i] += (lp * 0.9 + crunch * 0.7) * exp(-t * 5.0)
+	streams["carcaca"] = _to_stream(_normalize(buf))
+	# cerca / tábua: estalo curto
+	buf = _buf(0.18)
+	lp = 0.0
+	for i in buf.size():
+		var t := float(i) / RATE
+		var nz := _noise()
+		lp = lerpf(lp, nz, 0.4)
+		buf[i] = ((nz - lp) * 1.2 * exp(-t * 60.0) + (nz - lp) * 0.5 * exp(-maxf(t - 0.05, 0.0) * 70.0) * float(t > 0.05)
+			+ sin(TAU * 240.0 * t) * exp(-t * 40.0) * 0.4)
+	streams["cerca"] = _to_stream(_normalize(buf, 0.8))
+	# osso quebrando: estalos secos curtíssimos
+	buf = _buf(0.14)
+	for c in [0.0, 0.018, 0.041, 0.07]:
+		var at := int(RATE * c)
+		for i in range(at, mini(at + 160, buf.size())):
+			buf[i] += _noise() * (1.0 - float(i - at) / 160.0)
+	streams["osso"] = _to_stream(_normalize(buf, 0.7))
+	# respingo de carne (substitui o simples): úmido e grave
+	buf = _buf(0.3)
+	lp = 0.0
+	for i in buf.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, _noise(), 0.18 + 0.15 * sin(TAU * 31.0 * t))
+		buf[i] = (lp * 1.1 + sin(TAU * (90.0 - 60.0 * t) * t) * 0.7) * exp(-t * 11.0) * minf(t * 900.0, 1.0)
+	streams["splat"] = _to_stream(_normalize(buf))
+	# raspar o chassi no chão: ruído com ressonância metálica oscilando
+	buf = _buf(0.5)
+	var bp := 0.0
+	var bv := 0.0
+	for i in buf.size():
+		var t := float(i) / RATE
+		var f := 1400.0 + 500.0 * sin(TAU * 7.0 * t)
+		var w := TAU * f / RATE
+		bv += (_noise() - bp) * w * 0.5 - bv * 0.08
+		bp += bv * w
+		buf[i] = bp * minf(t * 40.0, 1.0) * (1.0 - t / 0.5)
+	streams["metal_raspa"] = _to_stream(_normalize(buf, 0.6))
+	# pouso pesado: baque + chassi metálico
+	buf = _buf(0.5)
+	_metal(buf, [[180.0, 0.4, 10.0], [410.0, 0.3, 14.0], [760.0, 0.2, 20.0]])
+	lp = 0.0
+	for i in buf.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, _noise(), 0.1)
+		buf[i] += (sin(TAU * (75.0 - 60.0 * t) * t) * 1.2 + lp * 0.6) * exp(-t * 10.0)
+	streams["pouso_metal"] = _to_stream(_normalize(buf))
+	# explosão: estrondo grave longo + estalos de fogo
+	buf = _buf(1.8)
+	lp = 0.0
+	lp2 = 0.0
+	for i in buf.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, _noise(), 0.08)
+		lp2 = lerpf(lp2, _noise(), 0.015)
+		var crackle := _noise() * 0.5 if _rng.randf() < 0.015 else 0.0
+		var boom := sin(TAU * (55.0 - 30.0 * minf(t, 1.0)) * t) * exp(-t * 3.0)
+		buf[i] = (boom * 1.3 + lp * 1.0 * exp(-t * 2.2) + lp2 * 1.6 * exp(-t * 1.5) + crackle * exp(-t * 1.2)) * minf(t * 300.0, 1.0)
+	streams["explosao"] = _to_stream(_normalize(buf, 0.95))

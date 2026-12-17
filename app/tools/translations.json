@@ -7,6 +7,10 @@
   "en": "The Spore Ridge awaits in Milestone 2.",
   "es": "La Sierra Esporulada espera en el Hito 2."
  },
+ "Acelerador": {
+  "en": "Gas",
+  "es": "Acelerador"
+ },
  "Aceleração": {
   "en": "Acceleration",
   "es": "Aceleración"
@@ -39,6 +43,10 @@
   "en": "Armor",
   "es": "Blindaje"
  },
+ "CARRO": {
+  "en": "CAR",
+  "es": "AUTO"
+ },
  "COMB": {
   "en": "FUEL",
   "es": "COMB"
@@ -50,6 +58,10 @@
  "Capotou!": {
   "en": "You flipped!",
   "es": "¡Volcaste!"
+ },
+ "Carro destruído": {
+  "en": "Car destroyed",
+  "es": "Auto destruido"
  },
  "Combustível": {
   "en": "Fuel",
@@ -70,10 +82,6 @@
  "Correr!": {
   "en": "Ride!",
   "es": "¡A correr!"
- },
- "D acelera · A freia e dá ré · no ar, D e A giram o carro · Espaço = propulsor": {
-  "en": "D accelerates · A brakes and reverses · in the air, D and A rotate the car · Space = booster",
-  "es": "D acelera · A frena y da marcha atrás · en el aire, D y A giran el coche · Espacio = propulsor"
  },
  "Desenvolvido por": {
   "en": "Developed by",
@@ -115,9 +123,9 @@
   "en": "Rear rocket to clear chasms",
   "es": "Cohete trasero para cruzar abismos"
  },
- "Frente": {
-  "en": "Forward",
-  "es": "Adelante"
+ "Freio": {
+  "en": "Brake",
+  "es": "Freno"
  },
  "GARAGEM — Ato %d": {
   "en": "GARAGE — Act %d",
@@ -126,6 +134,10 @@
  "Garagem": {
   "en": "Garage",
   "es": "Garaje"
+ },
+ "Girar": {
+  "en": "Flip",
+  "es": "Girar"
  },
  "Gore": {
   "en": "Gore",
@@ -195,6 +207,10 @@
   "en": "MAX",
   "es": "MÁX"
  },
+ "Música": {
+  "en": "Music",
+  "es": "Música"
+ },
  "Nítida": {
   "en": "Sharp",
   "es": "Nítida"
@@ -218,6 +234,10 @@
  "Pausa": {
   "en": "Paused",
   "es": "Pausa"
+ },
+ "Pedais à direita · ↺ ↻ à esquerda giram o carro no ar · Propulsor": {
+  "en": "Pedals on the right · ↺ ↻ on the left flip the car in the air · Booster",
+  "es": "Pedales a la derecha · ↺ ↻ a la izquierda giran el auto en el aire · Propulsor"
  },
  "Perde menos velocidade ao atropelar infectados": {
   "en": "Loses less speed when ramming infected",
@@ -279,10 +299,6 @@
   "en": "Stretch complete!",
   "es": "¡Tramo completado!"
  },
- "Trás": {
-  "en": "Back",
-  "es": "Atrás"
- },
  "Use a sucata para melhorar o carro e suba a serra.": {
   "en": "Use scrap to upgrade the car and climb the ridge.",
   "es": "Usa la chatarra para mejorar el coche y sube la sierra."
@@ -303,9 +319,13 @@
   "en": "Back",
   "es": "Volver"
  },
- "Volume": {
-  "en": "Volume",
-  "es": "Volumen"
+ "Volume dos efeitos": {
+  "en": "Effects volume",
+  "es": "Volumen de efectos"
+ },
+ "W acelera · S freia e dá ré · A/D giram o carro no ar · Espaço = propulsor": {
+  "en": "W accelerates · S brakes and reverses · A/D flip the car in the air · Space = booster",
+  "es": "W acelera · S frena y da reversa · A/D giran el auto en el aire · Espacio = propulsor"
  },
  "comando (ajuda)": {
   "en": "command (ajuda = help)",
@@ -314,9 +334,5 @@
  "versão %s": {
   "en": "version %s",
   "es": "versión %s"
- },
- "▶ acelera · ◀ freia e dá ré · no ar, ▶ e ◀ giram o carro · Propulsor": {
-  "en": "▶ accelerates · ◀ brakes and reverses · in the air, ▶ and ◀ rotate the car · Booster",
-  "es": "▶ acelera · ◀ frena y da marcha atrás · en el aire, ▶ y ◀ giran el coche · Propulsor"
  }
 }

@@ -81,17 +81,20 @@ msgstr "Sin combustible"
 msgid "Capotou!"
 msgstr "¡Volcaste!"
 
+msgid "Carro destruído"
+msgstr "Auto destruido"
+
 msgid "Ato I — Estrada Vicinal"
 msgstr "Acto I — Camino Vecinal"
 
 msgid "O carro da oficina"
 msgstr "El coche del taller"
 
-msgid "D acelera · A freia e dá ré · no ar, D e A giram o carro · Espaço = propulsor"
-msgstr "D acelera · A frena y da marcha atrás · en el aire, D y A giran el coche · Espacio = propulsor"
+msgid "W acelera · S freia e dá ré · A/D giram o carro no ar · Espaço = propulsor"
+msgstr "W acelera · S frena y da reversa · A/D giran el auto en el aire · Espacio = propulsor"
 
-msgid "▶ acelera · ◀ freia e dá ré · no ar, ▶ e ◀ giram o carro · Propulsor"
-msgstr "▶ acelera · ◀ frena y da marcha atrás · en el aire, ▶ y ◀ giran el coche · Propulsor"
+msgid "Pedais à direita · ↺ ↻ à esquerda giram o carro no ar · Propulsor"
+msgstr "Pedales a la derecha · ↺ ↻ a la izquierda giran el auto en el aire · Propulsor"
 
 msgid "versão %s"
 msgstr "versión %s"
@@ -134,6 +137,9 @@ msgstr "Combustible"
 
 msgid "Blindagem"
 msgstr "Blindaje"
+
+msgid "CARRO"
+msgstr "AUTO"
 
 msgid "COMB"
 msgstr "COMB"
@@ -216,8 +222,11 @@ msgstr "Controles en pantalla"
 msgid "Sons"
 msgstr "Sonidos"
 
-msgid "Volume"
-msgstr "Volumen"
+msgid "Volume dos efeitos"
+msgstr "Volumen de efectos"
+
+msgid "Música"
+msgstr "Música"
 
 msgid "Vibração"
 msgstr "Vibración"
@@ -237,9 +246,12 @@ msgstr "Ligera"
 msgid "Nítida"
 msgstr "Nítida"
 
-msgid "Trás"
-msgstr "Atrás"
+msgid "Girar"
+msgstr "Girar"
 
-msgid "Frente"
-msgstr "Adelante"
+msgid "Freio"
+msgstr "Freno"
+
+msgid "Acelerador"
+msgstr "Acelerador"
 

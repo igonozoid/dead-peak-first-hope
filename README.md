@@ -12,7 +12,7 @@
 ![Status](https://img.shields.io/badge/status-protótipo%20(M1)-d9493a)
 ![Idiomas](https://img.shields.io/badge/PT%20·%20EN%20·%20ES-3d4f3d)
 
-<img src="docs/screenshots/09_toque_com_propulsor.png" alt="Kaelen sobe a Estrada Vicinal num hatch velho com aríete, arma de teto e propulsor aceso, com os 3 botões de toque na tela: Trás, Frente e Propulsor" width="100%">
+<img src="docs/screenshots/10_horda_sangue.png" alt="O hatch de Kaelen atropela uma horda de infectados na Estrada Vicinal à noite, com jato de sangue, pinheiros, prédios soviéticos e postes ao fundo" width="100%">
 
 </div>
 
@@ -59,24 +59,42 @@ carro soviético velho, que mal pega no tranco, e foge da cidade rumo à serra.
     <td><img src="docs/screenshots/04_garagem_upgrades.png" alt="Garagem com o carro cheio de upgrades"><br><sub>O mesmo carro com aríete, galões, propulsor, arma de teto e pneus maiores</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/05_ato1_fabrica.png" alt="O carro de fábrica sobe a Estrada Vicinal à noite"><br><sub><b>Ato I</b> — o carro de fábrica na Estrada Vicinal</sub></td>
-    <td><img src="docs/screenshots/09_toque_fabrica.png" alt="Ato I no celular com os 3 botões: Trás, Frente e Propulsor apagado"><br><sub>No celular, só 3 botões: ◀ Trás, ▶ Frente e Propulsor</sub></td>
+    <td><img src="docs/screenshots/05_ato1_parado.png" alt="O carro de fábrica parado no começo da Estrada Vicinal, com lua, nuvens, picos nevados, floresta e postes"><br><sub><b>Ato I</b> — a largada na Estrada Vicinal</sub></td>
+    <td><img src="docs/screenshots/13_salto_girando.png" alt="O carro no ar depois de uma rampa, girando para trás"><br><sub>No ar, ↺ e ↻ giram o carro</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/11_carro_avariado_fogo.png" alt="O carro amassado, sem para-choque, capô e porta, pegando fogo"><br><sub>Carro avariado: amassados, vidro trincado, peças arrancadas e fogo</sub></td>
+    <td><img src="docs/screenshots/12_explosao.png" alt="O carro explode e as peças voam, iluminando a estrada"><br><sub>Integridade zero: o carro explode</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/09_toque_com_propulsor.png" alt="No celular: girar para trás e para frente à esquerda; freio, acelerador e propulsor à direita"><br><sub>No celular: ↺ ↻ à esquerda; freio, acelerador e propulsor à direita</sub></td>
+    <td><img src="docs/screenshots/07_configuracoes.png" alt="Configurações com volume dos efeitos e da música separados"><br><sub>Configurações, com volume da música separado</sub></td>
   </tr>
 </table>
 
 ## 🎮 Como se joga
 
 Corra, gaste o combustível, junte sucata e volte mais forte. Cada tentativa termina quando o tanque
-seca ou o carro capota, e a sucata vem da distância percorrida, dos infectados atropelados
+seca, o carro capota ou explode, e a sucata vem da distância percorrida, dos infectados atropelados
 e das caixas quebradas. Na Garagem, ela vira peça nova, e a próxima corrida vai mais longe.
 
-- **Só 3 comandos, como em Earn to Die**: frente, trás e o propulsor. No ar, frente e trás giram o
-  carro; sem comando, a ajuda no pouso nivela.
+- **5 comandos, como em Earn to Die**: acelerar, frear/ré, propulsor e dois de girar o carro
+  (para trás e para frente). No ar, só os de girar mexem no carro, com força e sem trava de
+  ângulo; sem comando, uma ajuda leve nivela para o pouso.
+- **O carro apanha e quebra**: batidas, pousos pesados e hordas tiram integridade. Ele amassa,
+  trinca o vidro, solta fumaça e pega fogo; para-choques, porta, capô e as peças compradas
+  (grade, arma, propulsor) voam longe e param de funcionar. Integridade zero = explosão.
+- **Gore exagerado** (desligável): jato de sangue, desmembramento, manchas que ficam no chão e
+  no carro, tremor de tela e pausa de impacto. Com o gore desligado, vira poeira cinza.
+- **Obstáculos de vários materiais**, cada um com som e partículas próprios: caixa de madeira,
+  barril de metal, pneu, bloco de concreto, vidraça, carcaça de carro e cerca.
 - **Um carro de verdade**: dois eixos, suspensão com mola e amortecedor, tração nas 4 rodas
   limitada pela aderência e centro de massa baixo. Só capota se o teto bater no chão.
 - **7 categorias de upgrade**: motor, transmissão, pneus e suspensão, tanque, grade e blindagem,
   propulsor e arma de teto. Cada peça comprada aparece na hora no carro.
 - **Terreno procedural** gerado por semente, com rampas, ladeiras e checkpoints de altitude.
+- **Trilha heavy metal procedural**: guitarra distorcida com palm mute, baixo e bateria com bumbo
+  duplo em Mi frígio, que fica mais pesada com velocidade, horda e propulsor.
 - **Ronco do motor sintetizado em tempo real** conforme o RPM, e todos os efeitos gerados por código.
 - **Três idiomas**: Português, English e Español.
 - **Console de testes** na tecla `=`: `ajuda`, `god`, `combustivel`, `sucata N`, `ato N` e
@@ -86,42 +104,48 @@ e das caixas quebradas. Na Garagem, ela vira peça nova, e a próxima corrida va
 
 | Ação | Teclado | Controle | Celular |
 |---|---|---|---|
-| **Frente** (acelerar; no ar, nariz para cima) | **D** ou → | A, analógico ou gatilho direito | ▶ no canto inferior direito |
-| **Trás** (frear e dar ré; no ar, nariz para baixo) | **A** ou ← | B, analógico ou gatilho esquerdo | ◀ no canto inferior esquerdo |
-| **Propulsor** (depois de comprado) | **Espaço** ou **Shift** | X | botão acima do ▶ |
+| **Acelerar** | **W** ou ↑ | A ou gatilho direito | pedal grande no canto inferior direito |
+| **Frear e dar ré** | **S** ou ↓ | B ou gatilho esquerdo | pedal à esquerda do acelerador |
+| **Girar para trás** (nariz sobe) | **A** ou ← | analógico esquerdo para a esquerda | ↺ no canto inferior esquerdo |
+| **Girar para frente** (nariz desce) | **D** ou → | analógico esquerdo para a direita | ↻ ao lado do ↺ |
+| **Propulsor** (depois de comprado) | **Espaço** ou **Shift** | X | botão acima do acelerador |
 | Pausa | Esc | Start | ❚❚ ou Voltar |
 | Console de testes | **=** | — | — |
 
-Em **Configurações** ficam idioma, controles na tela, sons, volume, vibração, efeitos, gore e
-resolução. O motivo de serem só 3 comandos está na
+Em **Configurações** ficam idioma, controles na tela, sons, volume dos efeitos, volume da música,
+vibração, efeitos de tela, gore e resolução. Por que o jogo passou de 3 para 5 comandos está na
 [ADR-003](docs/DECISOES.md#adr-003--só-carro-3-controles).
 
 ### Visual
 
 Nada de imagem, som ou fonte externa: terreno, veículos, personagens, partículas, interface, luz e
 áudio são todos gerados por código. A paleta mistura cinza-ardósia, verde-musgo seco e ocre
-enferrujado, cortados pelo ciano e âmbar dos esporos e pelos faróis. A luz 2D é dinâmica (faróis,
-lanternas, faíscas, relâmpagos), e as camadas de fundo (cidade em ruínas, pinheiros, picos nevados)
-são desenhadas uma vez só e guardadas como textura, para manter 60 FPS em GPU integrada. Em
+enferrujado, cortados pelo ciano e âmbar dos esporos e pelos faróis. A luz 2D é dinâmica (farol,
+lanterna de freio, chama do propulsor, faíscas, fogo e explosões iluminam o entorno). O céu tem
+lua, estrelas e nuvens; atrás da estrada há 5 camadas (picos nevados, serra, prédios soviéticos,
+floresta de pinheiros, postes com fios, carcaças e placas), desenhadas uma vez só e guardadas como
+textura. Com **Efeitos de tela** ligado, entram vinheta, gradação de cor, granulação, tremor e
+pausa de impacto. A comparação antes/depois está em [ARTE_AUDITORIA.md](docs/ARTE_AUDITORIA.md). Em
 **Configurações → Resolução**, *Leve* desenha em 640×360 e amplia; *Nítida* desenha na resolução
 da tela.
 
 ## 🗺️ Situação do projeto
 
-O jogo está no **Marco 1 (vertical slice)**: a cartela de abertura, o carro da oficina com 3
+O jogo está no **Marco 1 (vertical slice)**: a cartela de abertura, o carro da oficina com 5
 controles, a Garagem com os 7 upgrades e um trecho de 1,5 km do Ato I para fechar o ciclo
 corrida → sucata → upgrade. O prólogo a pé, de skate, patinete e bicicleta foi abandonado em
 17/12/2026 ([ADR-003](docs/DECISOES.md#adr-003--só-carro-3-controles)).
 
 | Marco | Conteúdo | |
 |---|---|---|
-| **M1 — Vertical slice** | Abertura, carro com 3 controles, Garagem, trecho do Ato I | ✅ |
+| **M1 — Vertical slice** | Abertura, carro com 5 controles, dano e explosão, Garagem, trecho do Ato I, trilha metal | ✅ |
 | **M2 — Ciclo completo** | Física dos 3 veículos, 7 upgrades, desmonte dinâmico das peças, combustível | ⏳ |
 | **M3 — Conteúdo e lore** | Os 3 Atos com rotas altas e baixas, fauna infectada, chefões de portão, 24 Arquivos Soviéticos | ⏳ |
 | **M4 — Polimento e release** | Áudio e luz completos, traduções, builds para desktop, Android e itch.io | ⏳ |
 
 O plano completo está em [`docs/`](docs/): [PRD](docs/PRD.md), [cânone](docs/CANON.md),
-[mecânicas](docs/MECHANICS.md), [mapa de telas](docs/MAPA_TELAS.md) e [bíblia de arte](docs/ART_BIBLE.md); as decisões tomadas ficam em
+[mecânicas](docs/MECHANICS.md), [mapa de telas](docs/MAPA_TELAS.md), [bíblia de arte](docs/ART_BIBLE.md) e
+[auditoria de arte](docs/ARTE_AUDITORIA.md); as decisões tomadas ficam em
 [DECISOES.md](docs/DECISOES.md).
 
 ## 🛠️ Rodar a partir do código

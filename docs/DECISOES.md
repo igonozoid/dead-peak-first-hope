@@ -78,6 +78,11 @@ criados localmente), sem passar pelo Actions.
 
 ## ADR-003 — Só carro, 3 controles
 
+> **Adendo (17/12/2026, mais tarde):** depois de jogar, Rodrigo trocou os 3 comandos por **5**
+> (acelerar, frear/ré, propulsor, girar para trás e girar para frente). Com 3, o carro não dava
+> para controlar nos saltos: acelerar e frear também giravam o carro no ar, com trava de ~50°.
+> Veja a seção "Adendo: 5 comandos" no fim desta ADR.
+
 - **Data:** 17/12/2026
 - **Status:** Aceita
 - **Decidido por:** Rodrigo (IGNF LAB)
@@ -119,3 +124,68 @@ seguinte já mudava.
 - Balanceamento inicial (piloto automático da suíte de testes, sem modo god): o carro de fábrica
   passa as 2 primeiras rampas e chega a ~590 m dos 1.500 m do trecho; com motor, transmissão, pneus
   e tanque no nível 2 chega a ~1.370 m; com tudo no máximo termina o Ato I.
+
+### Adendo: 5 comandos (17/12/2026)
+
+Rodrigo jogou a versão de 3 comandos no PC e achou estranho: a física agradou, menos nos saltos,
+onde não dava para controlar o carro no ar. Na escolha entre ajustar os 3 comandos ou seguir o
+Earn to Die com comandos de giro, escolheu **"Como no Earn to Die (5 comandos)"**.
+
+- **Mapa:** `acelerar` = W/↑ (gatilho direito, A); `frear` = S/↓, freia e depois dá ré (gatilho
+  esquerdo, B); `girar_tras` = A/←, nariz sobe (analógico esquerdo para a esquerda);
+  `girar_frente` = D/→, nariz desce (analógico para a direita); `propulsor` = Espaço/Shift (X);
+  `pausa` = Esc (Start).
+- **No ar** só os comandos de girar mexem no carro: giro forte e responsivo, sem trava de ângulo,
+  com velocidade angular máxima de 6,5 rad/s (dá para fazer mortal de propósito). A assistência de
+  nivelamento só age sem tecla de giro apertada, e é mais fraca que antes. Acelerar e frear não
+  giram mais o carro no ar.
+- **No chão**, girar aplica um torque pequeno (dá para aliviar a frente numa lombada).
+- **Toque:** dois botões de girar à esquerda (↺ trás, ↻ frente); à direita os pedais Freio e
+  Acelerador (o acelerador mais à direita e maior), com o Propulsor acima do acelerador (apagado
+  sem o upgrade).
+- O carro de fábrica continua passando as 2 primeiras rampas no piloto automático da suíte, agora
+  usando os comandos de giro no ar.
+
+## ADR-004 — Arte, gore, destruição do carro, sons por material e trilha metal
+
+- **Data:** 17/12/2026
+- **Status:** Aceita
+- **Decidido por:** Rodrigo (IGNF LAB)
+
+### Contexto
+
+No mesmo teste, Rodrigo achou o grafismo simplório, não percebeu gore nem destruição do carro,
+pediu sons coerentes com o material de cada obstáculo e sugeriu heavy metal como trilha. A
+auditoria visual ([ARTE_AUDITORIA.md](ARTE_AUDITORIA.md)) achou camadas de fundo escondidas atrás
+do terreno, céu chapado, sangue atravessando o chão e nenhum retorno de dano.
+
+### Decisão
+
+Tudo continua 100% procedural e leve para o celular (renderizador Compatibility,
+`CPUParticles2D`, `_draw` em cache, um único shader de tela):
+
+- **Carro com integridade** (barra CARRO no HUD). Batidas acima de um limiar de impacto, pousos
+  pesados, obstáculos e hordas tiram integridade; a grade reduz o dano. Conforme cai: amassados,
+  vidro trincado, fumaça (45%) e fogo (25%). Para-choques, capô e porta saem voando como corpos
+  físicos; as peças compradas (grade, arma, propulsor) também podem cair e param de funcionar.
+  Zero = explosão e fim da corrida ("Carro destruído").
+- **Gore exagerado** respeitando a opção Gore: jato de sangue, desmembramento (cabeça, tronco,
+  braços e pernas quicando), manchas que ficam no chão e no carro, tremor de tela e pausa de
+  impacto. Gore desligado: o corpo cai inteiro, cinza, com poeira.
+- **Obstáculos por material**, cada um com som sintetizado e partículas próprios.
+- **Trilha heavy metal procedural** (`audio/music.gd`), pré-renderizada numa thread em loops,
+  com camadas que entram com a intensidade da corrida; volume da música separado e salvo.
+- **Cenário e luz:** céu em gradiente com lua, estrelas e nuvens, 5 camadas de fundo, terreno com
+  estratos, pedras e grama, luzes de freio, propulsor, faíscas, fogo e explosão, sombra do carro
+  e pós-processamento (vinheta, gradação, granulação) ligado a "Efeitos de tela".
+
+### Consequências
+
+- A suíte ganhou checagens de integridade/explosão, peças soltas, som por material, gore
+  desligado e trilha (299 no total, `RESULT: ALL PASS`).
+- Balanceamento no piloto automático: o carro de fábrica chega a ~585 m com ~80% de integridade
+  (não explode nas primeiras rampas); nível 2 em motor, transmissão, pneus e tanque chega a
+  ~1.330 m; tudo no máximo termina o Ato I com ~87%.
+- A pausa de impacto mexe em `Engine.time_scale` por alguns centésimos de segundo em tempo real; por
+  isso o piloto automático da suíte roda com efeitos de tela desligados, para dar o mesmo
+  resultado sempre.

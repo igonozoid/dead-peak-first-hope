@@ -2,37 +2,57 @@ extends RigidBody2D
 ## O carro da oficina: corpo rígido de dois eixos com suspensão por raios.
 ## Cada roda varre um círculo do ponto de fixação para baixo, aplica mola +
 ## amortecedor e, com tração nas 4 rodas, força ao longo da tangente do solo
-## limitada pela aderência. Só 3 comandos: frente, trás e propulsor.
-## No chão a tração vai no centro de massa (não empina por tecla); no ar,
-## frente gira o nariz para cima e trás para baixo; sem comando, a assistência
-## de pouso nivela o carro. A simulação fica em _integrate_forces; o desenho em
-## _draw só lê o estado.
+## limitada pela aderência.
+## Comandos (ADR-003, estilo Earn to Die): acelerar, frear (freia e dá ré),
+## girar para trás / para frente e propulsor. No ar, só os botões de giro
+## giram o carro (forte e responsivo); sem giro apertado, uma assistência
+## fraca nivela. No chão o giro dá um torque pequeno (levantar o nariz antes de
+## uma rampa). Integridade: batidas, pousos duros e hordas amassam o carro,
+## arrancam peças e, no zero, ele explode.
+## A simulação fica em _integrate_forces; o desenho em _draw só lê o estado.
 
 signal crashed
 signal landed(impact: float)
+signal damaged(amount: float, at: Vector2)
+## Uma peça saiu voando: id, transformação global, velocidade.
+signal part_lost(id: String, xform: Transform2D, velocity: Vector2)
+signal destroyed
+## Qualquer pancada perceptível (dv em px/s), com ponto e objeto atingido —
+## a fase escolhe o som pelo material.
+signal impact(dv: float, at: Vector2, collider: Object)
 
 const RideProfiles := preload("res://core/ride_profiles.gd")
 const Balance := preload("res://core/balance.gd")
 const Painter := preload("res://gfx/vehicle_painter.gd")
 const Textures := preload("res://gfx/textures.gd")
+const P := preload("res://gfx/palette.gd")
 
-const WORLD_MASK := 1 | 4  # terreno + destroços
+const WORLD_MASK := 1 | 4  # terreno + obstáculos sólidos
 const MAX_AIR_SPIN := 6.5
-## Inclinação no ar (rad) a partir da qual o comando de giro perde força, para
-## segurar o acelerador num salto não virar uma cambalhota sem querer.
-const AIR_TILT_SOFT := 0.9
-const AIR_TILT_FADE := 0.35
 const UPSIDE_DOWN := 2.0
 const UPSIDE_TIME := 0.6
 const BOOST_TOP := 1.3
+## Variação brusca de velocidade num passo (px/s) que a lataria aguenta sem
+## amassar; acima disso, cada px/s vira DAMAGE_PER_DV de dano.
+const SAFE_DV := 190.0
+const DAMAGE_PER_DV := 0.07
+const IMPACT_DV := 70.0
+## Peças da lataria que caem conforme a integridade (fração) baixa.
+const BODY_PARTS := [["parachoque_d", 0.8], ["capo", 0.6], ["porta", 0.45], ["parachoque_t", 0.3]]
+## Peças de upgrade que podem ser arrancadas por batidas fortes.
+const UPGRADE_PARTS := ["grade", "arma", "propulsor", "tanque"]
+const SMOKE_AT := 0.45
+const FIRE_AT := 0.25
 
 var profile: Dictionary = {}
 var kind: StringName = RideProfiles.CARRO
 
 ## Entradas. Com use_player_input, são lidas do InputMap.
-## throttle: +1 frente, -1 trás (freia e depois dá ré). No ar, gira o carro.
+## throttle: +1 acelerar, -1 frear (freia e depois dá ré).
+## tilt: +1 girar para frente (nariz desce), -1 girar para trás (nariz sobe).
 var use_player_input := true
 var throttle := 0.0
+var tilt := 0.0
 var boost_held := false
 
 var god := false
@@ -48,14 +68,32 @@ var boost_left := 0.0
 var boost_max := 0.0
 var boosting := false
 var is_crashed := false
+var is_destroyed := false
 var rpm := 900.0
 var gear := 1
+var integrity := 100.0
+var integrity_max := 100.0
 var lost_parts: Array = []
+var blood_spots: Array = []  # [pos local, raio]
+var firing := 0.0  # clarão do cano, segundos
+var max_dv := 0.0  # maior impacto medido (para testes e balanceamento)
 var _upside_time := 0.0
 var _roof_shape_idx := -1
 var _was_grounded := true
 var _last_vy := 0.0
+var _prev_vel := Vector2.ZERO
+var _pending_damage := 0.0
+var _pending_impact: Array = []  # [dv, ponto, colisor]
+## > 0 enquanto o assoalho/batentes raspam no chão em movimento (segundos)
+var scraping := 0.0
+var _ignore_impacts := 0
+var _rng := RandomNumberGenerator.new()
 var _headlight: PointLight2D
+var _taillight: PointLight2D
+var _boost_light: PointLight2D
+var _fire_light: PointLight2D
+var _smoke: CPUParticles2D
+var _fire: CPUParticles2D
 var _wheel_shape := CircleShape2D.new()
 var _wheel_query := PhysicsShapeQueryParameters2D.new()
 
@@ -101,7 +139,7 @@ func setup(p: Dictionary) -> void:
 		stop.shape = c
 		stop.position = Vector2(sx * wb, rest)
 		add_child(stop)
-	# cabine: o teto tocar o chão = queda (substitui a cabeça do piloto da moto)
+	# cabine: o teto tocar o chão = queda
 	var roof := CollisionShape2D.new()
 	var cab := ConvexPolygonShape2D.new()
 	cab.points = PackedVector2Array([Vector2(-24, -11), Vector2(-20, -21), Vector2(5, -21), Vector2(13, -11)])
@@ -114,25 +152,108 @@ func setup(p: Dictionary) -> void:
 	fuel = fuel_max
 	boost_max = p.get("boost", 0.0)
 	boost_left = boost_max
+	integrity_max = p.get("integrity", 100.0)
+	integrity = integrity_max
+	_rng.seed = 4625
 	_add_lights()
+	_add_particles()
 
 
 func _add_lights() -> void:
 	var lantern := PointLight2D.new()
 	lantern.texture = Textures.radial_light(128)
 	lantern.texture_scale = 1.3
-	lantern.energy = 0.5
+	lantern.energy = 0.45
 	lantern.color = Color(1.0, 0.86, 0.66)
 	lantern.position = Vector2(0, -12.0)
 	add_child(lantern)
+	var front := float(profile["wheelbase"]) * 0.5 + 7.0
 	_headlight = PointLight2D.new()
-	_headlight.texture = Textures.headlight_cone(256, 128)
-	_headlight.offset = Vector2(128, 0)
-	_headlight.energy = 1.15
+	_headlight.texture = Textures.headlight_cone(320, 140)
+	_headlight.offset = Vector2(160, 0)
+	_headlight.energy = 1.6
 	_headlight.color = Color(1.0, 0.93, 0.75)
-	_headlight.position = Vector2(profile["wheelbase"] * 0.5 + 7.0, -3.0)
-	_headlight.shadow_enabled = false
+	_headlight.position = Vector2(front, -3.0)
 	add_child(_headlight)
+	var glow := PointLight2D.new()  # brilho perto da lente
+	glow.texture = Textures.radial_light(64)
+	glow.texture_scale = 0.5
+	glow.energy = 0.9
+	glow.color = Color(1.0, 0.9, 0.7)
+	glow.position = Vector2(front + 2.0, -4.0)
+	add_child(glow)
+	_taillight = PointLight2D.new()
+	_taillight.texture = Textures.radial_light(64)
+	_taillight.texture_scale = 0.7
+	_taillight.energy = 0.55
+	_taillight.color = Color(1.0, 0.12, 0.08)
+	_taillight.position = Vector2(-front - 1.0, -6.0)
+	add_child(_taillight)
+	_boost_light = PointLight2D.new()
+	_boost_light.texture = Textures.radial_light(128)
+	_boost_light.texture_scale = 1.4
+	_boost_light.energy = 0.0
+	_boost_light.color = Color(1.0, 0.62, 0.25)
+	_boost_light.position = Vector2(-front - 22.0, -10.0)
+	add_child(_boost_light)
+	_fire_light = PointLight2D.new()
+	_fire_light.texture = Textures.radial_light(128)
+	_fire_light.texture_scale = 1.2
+	_fire_light.energy = 0.0
+	_fire_light.color = Color(1.0, 0.5, 0.15)
+	_fire_light.position = Vector2(20, -14)
+	add_child(_fire_light)
+
+
+func _add_particles() -> void:
+	_smoke = CPUParticles2D.new()
+	_smoke.emitting = false
+	_smoke.amount = 26
+	_smoke.lifetime = 1.6
+	_smoke.local_coords = false
+	_smoke.position = Vector2(22, -10)
+	_smoke.direction = Vector2(-0.3, -1)
+	_smoke.spread = 25.0
+	_smoke.gravity = Vector2(-30, -40)
+	_smoke.initial_velocity_min = 10.0
+	_smoke.initial_velocity_max = 30.0
+	_smoke.texture = Textures.radial_light(32)
+	_smoke.scale_amount_min = 0.25
+	_smoke.scale_amount_max = 0.8
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.4))
+	grow.add_point(Vector2(1, 1.0))
+	_smoke.scale_amount_curve = grow
+	var sg := Gradient.new()
+	sg.set_color(0, Color(0.35, 0.35, 0.37, 0.7))
+	sg.set_color(1, Color(0.15, 0.15, 0.17, 0.0))
+	_smoke.color_ramp = sg
+	add_child(_smoke)
+	_fire = CPUParticles2D.new()
+	_fire.emitting = false
+	_fire.amount = 30
+	_fire.lifetime = 0.5
+	_fire.local_coords = false
+	_fire.position = Vector2(20, -11)
+	_fire.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_fire.emission_rect_extents = Vector2(7, 2)
+	_fire.direction = Vector2(0, -1)
+	_fire.spread = 20.0
+	_fire.gravity = Vector2(0, -90)
+	_fire.initial_velocity_min = 10.0
+	_fire.initial_velocity_max = 40.0
+	_fire.texture = Textures.radial_light(16)
+	_fire.scale_amount_min = 0.4
+	_fire.scale_amount_max = 0.9
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_fire.material = add
+	var fg := Gradient.new()
+	fg.set_color(0, Color(1.0, 0.9, 0.5, 1.0))
+	fg.add_point(0.4, Color(1.0, 0.45, 0.1, 0.9))
+	fg.set_color(fg.get_point_count() - 1, Color(0.3, 0.05, 0.02, 0.0))
+	_fire.color_ramp = fg
+	add_child(_fire)
 
 
 func is_grounded() -> bool:
@@ -148,7 +269,28 @@ func distance_m(start_x: float) -> float:
 
 
 func can_drive() -> bool:
-	return god or fuel > 0.0
+	return not is_destroyed and (god or fuel > 0.0)
+
+
+func has_part(id: String) -> bool:
+	return not lost_parts.has(id)
+
+
+## Blindagem efetiva: a grade arrancada deixa de proteger.
+func armor() -> float:
+	return float(profile.get("armor", 0.0)) if has_part("grade") else 0.0
+
+
+func gun_rate() -> float:
+	return float(profile.get("gun_rate", 0.0)) if has_part("arma") else 0.0
+
+
+func boost_installed() -> bool:
+	return boost_max > 0.0 and has_part("propulsor")
+
+
+func integrity_frac() -> float:
+	return clampf(integrity / maxf(integrity_max, 1.0), 0.0, 1.0)
 
 
 func refill() -> void:
@@ -161,13 +303,87 @@ func muzzle_local() -> Vector2:
 	return Painter.gun_muzzle(int((profile.get("levels", {}) as Dictionary).get(&"arma", 1)))
 
 
+## Depois de mover o carro "na mão" (testes, console), não conta como batida.
+func ignore_impacts(steps: int = 3) -> void:
+	_ignore_impacts = steps
+
+
+## Sangue grudado na lataria (ponto global).
+func add_blood(at: Vector2, radius: float = 2.0) -> void:
+	var lp := to_local(at)
+	lp.x = clampf(lp.x, -30.0, 32.0)
+	lp.y = clampf(lp.y, -20.0, 4.0)
+	blood_spots.append([lp, radius])
+	if blood_spots.size() > 28:
+		blood_spots.pop_front()
+
+
+## Dano à lataria. A grade/blindagem reduz; integridade zero = explosão.
+func take_damage(amount: float, at: Vector2 = Vector2.INF) -> float:
+	if god or is_destroyed or amount <= 0.0:
+		return 0.0
+	var dmg := amount * (1.0 - armor() * 0.7)
+	integrity = maxf(integrity - dmg, 0.0)
+	damaged.emit(dmg, global_position if at == Vector2.INF else at)
+	var frac := integrity_frac()
+	for bp: Array in BODY_PARTS:
+		if frac < float(bp[1]) and has_part(bp[0]):
+			_lose_part(bp[0])
+	if dmg >= 6.0:
+		var installed: Array = []
+		var levels: Dictionary = profile.get("levels", {})
+		for id: String in UPGRADE_PARTS:
+			if has_part(id) and int(levels.get(StringName(id), 0)) > 0:
+				installed.append(id)
+		if not installed.is_empty() and _rng.randf() < 0.3:
+			_lose_part(installed[_rng.randi() % installed.size()])
+	if integrity <= 0.0:
+		_destroy()
+	return dmg
+
+
+func _lose_part(id: String) -> void:
+	if lost_parts.has(id):
+		return
+	lost_parts.append(id)
+	var off: Vector2 = Painter.part_anchor(id)
+	var kick := Vector2(_rng.randf_range(-60, 80), _rng.randf_range(-200, -90))
+	part_lost.emit(id, global_transform * Transform2D(0.0, off), linear_velocity * 0.7 + kick)
+	queue_redraw()
+
+
+func _destroy() -> void:
+	if is_destroyed:
+		return
+	is_destroyed = true
+	for id: String in ["capo", "porta", "parachoque_d", "parachoque_t", "grade", "arma", "propulsor", "tanque"]:
+		if has_part(id):
+			_lose_part(id)
+	apply_central_impulse(Vector2(0, -260) * mass)
+	angular_velocity += _rng.randf_range(-4.0, 4.0)
+	destroyed.emit()
+	_crash()
+
+
 func _physics_process(delta: float) -> void:
 	if use_player_input and not is_crashed:
 		throttle = Input.get_action_strength("acelerar") - Input.get_action_strength("frear")
+		tilt = Input.get_action_strength("girar_frente") - Input.get_action_strength("girar_tras")
 		boost_held = Input.is_action_pressed("propulsor")
 	if is_crashed:
 		throttle = 0.0
+		tilt = 0.0
 		boost_held = false
+	scraping = maxf(scraping - delta, 0.0)
+	if not _pending_impact.is_empty():
+		var imp := _pending_impact
+		_pending_impact = []
+		impact.emit(imp[0], imp[1], imp[2])
+	if _pending_damage > 0.0:
+		var dmg := _pending_damage
+		_pending_damage = 0.0
+		take_damage(dmg)
+	firing = maxf(firing - delta, 0.0)
 	_update_resources(delta)
 	_update_visual_state(delta)
 	queue_redraw()
@@ -178,7 +394,7 @@ func _update_resources(delta: float) -> void:
 		var burn: float = profile.get("fuel_per_s", 3.2) * (0.15 + 0.85 * absf(throttle))
 		fuel = maxf(fuel - burn * delta, 0.0)
 	boosting = false
-	if boost_held and boost_max > 0.0 and (boost_left > 0.0 or god) and not is_crashed:
+	if boost_held and boost_installed() and (boost_left > 0.0 or god) and not is_crashed:
 		boosting = true
 		if not god:
 			boost_left = maxf(boost_left - delta, 0.0)
@@ -196,19 +412,18 @@ func _update_visual_state(delta: float) -> void:
 	var target := 900.0 + 5200.0 * clampf(in_gear, 0.0, 1.0) + 900.0 * absf(throttle)
 	if not is_grounded() and throttle > 0.0:
 		target = 6800.0
+	if is_destroyed:
+		target = 0.0
 	rpm = lerpf(rpm, target, minf(delta * 8.0, 1.0))
-	if _headlight != null:
-		_headlight.enabled = not is_crashed
-
-
-## Comando de giro no ar: frente (+1) gira o nariz para cima, trás (-1) para baixo.
-## Perto de AIR_TILT_SOFT na direção comandada o comando some aos poucos.
-static func air_command(tilt: float, rot: float) -> float:
-	if absf(tilt) < 0.1:
-		return 0.0
-	var toward := -signf(tilt) * rot  # quanto já está inclinado para o lado pedido
-	var fade := clampf((AIR_TILT_SOFT + AIR_TILT_FADE - toward) / AIR_TILT_FADE, 0.0, 1.0)
-	return tilt * fade
+	var frac := integrity_frac()
+	_headlight.enabled = not is_destroyed and (frac > 0.15 or fmod(Time.get_ticks_msec() * 0.007, 1.0) > 0.3)
+	_headlight.energy = 1.6 if has_part("parachoque_d") else 1.2
+	_taillight.enabled = not is_destroyed
+	_taillight.energy = 1.1 if throttle < -0.05 else 0.55
+	_boost_light.energy = (1.3 + randf() * 0.6) if boosting else 0.0
+	_smoke.emitting = frac < SMOKE_AT or is_destroyed
+	_fire.emitting = frac < FIRE_AT or is_destroyed
+	_fire_light.energy = (0.8 + randf() * 0.5) if _fire.emitting else 0.0
 
 
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
@@ -221,6 +436,22 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	var wb: float = profile["wheelbase"]
 	var rest: float = profile["ride_height"] - r
 	var g := float(ProjectSettings.get_setting("physics/2d/default_gravity", 980.0))
+	# impacto: quanto a velocidade mudou desde o fim do passo anterior que não
+	# veio da gravidade nem das nossas forças (batida, fundo de suspensão)
+	var dv := (state.linear_velocity - _prev_vel - Vector2(0, g * dt)).length()
+	if _ignore_impacts > 0:
+		_ignore_impacts -= 1
+		dv = 0.0
+	max_dv = maxf(max_dv, dv)
+	if dv > SAFE_DV and not is_destroyed:
+		_pending_damage += (dv - SAFE_DV) * DAMAGE_PER_DV
+	if dv > IMPACT_DV and state.get_contact_count() > 0 and (_pending_impact.is_empty() or dv > float(_pending_impact[0])):
+		_pending_impact = [dv, state.get_contact_collider_position(0), state.get_contact_collider_object(0)]
+	if state.linear_velocity.length() > 60.0:
+		for ci in state.get_contact_count():
+			if state.get_contact_local_shape(ci) <= 2:
+				scraping = 0.15
+				break
 	var k: float = mass * g * 0.5 / (float(profile["sag"]) * rest)
 	var c: float = 2.0 * float(profile["damping_ratio"]) * sqrt(k * mass * 0.5)
 	var grip: float = profile["grip"]
@@ -233,7 +464,7 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	for i in 2:
 		var anchor_local := Vector2((-0.5 if i == 0 else 0.5) * wb, 0.0)
 		var a := xf * anchor_local
-		# a roda é um círculo varrido para baixo: degraus e destroços à frente
+		# a roda é um círculo varrido para baixo: degraus e obstáculos à frente
 		# empurram a roda para cima antes da carroceria bater
 		_wheel_query.transform = Transform2D(0.0, a)
 		_wheel_query.motion = -up * travel
@@ -286,18 +517,21 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 				impulse = -float(profile["drive_force"]) * 0.5 * mass * (-throttle) * dt
 		else:
 			impulse = -speed_along * float(profile["rolling_drag"]) * mass * dt
-		# tração aplicada no centro de massa: o carro não empina por tecla
+		# tração aplicada no centro de massa: o acelerador não empina o carro
 		state.apply_impulse(tangent * impulse, center_of_mass.rotated(xf.get_rotation()))
+		# no chão o giro é só um empurrão pequeno (levantar o nariz numa rampa)
+		state.angular_velocity += tilt * float(profile.get("ground_tilt", 2.5)) * dt
 	else:
 		var rot := wrapf(xf.get_rotation(), -PI, PI)
-		var cmd := air_command(throttle, rot)
 		var target_w: float
-		if cmd != 0.0:
-			target_w = -cmd * float(profile["air_spin"])
+		var accel: float = profile["air_torque"]
+		if absf(tilt) > 0.1:
+			target_w = tilt * float(profile["air_spin"])
 		else:
-			# assistência de pouso: sem comando, o carro volta a nivelar
-			target_w = clampf(-rot * float(profile["air_assist"]) * 0.5, -float(profile["air_spin"]), float(profile["air_spin"]))
-		state.angular_velocity = move_toward(state.angular_velocity, target_w, float(profile["air_torque"]) * dt)
+			# assistência de pouso: sem giro apertado, o carro volta a nivelar devagar
+			target_w = clampf(-rot * float(profile["air_assist"]), -2.0, 2.0)
+			accel *= 0.35
+		state.angular_velocity = move_toward(state.angular_velocity, target_w, accel * dt)
 		state.angular_velocity = clampf(state.angular_velocity, -MAX_AIR_SPIN, MAX_AIR_SPIN)
 
 	if boosting:
@@ -327,6 +561,7 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 				_crash()
 		else:
 			_upside_time = 0.0
+	_prev_vel = state.linear_velocity
 
 
 func _crash() -> void:
@@ -346,4 +581,9 @@ func _draw() -> void:
 		"levels": profile.get("levels", {}),
 		"boosting": boosting,
 		"lost": lost_parts,
+		"damage": 1.0 - integrity_frac(),
+		"blood": blood_spots,
+		"burnt": is_destroyed,
+		"firing": firing > 0.0,
+		"braking": throttle < -0.05,
 	})

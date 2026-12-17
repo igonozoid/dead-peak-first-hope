@@ -1,18 +1,20 @@
 extends RefCounted
 ## Mapa de entradas (MECHANICS.md §1), registrado em tempo de execução para
-## permitir remapeamento. Só 3 ações de jogo, estilo Earn to Die:
-## frente (acelerar), trás (frear e dar ré) e especial (propulsor), mais a pausa.
-## No ar, frente e trás também giram o carro.
+## permitir remapeamento. 5 ações de jogo, como em Earn to Die (ADR-003):
+## acelerar e frear (pedais), girar para trás e para frente (inclinação, que
+## vale sobretudo no ar) e o propulsor, mais a pausa.
 
 const ACTIONS := {
-	"acelerar": [KEY_D, KEY_RIGHT],
-	"frear": [KEY_A, KEY_LEFT],
+	"acelerar": [KEY_W, KEY_UP],
+	"frear": [KEY_S, KEY_DOWN],
+	"girar_tras": [KEY_A, KEY_LEFT],
+	"girar_frente": [KEY_D, KEY_RIGHT],
 	"propulsor": [KEY_SPACE, KEY_SHIFT],
 	"pausa": [KEY_ESCAPE],
 }
 
 ## Ações de jogo (as que o carro lê); "pausa" fica fora.
-const GAME_ACTIONS: Array[String] = ["acelerar", "frear", "propulsor"]
+const GAME_ACTIONS: Array[String] = ["acelerar", "frear", "girar_tras", "girar_frente", "propulsor"]
 
 const PAD := {
 	"acelerar": JOY_BUTTON_A,
@@ -21,10 +23,12 @@ const PAD := {
 	"pausa": JOY_BUTTON_START,
 }
 
-## Eixos do gamepad: alavanca esquerda para os lados e gatilhos.
+## Eixos do gamepad: gatilhos são os pedais; a alavanca esquerda gira o carro.
 const AXES := {
-	"acelerar": [[JOY_AXIS_LEFT_X, 1.0], [JOY_AXIS_TRIGGER_RIGHT, 1.0]],
-	"frear": [[JOY_AXIS_LEFT_X, -1.0], [JOY_AXIS_TRIGGER_LEFT, 1.0]],
+	"acelerar": [[JOY_AXIS_TRIGGER_RIGHT, 1.0]],
+	"frear": [[JOY_AXIS_TRIGGER_LEFT, 1.0]],
+	"girar_tras": [[JOY_AXIS_LEFT_X, -1.0]],
+	"girar_frente": [[JOY_AXIS_LEFT_X, 1.0]],
 }
 
 

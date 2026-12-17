@@ -16,7 +16,8 @@ const BASE := {
 		"wheelbase": 46.0, "wheel_radius": 9.0, "ride_height": 19.0, "mass": 300.0,
 		"drive_force": 430.0, "max_speed": 235.0, "reverse_speed": 60.0,
 		"rolling_drag": 0.08, "brake_force": 620.0, "grip": 1.6,
-		"air_torque": 7.0, "air_spin": 2.4, "sag": 0.25, "damping_ratio": 0.7, "air_assist": 5.0,
+		"air_torque": 16.0, "air_spin": 4.2, "air_assist": 2.4, "ground_tilt": 2.5,
+		"sag": 0.25, "damping_ratio": 0.7, "integrity": 100.0,
 		"fuel": 100.0, "fuel_per_s": 3.2, "boost": 0.0, "armor": 0.0, "gun_rate": 0.0,
 	},
 }
@@ -45,9 +46,10 @@ static func build(kind: StringName = CARRO, levels: Dictionary = {}) -> Dictiona
 	p["wheel_radius"] = float(p["wheel_radius"]) + 0.5 * pneus
 	p["ride_height"] = float(p["ride_height"]) + 0.8 * pneus
 	p["damping_ratio"] = float(p["damping_ratio"]) + 0.05 * pneus
-	p["air_assist"] = float(p["air_assist"]) + 0.5 * pneus
+	p["air_assist"] = float(p["air_assist"]) + 0.3 * pneus
 	p["fuel"] = float(p["fuel"]) * (1.0 + 0.40 * tanque)
 	p["armor"] = [0.0, 0.35, 0.5, 0.62, 0.72][grade]
+	p["integrity"] = float(p["integrity"]) + 15.0 * grade  # chapas soldadas
 	p["boost"] = [0.0, 3.0, 4.5, 6.0, 8.0][prop]  # segundos de queima
 	p["boost_force"] = 520.0 + 60.0 * prop
 	p["gun_rate"] = [0.0, 1.2, 1.8, 2.5, 3.3][arma]  # tiros por segundo

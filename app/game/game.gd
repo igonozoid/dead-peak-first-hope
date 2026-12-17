@@ -60,9 +60,14 @@ func apply_settings() -> void:
 			win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 		else:
 			win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
-	var vol := clampf(float(s.get("volume", 0.8)), 0.0, 1.0)
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol, 0.0001)))
-	AudioServer.set_bus_mute(0, vol <= 0.001 or not bool(s.get("sound", true)))
+	preload("res://audio/sfx.gd").ensure_buses()
+	AudioServer.set_bus_volume_db(0, 0.0)
+	AudioServer.set_bus_mute(0, not bool(s.get("sound", true)))
+	for pair in [["Efeitos", "volume", 0.8], ["Musica", "music", 0.6]]:
+		var idx := AudioServer.get_bus_index(pair[0])
+		var vol := clampf(float(s.get(pair[1], pair[2])), 0.0, 1.0)
+		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(vol, 0.0001)))
+		AudioServer.set_bus_mute(idx, vol <= 0.001)
 
 
 ## "auto" vira o idioma do sistema quando o jogo tem tradução; senão português.

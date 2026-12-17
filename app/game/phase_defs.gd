@@ -10,9 +10,10 @@ const PHASES := {
 		"title": "Ato I — Estrada Vicinal", "subtitle": "O carro da oficina",
 		"mode": RideProfiles.CARRO, "length_m": Balance.ACT1_LENGTH_M, "seed": 1001,
 		"terrain": {"slope": 0.09, "amp": 18.0, "wavelength": 560.0, "ramps": 6, "ramp_h": 34.0, "ramp_len": 128.0},
-		"debris": 0, "infected": 40, "night": 0.35, "crates": 16,
-		"hint": "D acelera · A freia e dá ré · no ar, D e A giram o carro · Espaço = propulsor",
-		"touch_hint": "▶ acelera · ◀ freia e dá ré · no ar, ▶ e ◀ giram o carro · Propulsor",
+		"debris": 12, "infected": 40, "night": 0.35, "crates": 16,
+		"props": {"barril": 7, "pneu": 6, "vidro": 4, "cerca": 6},
+		"hint": "W acelera · S freia e dá ré · A/D giram o carro no ar · Espaço = propulsor",
+		"touch_hint": "Pedais à direita · ↺ ↻ à esquerda giram o carro no ar · Propulsor",
 	},
 }
 

@@ -81,17 +81,20 @@ msgstr "Out of fuel"
 msgid "Capotou!"
 msgstr "You flipped!"
 
+msgid "Carro destruído"
+msgstr "Car destroyed"
+
 msgid "Ato I — Estrada Vicinal"
 msgstr "Act I — Back Road"
 
 msgid "O carro da oficina"
 msgstr "The workshop car"
 
-msgid "D acelera · A freia e dá ré · no ar, D e A giram o carro · Espaço = propulsor"
-msgstr "D accelerates · A brakes and reverses · in the air, D and A rotate the car · Space = booster"
+msgid "W acelera · S freia e dá ré · A/D giram o carro no ar · Espaço = propulsor"
+msgstr "W accelerates · S brakes and reverses · A/D flip the car in the air · Space = booster"
 
-msgid "▶ acelera · ◀ freia e dá ré · no ar, ▶ e ◀ giram o carro · Propulsor"
-msgstr "▶ accelerates · ◀ brakes and reverses · in the air, ▶ and ◀ rotate the car · Booster"
+msgid "Pedais à direita · ↺ ↻ à esquerda giram o carro no ar · Propulsor"
+msgstr "Pedals on the right · ↺ ↻ on the left flip the car in the air · Booster"
 
 msgid "versão %s"
 msgstr "version %s"
@@ -134,6 +137,9 @@ msgstr "Fuel"
 
 msgid "Blindagem"
 msgstr "Armor"
+
+msgid "CARRO"
+msgstr "CAR"
 
 msgid "COMB"
 msgstr "FUEL"
@@ -216,8 +222,11 @@ msgstr "On-screen controls"
 msgid "Sons"
 msgstr "Sounds"
 
-msgid "Volume"
-msgstr "Volume"
+msgid "Volume dos efeitos"
+msgstr "Effects volume"
+
+msgid "Música"
+msgstr "Music"
 
 msgid "Vibração"
 msgstr "Vibration"
@@ -237,9 +246,12 @@ msgstr "Light"
 msgid "Nítida"
 msgstr "Sharp"
 
-msgid "Trás"
-msgstr "Back"
+msgid "Girar"
+msgstr "Flip"
 
-msgid "Frente"
-msgstr "Forward"
+msgid "Freio"
+msgstr "Brake"
+
+msgid "Acelerador"
+msgstr "Gas"
 

@@ -24,7 +24,8 @@ var settings: Dictionary = {
 	"resolution": "leve",
 	"gore": true,
 	"effects": true,
-	"volume": 0.8,
+	"volume": 0.8,  # efeitos sonoros (barramento "Efeitos")
+	"music": 0.6,  # trilha heavy metal (barramento "Musica")
 	"sound": true,
 	"vibration": true,
 	"touch": "auto",  # controles na tela: auto (só em tela de toque), on, off

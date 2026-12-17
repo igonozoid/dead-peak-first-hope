@@ -1,19 +1,20 @@
 extends Control
-## Controles por toque (celular), estilo Earn to Die: exatamente 3 botões
-## desenhados por código que apertam e soltam as mesmas ações do InputMap
+## Controles por toque (celular), estilo Earn to Die: 5 botões desenhados por
+## código que apertam e soltam as mesmas ações do InputMap
 ## (core/input_setup.gd), então o carro não sabe se o comando veio do teclado
-## ou do dedo.
-##   ◀ Trás (frear/ré) no canto inferior esquerdo
-##   ▶ Frente (acelerar) no canto inferior direito
-##   Propulsor logo acima do ▶ (apagado se o carro ainda não tem propulsor)
-## No ar, ▶ e ◀ também giram o carro. Multitoque: cada dedo segura um botão.
+## ou do dedo (ADR-003).
+##   à esquerda: ↺ girar para trás e ↻ girar para frente
+##   à direita: os pedais Freio e Acelerador (o acelerador mais à direita e
+##   maior) e o Propulsor acima do acelerador (apagado sem propulsor)
+## Multitoque: cada dedo segura um botão.
 ## Aparece conforme Configurações › Controles na tela (automático = só em tela
 ## de toque). O mouse físico também aperta (para testar no PC).
 
 const P := preload("res://gfx/palette.gd")
 
-const SIDE := 66.0
-const BOOST_SIDE := 54.0
+const SIDE := 60.0
+const GAS_SIDE := 72.0
+const BOOST_SIDE := 52.0
 const GAP := 8.0
 const MARGIN := 10.0
 const MOUSE_FINGER := -100
@@ -31,6 +32,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	buttons = {
+		"girar_tras": {"action": "girar_tras"},
+		"girar_frente": {"action": "girar_frente"},
 		"frear": {"action": "frear"},
 		"acelerar": {"action": "acelerar"},
 		"propulsor": {"action": "propulsor"},
@@ -43,10 +46,13 @@ func _layout() -> void:
 	var w := size.x if size.x > 0.0 else 640.0
 	var h := size.y if size.y > 0.0 else 360.0
 	var y := h - MARGIN - SIDE
-	buttons["frear"]["rect"] = Rect2(MARGIN, y, SIDE, SIDE)
-	buttons["acelerar"]["rect"] = Rect2(w - MARGIN - SIDE, y, SIDE, SIDE)
-	var bx := w - MARGIN - SIDE + (SIDE - BOOST_SIDE) * 0.5
-	buttons["propulsor"]["rect"] = Rect2(bx, y - GAP - BOOST_SIDE, BOOST_SIDE, BOOST_SIDE)
+	buttons["girar_tras"]["rect"] = Rect2(MARGIN, y, SIDE, SIDE)
+	buttons["girar_frente"]["rect"] = Rect2(MARGIN + SIDE + GAP, y, SIDE, SIDE)
+	var gas := Rect2(w - MARGIN - GAS_SIDE, h - MARGIN - GAS_SIDE, GAS_SIDE, GAS_SIDE)
+	buttons["acelerar"]["rect"] = gas
+	buttons["frear"]["rect"] = Rect2(gas.position.x - GAP - SIDE, y, SIDE, SIDE)
+	var bx := gas.position.x + (GAS_SIDE - BOOST_SIDE) * 0.5
+	buttons["propulsor"]["rect"] = Rect2(bx, gas.position.y - GAP - BOOST_SIDE, BOOST_SIDE, BOOST_SIDE)
 	queue_redraw()
 
 
@@ -136,10 +142,12 @@ func _notification(what: int) -> void:
 
 func _label(id: String) -> String:
 	match id:
+		"girar_tras", "girar_frente":
+			return tr("Girar")
 		"frear":
-			return tr("Trás")
+			return tr("Freio")
 		"acelerar":
-			return tr("Frente")
+			return tr("Acelerador")
 		"propulsor":
 			return tr("Propulsor")
 	return ""
@@ -165,13 +173,34 @@ func _draw() -> void:
 func _icon(id: String, c: Vector2, s: float, ink: Color) -> void:
 	c += Vector2(0, -s * 0.2)
 	match id:
+		"girar_tras":
+			_turn_arrow(c, s, -1.0, ink)
+		"girar_frente":
+			_turn_arrow(c, s, 1.0, ink)
 		"frear":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-s, 0), c + Vector2(s * 0.7, -s), c + Vector2(s * 0.7, s)]), ink)
+			# pedal largo
+			draw_rect(Rect2(c + Vector2(-s, -s * 0.55), Vector2(s * 2.0, s * 1.1)), ink)
+			for k in 3:
+				draw_line(c + Vector2(-s * 0.7, -s * 0.3 + k * s * 0.3), c + Vector2(s * 0.7, -s * 0.3 + k * s * 0.3), Color(P.HUD_BG, 0.8), 1.0)
 		"acelerar":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(s, 0), c + Vector2(-s * 0.7, -s), c + Vector2(-s * 0.7, s)]), ink)
+			# pedal alto
+			draw_rect(Rect2(c + Vector2(-s * 0.5, -s), Vector2(s, s * 2.0)), ink)
+			for k in 4:
+				draw_line(c + Vector2(-s * 0.3, -s * 0.6 + k * s * 0.4), c + Vector2(s * 0.3, -s * 0.6 + k * s * 0.4), Color(P.HUD_BG, 0.8), 1.0)
 		"propulsor":
 			# chama do propulsor
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 1.1), c + Vector2(s * 0.7, s * 0.2),
 				c + Vector2(0, s), c + Vector2(-s * 0.7, s * 0.2)]), ink)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.3), c + Vector2(s * 0.3, s * 0.3),
 				c + Vector2(0, s * 0.7), c + Vector2(-s * 0.3, s * 0.3)]), Color(P.BOOST, ink.a))
+
+
+## Seta curva: dir -1 gira para trás (anti-horário, nariz sobe), +1 para frente.
+func _turn_arrow(c: Vector2, s: float, dir: float, ink: Color) -> void:
+	var a0 := PI * 0.15 if dir > 0.0 else PI * 0.85
+	var a1 := PI * 1.75 if dir > 0.0 else -PI * 0.75
+	draw_arc(c, s, a0, a1, 18, ink, 2.5)
+	var tip := c + Vector2.from_angle(a1) * s
+	var tangent := Vector2.from_angle(a1 + (PI * 0.5 if a1 > a0 else -PI * 0.5))
+	var side := tangent.orthogonal()
+	draw_colored_polygon(PackedVector2Array([tip + tangent * s * 0.55, tip + side * s * 0.45, tip - side * s * 0.45]), ink)

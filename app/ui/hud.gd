@@ -1,6 +1,6 @@
 extends Control
 ## HUD minimalista (MAPA_TELAS.md §5), todo desenhado por código:
-## topo esquerdo combustível/propulsor, topo centro progresso,
+## topo esquerdo integridade do carro/combustível/propulsor, topo centro progresso,
 ## topo direito sucata e pausa, inferior direito velocímetro analógico com marcha/RPM.
 
 signal pause_pressed
@@ -65,10 +65,19 @@ func _bar(pos: Vector2, label: String, value: float, max_value: float, col: Colo
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	# topo esquerdo
+	var row := 6.0
+	if data.has("integrity"):
+		var frac := float(data["integrity"])
+		var col := Color("7fc46a") if frac > 0.5 else (P.FUEL if frac > 0.25 else P.DANGER)
+		_bar(Vector2(6, row), tr("CARRO"), frac, 1.0, col)
+		if frac <= 0.25 and fmod(Time.get_ticks_msec() * 0.004, 1.0) > 0.5:
+			draw_rect(Rect2(Vector2(5, row - 1), Vector2(138, 13)), P.DANGER, false, 1.0)
+		row += 13.0
 	if data.has("fuel"):
-		_bar(Vector2(6, 6), tr("COMB"), data.get("fuel", 0.0), data.get("fuel_max", 1.0), P.FUEL)
+		_bar(Vector2(6, row), tr("COMB"), data.get("fuel", 0.0), data.get("fuel_max", 1.0), P.FUEL)
+		row += 13.0
 		if float(data.get("boost_max", 0.0)) > 0.0:
-			_bar(Vector2(6, 19), tr("PROP"), data.get("boost", 0.0), data.get("boost_max", 1.0), P.BOOST)
+			_bar(Vector2(6, row), tr("PROP"), data.get("boost", 0.0), data.get("boost_max", 1.0), P.BOOST)
 	# topo centro: progresso até o próximo checkpoint
 	if data.has("progress"):
 		var pw := 180.0
@@ -94,8 +103,8 @@ func _draw() -> void:
 	if message != "":
 		var lines := message.split("\n")
 		var h := 16.0 * lines.size() + 8.0
-		var top := size.y * 0.34
-		draw_rect(Rect2(0, top, size.x, h), Color(0, 0, 0, 0.55))
+		var top := size.y * 0.2
+		draw_rect(Rect2(0, top, size.x, h), Color(0, 0, 0, 0.45))
 		for i in lines.size():
 			var fs := 13 if i == 0 else 9
 			draw_string(font, Vector2(0, top + 16 + i * 16), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, P.HUD_TEXT)

@@ -1,6 +1,8 @@
 extends Node2D
 ## Uma fase jogável: monta terreno, fundo, iluminação, o carro, infectados,
-## destroços e caixas; resolve colisões de gameplay e avisa o fim com `finished`.
+## obstáculos de vários materiais e caixas; resolve colisões de gameplay,
+## gore, dano e destruição do carro, tremor de tela e pausa de impacto, e avisa
+## o fim com `finished`.
 
 signal finished(result: Dictionary)
 
@@ -12,6 +14,11 @@ const TerrainScript := preload("res://game/terrain.gd")
 const VehicleScript := preload("res://game/vehicle.gd")
 const InfectedScript := preload("res://game/infected.gd")
 const DebrisScript := preload("res://game/debris.gd")
+const PropsScript := preload("res://game/props.gd")
+const CarPiece := preload("res://game/car_piece.gd")
+const Fx := preload("res://gfx/fx.gd")
+const PostFx := preload("res://gfx/post_fx.gd")
+const Textures := preload("res://gfx/textures.gd")
 const Backdrop := preload("res://gfx/backdrop.gd")
 const HudScript := preload("res://ui/hud.gd")
 const TouchControls := preload("res://ui/touch_controls.gd")
@@ -23,6 +30,10 @@ const RUN_END_DELAY := 1.6
 const STALL_SPEED := 8.0
 const STALL_TIME := 2.0
 const STALL_PROGRESS_PX := 24.0
+const RAMP_CLEAR := 170.0  # nada de obstáculo perto das rampas
+const MAX_DECALS := 90
+const HORDE_DAMAGE := 0.7  # por infectado atropelado (× peso)
+const CLAW_DPS := 2.5  # infectado agarrado no carro parado
 
 var phase_id := "1"
 var phase: Dictionary = {}
@@ -37,14 +48,26 @@ var hud: Control
 var touch: Control  # controles por toque (escondidos quando desligados)
 var fx: Node2D
 var infected: Array = []
-var crates: Array = []  # [{"x":, "y":, "broken": bool}]
+var crates: Array = []  # caixas de madeira (sucata): itens de props
 var debris: Array = []
+var props: Node2D
+var ground_fx: Node2D
+var post: CanvasLayer
+var effects := true
+var gore := true
+## manchas no chão: [pos, raio, cor, rot]
+var decals: Array = []
+var pieces_spawned := 0
+var shake := 0.0
+var _scrape_cd := 0.0
+var _impact_cd := 0.0
 var goal_x := 0.0
 var kills := 0
 var crates_broken := 0
 var ended := false
 var _end_timer := -1.0
 var _outcome := ""
+var _reason := ""
 var _stall := 0.0
 var _stall_x := 0.0
 var _gun_cd := 0.0
@@ -64,12 +87,16 @@ func _ready() -> void:
 	if phase.is_empty():
 		phase = PhaseDefs.get_phase(phase_id)
 	_rng.seed = int(phase["seed"]) * 31 + 7
+	effects = bool(settings.get("effects", true))
+	gore = bool(settings.get("gore", true))
 	var style := "montanha"
 	var result := TerrainGen.generate(int(phase["seed"]), PhaseDefs.terrain_config(phase_id))
 	var bd := Backdrop.new()
 	add_child(bd)
 	bd.build(style, float(phase["night"]), result["points"][0].y + 40.0)
 	terrain = TerrainScript.new()
+	var tcfg := PhaseDefs.terrain_config(phase_id)
+	terrain.ramp_len = maxf(float(tcfg.get("ramp_len", 128.0)), float(tcfg.get("ramp_h", 34.0)) * TerrainGen.MAX_RAMP_RATIO)
 	add_child(terrain)
 	terrain.build(result, style)
 	goal_x = START_X + float(phase["length_m"]) * Balance.PX_PER_M
@@ -77,8 +104,18 @@ func _ready() -> void:
 	var night: float = phase["night"]
 	cm.color = Color(1, 1, 1).lerp(Color(0.32, 0.36, 0.48), night)
 	add_child(cm)
+	ground_fx = GroundFx.new()
+	ground_fx.level = self
+	ground_fx.z_index = 1
+	add_child(ground_fx)
 	_spawn_debris()
+	props = PropsScript.new()
+	props.terrain_points = terrain.points
+	props.z_index = 2
+	add_child(props)
+	props.hit.connect(_on_prop_hit)
 	_spawn_crates()
+	_spawn_props()
 	_spawn_avatar()
 	_spawn_infected()
 	fx = FxLayer.new()
@@ -91,6 +128,10 @@ func _ready() -> void:
 	camera.global_position = avatar.global_position
 	add_child(camera)
 	camera.make_current()
+	_add_motes()
+	if effects:
+		post = PostFx.new()
+		add_child(post)
 	var hud_layer := CanvasLayer.new()
 	hud_layer.layer = 10
 	add_child(hud_layer)
@@ -115,6 +156,10 @@ func _spawn_avatar() -> void:
 	v.position = Vector2(START_X, y - float(prof["ride_height"]) - 2.0)
 	v.crashed.connect(_on_crashed)
 	v.landed.connect(_on_landed)
+	v.damaged.connect(_on_damaged)
+	v.part_lost.connect(_on_part_lost)
+	v.destroyed.connect(_on_destroyed)
+	v.impact.connect(_on_impact)
 	avatar = v
 	var eng := EngineSynth.new()
 	eng.vehicle = v
@@ -131,24 +176,37 @@ func _spawn_infected() -> void:
 		var z := InfectedScript.new()
 		z.setup(pts, x, _rng)
 		z.target = avatar
-		z.gore = bool(settings.get("gore", true))
+		z.gore = gore
+		z.splattered.connect(add_decal)
 		add_child(z)
 		infected.append(z)
 
 
+func _near_ramp(x: float, clear: float = RAMP_CLEAR) -> bool:
+	for r in terrain.ramps:
+		if x > r - clear and x < r + clear * 1.6:
+			return true
+	return false
+
+
+## Empurra x para frente até sair da zona de uma rampa.
+func _clear_of_ramps(x: float) -> float:
+	var guard := 0
+	while _near_ramp(x) and guard < 20:
+		x += 40.0
+		guard += 1
+	return x
+
+
 func _spawn_debris() -> void:
-	var count: int = phase["debris"]
+	var count: int = phase.get("debris", 0)
 	for i in count:
-		var x := lerpf(START_X + 200.0, goal_x - 80.0, (i + _rng.randf_range(0.2, 0.8)) / maxf(count, 1))
-		var too_close := false
-		for r in terrain.ramps:
-			if absf(x - r) < 180.0:
-				too_close = true
-		if too_close:
+		var x := lerpf(START_X + 900.0, goal_x - 80.0, (i + _rng.randf_range(0.2, 0.8)) / maxf(count, 1))
+		var n: Vector2 = terrain.normal_at(x)
+		if _near_ramp(x, 200.0) or n.x < -0.12:  # nada de obstáculo em subida forte
 			continue
 		var d := DebrisScript.new()
-		var n: Vector2 = terrain.normal_at(x)
-		d.setup(Vector2(x, terrain.height_at(x)), atan2(n.x, -n.y), _rng.randi(), true)
+		d.setup(Vector2(x, terrain.height_at(x)), atan2(n.x, -n.y), i, true)
 		add_child(d)
 		debris.append(d)
 
@@ -157,7 +215,48 @@ func _spawn_crates() -> void:
 	var count: int = phase.get("crates", 0)
 	for i in count:
 		var x := lerpf(START_X + 300.0, goal_x - 100.0, (i + _rng.randf_range(0.1, 0.9)) / maxf(count, 1))
-		crates.append({"x": x, "y": terrain.height_at(x), "broken": false, "t": 0.0})
+		if _near_ramp(x):
+			x = _clear_of_ramps(x)
+		crates.append(props.add("madeira", x))
+
+
+## Barris, pneus, vidraças e cercas espalhados longe das rampas.
+func _spawn_props() -> void:
+	var defs: Dictionary = phase.get("props", {})
+	for mat: String in defs:
+		var count: int = defs[mat]
+		for i in count:
+			var x := lerpf(START_X + 360.0, goal_x - 120.0, (i + _rng.randf_range(0.1, 0.9)) / maxf(count, 1))
+			if _near_ramp(x):
+				x = _clear_of_ramps(x)
+			if x < goal_x - 60.0:
+				props.add(mat, x)
+
+
+## Esporos e poeira flutuando na frente da câmera (mundo, não tela).
+func _add_motes() -> void:
+	var m := CPUParticles2D.new()
+	m.amount = 40 if effects else 14
+	m.lifetime = 7.0
+	m.preprocess = 7.0
+	m.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	m.emission_rect_extents = Vector2(420, 220)
+	m.direction = Vector2(-1, -0.3)
+	m.spread = 40.0
+	m.gravity = Vector2(0, -3)
+	m.initial_velocity_min = 4.0
+	m.initial_velocity_max = 14.0
+	m.scale_amount_min = 0.8
+	m.scale_amount_max = 1.8
+	var g := Gradient.new()
+	g.set_color(0, Color(P.SPORE_CYAN, 0.0))
+	g.add_point(0.3, Color(P.SPORE_CYAN, 0.55))
+	g.add_point(0.7, Color(P.SPORE_AMBER, 0.4))
+	g.set_color(g.get_point_count() - 1, Color(P.BONE, 0.0))
+	m.color_ramp = g
+	m.local_coords = false
+	m.z_index = 7
+	camera.add_child(m)
 
 
 func set_god(on: bool) -> void:
@@ -185,8 +284,10 @@ func _physics_process(delta: float) -> void:
 	if not ended:
 		_max_x = maxf(_max_x, avatar.global_position.x)
 		_resolve_infected(delta)
-		_resolve_crates()
+		_resolve_props()
+		_resolve_debris()
 		_update_gun(delta)
+		_update_scrape(delta)
 		_check_goal_and_fail(delta)
 	elif _end_timer > 0.0:
 		_end_timer -= delta
@@ -196,11 +297,61 @@ func _physics_process(delta: float) -> void:
 		t[2] -= delta
 	_tracers = _tracers.filter(func(t: Array) -> bool: return t[2] > 0.0)
 	_update_hud()
+	_update_music()
 
 
 func _update_camera() -> void:
 	var look := (avatar.linear_velocity * Vector2(0.35, 0.15)).limit_length(140.0)
 	camera.global_position = avatar.global_position + Vector2(60, -40) + look
+	shake = move_toward(shake, 0.0, get_physics_process_delta_time() * 30.0)
+	camera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake if effects else Vector2.ZERO
+
+
+## Tremor de tela (px). Com efeitos desligados não treme.
+func add_shake(amount: float) -> void:
+	shake = minf(maxf(shake, amount), 14.0)
+
+
+## Congela o jogo por um instante em impactos fortes (só com efeitos ligados).
+## Estado estático: uma fase nova pode nascer antes da antiga sair da árvore,
+## e o tempo normal tem de voltar exatamente ao que era.
+static var _hs_active := false
+static var _hs_base := 1.0
+
+
+func hitstop(seconds: float) -> void:
+	if not effects or _hs_active or not is_inside_tree():
+		return
+	_hs_active = true
+	_hs_base = Engine.time_scale
+	Engine.time_scale = _hs_base * 0.08
+	var t := get_tree().create_timer(seconds, true, false, true)
+	t.timeout.connect(Callable(get_script(), "end_hitstop"))
+
+
+static func end_hitstop() -> void:
+	if _hs_active:
+		_hs_active = false
+		Engine.time_scale = _hs_base
+
+
+static func hitstop_active() -> bool:
+	return _hs_active
+
+
+func _exit_tree() -> void:
+	end_hitstop()
+
+
+## Mancha no chão (sangue, queimado). Com gore desligado, sangue não fica.
+func add_decal(at: Vector2, radius: float, col: Color = Fx.BLOOD_DARK) -> void:
+	if not gore and col == Fx.BLOOD_DARK:
+		return
+	var y := terrain.height_at(at.x)
+	decals.append([Vector2(at.x, y), radius, col, _rng.randf() * TAU])
+	if decals.size() > MAX_DECALS:
+		decals.pop_front()
+	ground_fx.queue_redraw()
 
 
 func _avatar_speed() -> float:
@@ -218,34 +369,105 @@ func _resolve_infected(delta: float) -> void:
 		var hit := zc.distance_to(front) < 14.0 or zc.distance_to(v.global_position) < 16.0
 		if not hit:
 			continue
+		var heft: float = z.heft()
 		if v.linear_velocity.length() > 45.0:
 			_kill(z, v.linear_velocity * 0.8)
 			# o carro empurra o corpo; a grade frontal reduz a perda de velocidade
-			v.linear_velocity *= 1.0 - 0.08 * (1.0 - float(v.profile.get("armor", 0.0)))
+			v.linear_velocity *= 1.0 - 0.08 * heft * (1.0 - v.armor())
+			v.take_damage(HORDE_DAMAGE * heft, zc)
+			if gore:
+				v.add_blood(front + Vector2(_rng.randf_range(-12, 2), _rng.randf_range(-10, 0)), _rng.randf_range(1.5, 3.0))
+				v.add_blood(front + Vector2(_rng.randf_range(-30, -10), _rng.randf_range(-18, -6)), _rng.randf_range(1.0, 2.2))
 		else:
 			v.apply_central_impulse(Vector2(-40.0 * v.mass * delta, 0))
+			v.take_damage(CLAW_DPS * delta, zc)
 
 
 func _kill(z: Node2D, impact: Vector2) -> void:
 	z.kill(impact)
 	kills += 1
-	_play_sfx("splat")
+	var strength := clampf(impact.length() / 220.0, 0.2, 1.0) * float(z.heft())
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx != null:
+		sfx.play_material("infectado", minf(strength, 1.0))
+	add_shake(2.0 + 3.0 * strength)
+	if strength > 0.9:
+		hitstop(0.035)
 
 
-func _resolve_crates() -> void:
-	for c in crates:
-		if c["broken"]:
+func _resolve_props() -> void:
+	props.resolve(avatar)
+
+
+func _on_prop_hit(it: Dictionary, strength: float) -> void:
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx != null:
+		sfx.play_material(it["mat"], strength)
+	var k: Dictionary = props.KINDS[it["mat"]]
+	if it["mat"] == "madeira":
+		crates_broken += 1
+	if float(k["dmg"]) > 0.0:
+		avatar.take_damage(float(k["dmg"]) * strength, Vector2(it["x"], it["y"]))
+	add_shake(1.5 + 3.0 * strength)
+
+
+## Passar por cima/bater num obstáculo sólido: som e partículas do material
+## (concreto: poeira grave; carcaça: metal e faíscas), uma vez por passagem.
+func _resolve_debris() -> void:
+	var speed := avatar.linear_velocity.length()
+	var cx := avatar.global_position.x
+	for d in debris:
+		var reach: float = d.size.x * 0.5 + float(avatar.profile["wheelbase"]) * 0.5 + 6.0
+		var dx := absf(cx - d.position.x)
+		if d.touching:
+			if dx > reach + 30.0:
+				d.touching = false
 			continue
-		var cpos := Vector2(c["x"], c["y"] - 6.0)
-		if cpos.distance_to(avatar.global_position) < 20.0 and _avatar_speed() > 30.0:
-			c["broken"] = true
-			crates_broken += 1
-			avatar.linear_velocity *= 0.95
-			_play_sfx("crate")
+		if dx < reach and avatar.global_position.y > d.position.y - 70.0 and speed > 40.0:
+			d.touching = true
+			var strength := clampf(speed / 300.0, 0.15, 1.0)
+			d.hit(strength)
+			var sfx := get_node_or_null("/root/Sfx")
+			if sfx != null:
+				sfx.play_material(d.mat_kind, strength)
+			var at := Vector2(d.position.x - signf(avatar.linear_velocity.x) * d.size.x * 0.4, d.position.y - d.size.y * 0.6)
+			if d.mat_kind == "carcaca":
+				Fx.sparks(self, at, Vector2.UP, strength)
+			Fx.dust(self, at, strength)
+			add_shake(3.0 + 6.0 * strength)
+			avatar.take_damage((3.0 if d.mat_kind == "concreto" else 2.0) * strength, at)
+			if strength > 0.6:
+				hitstop(0.05)
+
+
+## Pancada no chão (pouso pesado, fundo de suspensão): baque ou chassi metálico.
+func _on_impact(dv: float, at: Vector2, collider: Object) -> void:
+	if _impact_cd > 0.0 or (ended and avatar.is_destroyed) or collider is DebrisScript:
+		return
+	_impact_cd = 0.12
+	var strength := clampf((dv - 60.0) / 380.0, 0.05, 1.0)
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx != null and dv > 150.0:
+		sfx.play_impact("pouso_metal" if dv > 260.0 else "thud", strength)
+		add_shake(2.0 + 6.0 * strength)
+		if dv > 260.0:
+			Fx.dust(self, at, strength)
+
+
+func _update_scrape(delta: float) -> void:
+	_scrape_cd -= delta
+	_impact_cd -= delta
+	if avatar.scraping > 0.0 and _scrape_cd <= 0.0 and avatar.linear_velocity.length() > 80.0:
+		_scrape_cd = 0.35
+		var sfx := get_node_or_null("/root/Sfx")
+		if sfx != null:
+			sfx.play_impact("metal_raspa", clampf(avatar.linear_velocity.length() / 300.0, 0.2, 0.8))
+		var under: Vector2 = avatar.to_global(Vector2(0, 6))
+		Fx.sparks(self, under, -avatar.linear_velocity.normalized() + Vector2.UP, 0.5)
 
 
 func _update_gun(delta: float) -> void:
-	var rate: float = avatar.profile.get("gun_rate", 0.0)
+	var rate: float = avatar.gun_rate()
 	if rate <= 0.0:
 		return
 	_gun_cd -= delta
@@ -263,6 +485,8 @@ func _update_gun(delta: float) -> void:
 		_gun_cd = 1.0 / rate
 		var muzzle: Vector2 = avatar.to_global(avatar.muzzle_local())
 		_tracers.append([muzzle, best.body_center(), 0.08])
+		avatar.firing = 0.06
+		Fx.flash(self, muzzle, Color("ffd27a"), 1.2, 0.5, 0.08)
 		_kill(best, Vector2(140, -60))
 		_play_sfx("gun")
 
@@ -296,6 +520,7 @@ func _run_over(msg: String) -> void:
 	if ended:
 		return
 	_outcome = "run_over"
+	_reason = msg
 	hud.show_message(tr(msg), RUN_END_DELAY)
 	_finish(RUN_END_DELAY)
 
@@ -307,7 +532,7 @@ func _finish(delay: float) -> void:
 
 func _emit_finished() -> void:
 	finished.emit({
-		"phase": phase_id, "outcome": _outcome, "distance_m": distance_m(),
+		"phase": phase_id, "outcome": _outcome, "reason": _reason, "distance_m": distance_m(),
 		"kills": kills, "crates": crates_broken,
 	})
 
@@ -321,8 +546,49 @@ func _on_crashed() -> void:
 
 
 func _on_landed(impact: float) -> void:
-	if impact > 220.0:
-		_play_sfx("thud")
+	if impact > 160.0:
+		for w in 2:
+			Fx.dust(self, avatar.to_global(avatar.wheel_local[w] + Vector2(0, 8)), clampf(impact / 500.0, 0.2, 1.0))
+
+
+func _on_damaged(amount: float, _at: Vector2) -> void:
+	if post != null:
+		post.pulse_hurt(amount / 12.0)
+	add_shake(minf(amount * 0.8, 10.0))
+	var game := get_node_or_null("/root/Game")
+	if game != null and amount > 4.0:
+		game.vibrate(int(40 + amount * 6))
+
+
+func _on_part_lost(id: String, xform: Transform2D, vel: Vector2) -> void:
+	var piece := CarPiece.new()
+	piece.setup(id, xform, vel, avatar.integrity_frac() < avatar.FIRE_AT)
+	piece.z_index = 4
+	add_child(piece)
+	pieces_spawned += 1
+	Fx.sparks(self, xform.origin, Vector2.UP, 0.7)
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx != null:
+		sfx.play_impact("carcaca", 0.4)
+
+
+func _on_destroyed() -> void:
+	var at: Vector2 = avatar.global_position
+	Fx.explosion(self, at)
+	add_decal(at, 22.0, Color(0.05, 0.04, 0.04, 0.85))
+	_play_sfx("explosao")
+	add_shake(14.0)
+	hitstop(0.12)
+	if post != null:
+		post.pulse_flash(0.8)
+	# a explosão arrasta os infectados perto
+	for z in infected:
+		if is_instance_valid(z) and z.is_alive() and z.global_position.distance_to(at) < 90.0:
+			_kill(z, (z.global_position - at).normalized() * 320.0 + Vector2(0, -200))
+	var game := get_node_or_null("/root/Game")
+	if game != null:
+		game.vibrate(400)
+	_run_over("Carro destruído")
 
 
 func _play_sfx(name: String) -> void:
@@ -340,13 +606,30 @@ func _update_hud() -> void:
 		"mode": "carro", "scrap": _scrap_now(), "kills": kills,
 		"progress": clampf((x - idx * cp) / cp, 0.0, 1.0),
 		"progress_label": "%d m" % int(minf((idx + 1.0) * Balance.CHECKPOINT_EVERY_M, float(phase["length_m"]))),
-		"fuel": v.fuel, "fuel_max": v.fuel_max, "boost": v.boost_left, "boost_max": v.boost_max,
+		"integrity": v.integrity_frac(), "fuel": v.fuel, "fuel_max": v.fuel_max, "boost": v.boost_left, "boost_max": v.boost_max,
 		"speed_kmh": Balance.to_kmh(v.linear_velocity.length()), "rpm": v.rpm, "gear": v.gear,
 	})
 	touch.set_boost(v.boost_max > 0.0, v.boost_left > 0.0 or god)
 	var game := get_node_or_null("/root/Game")
 	touch.visible = game != null and game.touch_controls_enabled()
 	hud.touch_layout = touch.visible
+
+
+## A trilha sobe com velocidade, horda por perto e propulsor.
+func _update_music() -> void:
+	var music := get_node_or_null("/root/Music")
+	if music == null:
+		return
+	var v := avatar
+	var near := 0
+	for z in infected:
+		if is_instance_valid(z) and z.is_alive() and absf(z.global_position.x - v.global_position.x) < 260.0:
+			near += 1
+	var k := clampf(v.linear_velocity.length() / float(v.profile["max_speed"]), 0.0, 1.0) * 0.55
+	k += minf(near / 4.0, 1.0) * 0.3 + (0.35 if v.boosting else 0.0)
+	if ended:
+		k = 0.0
+	music.set_intensity(k)
 
 
 func _scrap_now() -> int:
@@ -364,15 +647,6 @@ class FxLayer extends Node2D:
 	func _draw() -> void:
 		for t in level._tracers:
 			draw_line(t[0], t[1], P.SPORE_AMBER, 1.0)
-		for c in level.crates:
-			var pos := Vector2(c["x"], c["y"])
-			if c["broken"]:
-				draw_line(pos + Vector2(-8, -1), pos + Vector2(-2, -2), P.OCHRE.darkened(0.4), 2.0)
-				draw_line(pos + Vector2(3, -1), pos + Vector2(9, 0), P.OCHRE.darkened(0.4), 2.0)
-			else:
-				draw_rect(Rect2(pos + Vector2(-7, -13), Vector2(14, 13)), P.OCHRE.darkened(0.2))
-				draw_line(pos + Vector2(-7, -13), pos + Vector2(7, 0), P.OCHRE_LIGHT, 1.0)
-				draw_line(pos + Vector2(7, -13), pos + Vector2(-7, 0), P.OCHRE_LIGHT, 1.0)
 		var gx: float = level.goal_x
 		var cp: float = Balance.CHECKPOINT_EVERY_M * Balance.PX_PER_M
 		var x: float = level.START_X + cp
@@ -383,3 +657,35 @@ class FxLayer extends Node2D:
 			var m := int(round((x - level.START_X) / Balance.PX_PER_M))
 			draw_string(ThemeDB.fallback_font, Vector2(x - 12, y - 37), "%dm" % m, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, P.BONE)
 			x += cp
+
+
+## Coisas pintadas no chão: sombra do carro e manchas (sangue, queimado).
+class GroundFx extends Node2D:
+	var level: Node2D
+
+	func _process(_d: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var v: RigidBody2D = level.avatar
+		if v != null:
+			var x := v.global_position.x
+			var gy: float = level.terrain.height_at(x)
+			var h := clampf((gy - v.global_position.y) / 160.0, 0.0, 1.0)
+			var n: Vector2 = level.terrain.normal_at(x)
+			var a := 0.45 * (1.0 - h)
+			var w := 34.0 * (1.0 - h * 0.5)
+			draw_set_transform(Vector2(x, gy), n.angle() + PI * 0.5, Vector2(1.0, 0.22))
+			draw_circle(Vector2.ZERO, w, Color(0, 0, 0, a * 0.6))
+			draw_circle(Vector2.ZERO, w * 0.7, Color(0, 0, 0, a))
+			draw_set_transform(Vector2.ZERO)
+		for d: Array in level.decals:
+			var p: Vector2 = d[0]
+			var r: float = d[1]
+			var col: Color = d[2]
+			var n2: Vector2 = level.terrain.normal_at(p.x)
+			draw_set_transform(p, n2.angle() + PI * 0.5, Vector2(1.0, 0.3))
+			draw_circle(Vector2.ZERO, r, col)
+			draw_circle(Vector2(r * 0.6, 0).rotated(d[3]), r * 0.45, col)
+			draw_circle(Vector2(r * 1.3, 0).rotated(d[3] + 1.7), r * 0.22, col)
+			draw_set_transform(Vector2.ZERO)

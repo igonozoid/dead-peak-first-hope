@@ -1,6 +1,6 @@
 extends Control
 ## Configurações no padrão do estúdio (o mesmo do OverFlow): idioma com opção
-## automática, controles na tela, sons, volume, vibração, efeitos de tela, gore,
+## automática, controles na tela, sons, volume dos efeitos e da música, vibração, efeitos de tela, gore,
 ## resolução Leve/Nítida e o botão Sobre (marca da IGNF Lab e contato).
 ## Abre como tela a partir do menu principal ou por cima da pausa (on_back).
 
@@ -10,7 +10,7 @@ const UiTheme := preload("res://ui/ui_theme.gd")
 const LOCALES := ["auto", "pt_BR", "en", "es"]
 const LOCALE_NAMES := {"pt_BR": "Português", "en": "English", "es": "Español"}
 const TOUCH_MODES := ["auto", "on", "off"]
-const KEYS := ["locale", "touch", "sound", "volume", "vibration", "effects", "gore", "resolution"]
+const KEYS := ["locale", "touch", "sound", "volume", "music", "vibration", "effects", "gore", "resolution"]
 
 ## Chamado pelo Voltar; vazio = voltar ao menu principal.
 var on_back: Callable
@@ -26,7 +26,7 @@ func _ready() -> void:
 	theme = UiTheme.get_theme()
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.position = Vector2(66, 78)
+	grid.position = Vector2(66, 70)
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 6)
 	add_child(grid)
@@ -37,7 +37,7 @@ func _ready() -> void:
 		rows[key] = b
 		grid.add_child(b)
 	var bottom := HBoxContainer.new()
-	bottom.position = Vector2(66, 236)
+	bottom.position = Vector2(66, 252)
 	bottom.add_theme_constant_override("separation", 8)
 	add_child(bottom)
 	about_button = UiTheme.button(tr("Sobre"), _open_about, 250.0)
@@ -79,8 +79,8 @@ func _cycle(key: String) -> void:
 			s["resolution"] = "nitida" if s["resolution"] == "leve" else "leve"
 		"gore", "effects", "sound", "vibration":
 			s[key] = not bool(s[key])
-		"volume":
-			s["volume"] = snappedf(fmod(float(s["volume"]) + 0.2, 1.2), 0.2)
+		"volume", "music":
+			s[key] = snappedf(fmod(float(s.get(key, 0.6)) + 0.2, 1.2), 0.2)
 	var game := get_node("/root/Game")
 	game.apply_settings()
 	game.save()
@@ -101,7 +101,8 @@ func _refresh() -> void:
 	var touch_name := {"auto": tr("Automático"), "on": tr("Ligado"), "off": tr("Desligado")}
 	rows["touch"].text = tr("Controles na tela") + ": " + str(touch_name.get(str(s["touch"]), s["touch"]))
 	rows["sound"].text = tr("Sons") + ": " + _on_off(bool(s["sound"]))
-	rows["volume"].text = tr("Volume") + ": %d%%" % int(round(float(s["volume"]) * 100.0))
+	rows["volume"].text = tr("Volume dos efeitos") + ": %d%%" % int(round(float(s["volume"]) * 100.0))
+	rows["music"].text = tr("Música") + ": %d%%" % int(round(float(s.get("music", 0.6)) * 100.0))
 	rows["vibration"].text = tr("Vibração") + ": " + _on_off(bool(s["vibration"]))
 	rows["effects"].text = tr("Efeitos de tela") + ": " + _on_off(bool(s["effects"]))
 	rows["gore"].text = tr("Gore") + ": " + _on_off(bool(s["gore"]))

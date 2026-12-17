@@ -81,17 +81,20 @@ msgstr "Sem combustível"
 msgid "Capotou!"
 msgstr "Capotou!"
 
+msgid "Carro destruído"
+msgstr "Carro destruído"
+
 msgid "Ato I — Estrada Vicinal"
 msgstr "Ato I — Estrada Vicinal"
 
 msgid "O carro da oficina"
 msgstr "O carro da oficina"
 
-msgid "D acelera · A freia e dá ré · no ar, D e A giram o carro · Espaço = propulsor"
-msgstr "D acelera · A freia e dá ré · no ar, D e A giram o carro · Espaço = propulsor"
+msgid "W acelera · S freia e dá ré · A/D giram o carro no ar · Espaço = propulsor"
+msgstr "W acelera · S freia e dá ré · A/D giram o carro no ar · Espaço = propulsor"
 
-msgid "▶ acelera · ◀ freia e dá ré · no ar, ▶ e ◀ giram o carro · Propulsor"
-msgstr "▶ acelera · ◀ freia e dá ré · no ar, ▶ e ◀ giram o carro · Propulsor"
+msgid "Pedais à direita · ↺ ↻ à esquerda giram o carro no ar · Propulsor"
+msgstr "Pedais à direita · ↺ ↻ à esquerda giram o carro no ar · Propulsor"
 
 msgid "versão %s"
 msgstr "versão %s"
@@ -134,6 +137,9 @@ msgstr "Combustível"
 
 msgid "Blindagem"
 msgstr "Blindagem"
+
+msgid "CARRO"
+msgstr "CARRO"
 
 msgid "COMB"
 msgstr "COMB"
@@ -216,8 +222,11 @@ msgstr "Controles na tela"
 msgid "Sons"
 msgstr "Sons"
 
-msgid "Volume"
-msgstr "Volume"
+msgid "Volume dos efeitos"
+msgstr "Volume dos efeitos"
+
+msgid "Música"
+msgstr "Música"
 
 msgid "Vibração"
 msgstr "Vibração"
@@ -237,9 +246,12 @@ msgstr "Leve"
 msgid "Nítida"
 msgstr "Nítida"
 
-msgid "Trás"
-msgstr "Trás"
+msgid "Girar"
+msgstr "Girar"
 
-msgid "Frente"
-msgstr "Frente"
+msgid "Freio"
+msgstr "Freio"
+
+msgid "Acelerador"
+msgstr "Acelerador"
 

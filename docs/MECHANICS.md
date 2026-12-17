@@ -1,31 +1,59 @@
 # MECHANICS.md — Sistemas de Gameplay
 
-## 1. Controles (só 3, estilo Earn to Die — ADR-003)
-- **Frente (acelerar):** `D` ou `Seta Direita` · gamepad `A`, alavanca esquerda para a direita ou gatilho direito
-- **Trás (frear e, parado, dar ré):** `A` ou `Seta Esquerda` · gamepad `B`, alavanca esquerda para a esquerda ou gatilho esquerdo
-- **Especial (propulsor):** `Espaço` ou `Shift` · gamepad `X` (só faz efeito com o propulsor comprado)
-- **No ar:** segurar Frente gira o carro para trás (nariz sobe); segurar Trás gira para frente (nariz desce). Sem comando, a assistência de pouso nivela o carro. Perto de ~50° o comando perde força, para segurar o acelerador num salto não virar cambalhota.
-- **No chão:** a tração vai no centro de massa; o carro não empina por tecla.
-- **Toque (celular):** exatamente 3 botões — ◀ Trás no canto inferior esquerdo, ▶ Frente no canto inferior direito e Propulsor logo acima do ▶ (apagado enquanto o carro não tem propulsor ou está sem carga).
+## 1. Controles (5, estilo Earn to Die — ADR-003, adendo de 17/12)
+- **Acelerar:** `W` ou `Seta Cima` · gamepad gatilho direito ou `A`
+- **Frear e dar ré:** `S` ou `Seta Baixo` · gamepad gatilho esquerdo ou `B` (freia; parado, dá ré)
+- **Girar para trás (nariz sobe):** `A` ou `Seta Esquerda` · alavanca esquerda para a esquerda
+- **Girar para frente (nariz desce):** `D` ou `Seta Direita` · alavanca esquerda para a direita
+- **Propulsor:** `Espaço` ou `Shift` · gamepad `X` (só faz efeito com o propulsor comprado e inteiro)
+- **No ar:** só os comandos de girar mexem no carro — giro forte, sem trava de ângulo, até 6,5 rad/s. Sem tecla de giro, uma assistência leve nivela o carro para o pouso. Acelerar e frear não giram o carro no ar.
+- **No chão:** a tração vai no centro de massa (o acelerador não empina); girar aplica um torque pequeno.
+- **Toque (celular):** 5 botões — ↺ e ↻ no canto inferior esquerdo; à direita o pedal de Freio e o Acelerador (mais à direita e maior), com o Propulsor acima do acelerador (apagado sem propulsor ou sem carga).
 - **Pausa:** `Esc` · gamepad `Start` · Voltar do Android
 - **Console de Debug:** `=` (`god`, `combustivel`, `sucata N`, `ato N`, `desbloquear_tudo`, `ajuda`)
 
 ## 2. Física do Carro
 - **Carro da oficina (Ato I):** hatch soviético de dois eixos, entre-eixos de 46 px, rodas de 9 px, centro de massa baixo e tração nas 4 rodas. Suspensão por raios (mola + amortecedor por roda), tração limitada pela aderência e combustível consumido conforme o acelerador.
-- **Queda:** só quando o teto (a cabine) toca o chão, ou quando o carro fica de cabeça para baixo apoiado por 0,6 s.
+- **Queda:** quando o teto (a cabine) toca o chão, ou quando o carro fica de cabeça para baixo apoiado por 0,6 s.
 - **Campanha Principal (Atos I a III):** consumo contínuo de combustível e, nos próximos marcos, rotas em múltiplas alturas (viadutos superiores com menos zumbis vs. túneis inferiores com mais sucata).
 
-## 3. Desmonte Dinâmico
-- Peças acopladas (grade frontal, arma de teto, propulsor traseiro) sofrem desgaste por colisão e podem se desprender durante a corrida, sendo restauradas automaticamente ao retornar à Garagem.
+## 3. Integridade, Dano e Desmonte
+- **Integridade:** 100 no carro de fábrica, +15 por nível de grade. Barra **CARRO** no HUD (verde, âmbar abaixo de 50%, vermelha piscando abaixo de 25%).
+- **O que tira integridade:** pancadas cuja variação de velocidade num passo passa de 190 px/s (pousos pesados, bater de frente), 0,07 por px/s acima do limite; atropelar infectados (0,7 × peso: o gordo pesa 1,7); infectado agarrado no carro parado (2,5/s); barril (3) e vidraça (1,5) × força; passar por bloco de concreto (3) ou carcaça (2) × força. A grade reduz o dano em até 70% × blindagem.
+- **Visual do dano:** amassados crescentes, vidro trincado (30% e 60% de dano), janela estourada (85%), fumaça abaixo de 45%, fogo abaixo de 25%, farol piscando abaixo de 15%.
+- **Peças que caem:** para-choque dianteiro (80%), capô (60%), porta (45%) e para-choque traseiro (30%) saem voando como corpos físicos que quicam e somem. Pancadas de 6+ têm 30% de chance de arrancar uma peça comprada (grade, arma, propulsor ou galões); peça perdida **para de funcionar** até voltar à Garagem.
+- **Explosão:** integridade zero explode o carro (todas as peças voam, clarão, fumaça, estrondo, infectados por perto são arremessados) e encerra a corrida com "Carro destruído".
 
-## 4. Garagem e 7 Categorias de Upgrade
+## 4. Obstáculos por Material
+| Material | Comportamento | Som | Partículas |
+|---|---|---|---|
+| Caixa de madeira (sucata) | quebra | estalo seco | farpas e tábuas |
+| Barril de metal | sai rolando amassado | clang oco | faíscas |
+| Pneu | quica alto | baque de borracha | — |
+| Vidraça (ponto de ônibus) | estilhaça | estilhaço agudo | cacos |
+| Cerca de tábuas | quebra | estalo curto | tábuas voando |
+| Bloco de concreto | sólido, segura o carro | esmagamento grave | poeira |
+| Carcaça de carro | sólida, amassa | metal pesado | faíscas e poeira |
+| Infectado | desmembra | carne + osso | sangue (ou poeira cinza sem gore) |
+| Pouso / chassi raspando | — | chassi metálico / raspar | poeira, faíscas |
+
+O volume e o tom variam com a força do impacto (mais forte = mais alto e mais grave). Nenhum obstáculo fica a menos de ~170 px antes ou ~270 px depois de uma rampa.
+
+## 5. Infectados
+Quatro tipos: **comum** (manco, arrasta um pé), **gordo** (lento, pesado: segura mais o carro e espirra mais sangue), **corredor** (rápido, inclinado para a frente, vem de mais longe) e **rastejante** (de bruços, puxando o corpo). Pele, roupa e calça variam por semente.
+
+## 6. Garagem e 7 Categorias de Upgrade
 1. **Motor:** Aumenta velocidade máxima e torque em subidas íngremes.
 2. **Transmissão:** Melhora aceleração e retomada após atropelar hordas.
 3. **Pneus / Suspensão:** Pneus maiores: mais tração em terra/rocha, mais vão livre e estabilidade em aterrissagens.
 4. **Tanque de Combustível:** Estende a autonomia de cada tentativa.
-5. **Grade Frontal / Blindagem:** Reduz a perda de velocidade ao atingir infectados e protege o chassi.
+5. **Grade Frontal / Blindagem:** Reduz a perda de velocidade e o dano ao atingir infectados e obstáculos; aumenta a integridade.
 6. **Propulsor (Boost):** Foguete traseiro para cruzar abismos e romper bloqueios.
 7. **Arma de Teto:** Disparo automático contra infectados e fauna mutante à frente.
 
-## 5. Recompensas por Tentativa
-Ao fim de cada corrida (combustível zerado ou carro capotado), o jogador ganha **Sucata ($)** proporcional à distância percorrida, infectados eliminados e caixas destruídas.
+## 7. Recompensas por Tentativa
+Ao fim de cada corrida (combustível zerado, carro capotado ou destruído), o jogador ganha **Sucata ($)** proporcional à distância percorrida, infectados eliminados e caixas destruídas.
+
+## 8. Trilha e Efeitos de Tela
+- **Trilha heavy metal procedural:** menu e garagem tocam um riff lento (92 BPM); a corrida toca um riff em Mi frígio a 160 BPM em 4 camadas (bateria, baixo, guitarra, "pesado" com bumbo duplo e solo). A intensidade sobe com a velocidade, com infectados por perto e com o propulsor.
+- **Efeitos de tela** (opção): tremor, pausa de impacto, vinheta, gradação de cor, granulação e borda vermelha ao apanhar. Desligado, nada disso roda.

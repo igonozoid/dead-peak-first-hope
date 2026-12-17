@@ -23,6 +23,7 @@ boot_splash/show_image=false
 
 Game="*res://game/game.gd"
 Sfx="*res://audio/sfx.gd"
+Music="*res://audio/music.gd"
 DebugConsole="*res://ui/debug_console.gd"
 
 [display]

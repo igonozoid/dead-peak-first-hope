@@ -49,10 +49,46 @@ func _run() -> void:
 	game.state.upgrades["carro"] = {}
 	game.state.levels_for("carro")
 	game.start_phase("1")
-	await frames(10)
+	await frames(30)
+	await shot("05_ato1_parado")
 	Input.action_press("acelerar")
 	await frames(200)
-	await shot("05_ato1_fabrica")
+	await shot("05b_ato1_fabrica")
+	# salto: no ar, girando para trás
+	var lv: Node2D = game.level
+	var v: RigidBody2D = lv.avatar
+	var r: float = lv.terrain.ramps[0]
+	var at := Vector2(r + 10, lv.terrain.height_at(r) - 70)
+	PhysicsServer2D.body_set_state(v.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(-0.3, at))
+	PhysicsServer2D.body_set_state(v.get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2(300, -220))
+	v.ignore_impacts(10)
+	Input.action_press("girar_tras")
+	await frames(22)
+	await shot("13_salto_girando")
+	Input.action_release("girar_tras")
+	await frames(90)
+	# horda com sangue
+	var x0: float = v.global_position.x
+	for i in 7:
+		var z: Node2D = lv.infected[i]
+		z.position.x = x0 + 90.0 + i * 13.0
+	v.linear_velocity = Vector2(260, 0)
+	await frames(26)
+	await shot("10_horda_sangue")
+	await frames(40)
+	await shot("10b_rastro_sangue")
+	# carro avariado pegando fogo
+	v.fuel = v.fuel_max
+	while v.integrity_frac() > 0.18:
+		v.take_damage(5.0)
+	await frames(90)
+	await shot("11_carro_avariado_fogo")
+	Input.action_release("acelerar")
+	v.take_damage(1000.0)
+	await frames(9)
+	await shot("12_explosao")
+	await frames(30)
+	await shot("12b_destrocos")
 	Input.action_release("acelerar")
 	root.get_node("DebugConsole").toggle()
 	root.get_node("DebugConsole").run("ajuda")
@@ -66,7 +102,7 @@ func _run() -> void:
 	await frames(5)
 	await shot("08_sobre")
 	game.go_back()
-	# celular: os 3 botões (◀ Trás, ▶ Frente, Propulsor), sem e com propulsor
+	# celular: 5 botões (↺ ↻ à esquerda; freio, acelerador e propulsor à direita)
 	game.state.settings["touch"] = "on"
 	for lvl in [0, 2]:
 		game.state.upgrades["carro"] = {&"propulsor": lvl, &"grade": lvl, &"arma": lvl}

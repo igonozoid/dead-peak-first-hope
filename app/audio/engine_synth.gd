@@ -23,6 +23,7 @@ func _ready() -> void:
 	player = AudioStreamPlayer.new()
 	player.stream = gen
 	player.volume_db = volume_db
+	player.bus = "Efeitos"
 	add_child(player)
 	player.play()
 	_playback = player.get_stream_playback() as AudioStreamGeneratorPlayback

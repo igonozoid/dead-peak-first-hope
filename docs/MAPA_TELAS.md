@@ -7,13 +7,13 @@
    - **Modo Missões:** Lista de desafios específicos por veículo.
    - **Modo Livre:** Seleção livre de trechos e veículos já desbloqueados.
    - **Arquivo Soviético:** Leitor das 24 fitas e relatórios coletados.
-   - **Configurações:** Idioma (automático/`PT`/`EN`/`ES`), controles na tela (automático/ligado/desligado), sons, volume, vibração, `Efeitos`, `Gore`, Resolução (`Leve`/`Nítida`) e Sobre. Remapeamento de teclas, quando vier, só lista as 3 ações de jogo (Frente, Trás, Propulsor) e a Pausa.
+   - **Configurações:** Idioma (automático/`PT`/`EN`/`ES`), controles na tela (automático/ligado/desligado), sons, volume dos efeitos, volume da música, vibração, `Efeitos de tela`, `Gore`, Resolução (`Leve`/`Nítida`) e Sobre. Remapeamento de teclas, quando vier, lista as 5 ações de jogo (Acelerar, Frear, Girar para trás, Girar para frente, Propulsor) e a Pausa.
 3. **Mapa da Montanha:** Perfil vertical mostrando a cidade na base e os 3 Atos da subida até o Bunker Soviético no topo.
 4. **Garagem (Atos I a III):** Visualização lateral do veículo com atualização visual imediata das peças compradas nos 7 slots de upgrade.
 5. **HUD de Gameplay:**
-   - *Topo Esquerdo:* Barras de Combustível e Propulsor.
+   - *Topo Esquerdo:* Barras de integridade do carro (CARRO), Combustível e Propulsor.
    - *Topo Centro:* Barra de progresso até o próximo checkpoint de altitude.
    - *Topo Direito:* Contador de Sucata (`$`) e botão de Pausa.
    - *Inferior Direito:* Velocímetro analógico procedural e indicador de marcha/RPM (no celular, ele desce para o centro).
-   - *Celular:* 3 botões — ◀ Trás (inferior esquerdo), ▶ Frente (inferior direito) e Propulsor acima do ▶.
+   - *Celular:* 5 botões — ↺ e ↻ (inferior esquerdo); Freio e Acelerador (inferior direito, o acelerador maior e mais à direita) e Propulsor acima do acelerador.
 6. **Resumo da Corrida:** Contagem animada de metros subidos, infectados abatidos e sucata convertida antes de voltar à Garagem.

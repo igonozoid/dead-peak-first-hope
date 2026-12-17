@@ -25,13 +25,15 @@ godot --path app -s tests/shots.gd -- /tmp/shots
 
 ## Controles (MECHANICS.md §1)
 
-Só 3 ações de jogo (`core/input_setup.gd`), mais a pausa:
+5 ações de jogo (`core/input_setup.gd`), mais a pausa:
 
 | Ação | Teclas | Gamepad | Toque |
 |---|---|---|---|
-| `acelerar` — frente; no ar, nariz para cima | D, → | A, alavanca →, gatilho direito | ▶ inferior direito |
-| `frear` — trás: freia e depois dá ré; no ar, nariz para baixo | A, ← | B, alavanca ←, gatilho esquerdo | ◀ inferior esquerdo |
-| `propulsor` — especial | Espaço, Shift | X | acima do ▶ |
+| `acelerar` | W, ↑ | gatilho direito, A | pedal grande, inferior direito |
+| `frear` — freia e depois dá ré | S, ↓ | gatilho esquerdo, B | pedal à esquerda do acelerador |
+| `girar_tras` — nariz sobe | A, ← | alavanca ← | ↺ inferior esquerdo |
+| `girar_frente` — nariz desce | D, → | alavanca → | ↻ ao lado do ↺ |
+| `propulsor` | Espaço, Shift | X | acima do acelerador |
 | `pausa` | Esc | Start | ❚❚, Voltar |
 
 Console de debug (`=`): `ajuda`, `god`, `combustivel`, `sucata N`, `ato N`, `desbloquear_tudo`.
@@ -41,10 +43,10 @@ Console de debug (`=`): `ajuda`, `god`, `combustivel`, `sucata N`, `ato N`, `des
 | Pasta | Conteúdo |
 |---|---|
 | `core/` | Regras puras sem nós visuais: escala e economia (`balance.gd`), 7 upgrades e custos (`upgrade_defs.gd`), perfil do carro com upgrades (`ride_profiles.gd`), estado da campanha (com migração do save antigo), save JSON, comandos do console, mapa de entradas |
-| `game/` | Autoload `Game` (fluxo de telas), fase jogável (`level.gd`), física do carro (`vehicle.gd`), terreno procedural (`terrain_gen.gd` puro + `terrain.gd`), infectados, destroços, definição da fase |
-| `gfx/` | Paleta (ART_BIBLE), desenho procedural do carro (peças por upgrade) e das pessoas, fundo em parallax assado uma vez em SubViewport, texturas de luz geradas |
-| `audio/` | `sfx.gd` (sons sintetizados na inicialização) e `engine_synth.gd` (ronco do motor por RPM em tempo real) |
-| `ui/` | Boot IGNF LAB, menu, configurações, Sobre, cartelas, HUD, controles de toque (3 botões), garagem, resumo da corrida, pausa e console |
+| `game/` | Autoload `Game` (fluxo de telas), fase jogável (`level.gd`: colisões de gameplay, gore, dano, tremor e pausa de impacto), física e integridade do carro (`vehicle.gd`), peças arrancadas (`car_piece.gd`), terreno procedural (`terrain_gen.gd` puro + `terrain.gd`), infectados (4 tipos, desmembramento), obstáculos leves por material (`props.gd`) e sólidos (`debris.gd`: concreto e carcaça), definição da fase |
+| `gfx/` | Paleta (ART_BIBLE), desenho procedural do carro (peças por upgrade, dano) e das pessoas, fundo em 5 camadas assado em SubViewport, partículas e clarões (`fx.gd`), pós-processamento (`post_fx.gd`), texturas de luz geradas |
+| `audio/` | `sfx.gd` (sons sintetizados na inicialização, um por material, barramento "Efeitos"), `engine_synth.gd` (ronco do motor por RPM em tempo real) e `music.gd` (autoload `Music`: trilha heavy metal pré-renderizada numa thread, barramento "Musica") |
+| `ui/` | Boot IGNF LAB, menu, configurações, Sobre, cartelas, HUD (integridade, combustível, propulsor), controles de toque (5 botões), garagem, resumo da corrida, pausa e console |
 | `i18n/` | `pt_BR.po` (fonte), `en.po`, `es.po`, gerados por `tools/i18n.py` a partir de `tools/translations.json` |
 | `tests/` | `test_runner.gd` (suíte headless) e `shots.gd` (capturas) |
 
@@ -56,9 +58,13 @@ clone limpo, sem a pasta `.godot` importada.
 `vehicle.gd` (RigidBody2D): dois eixos com 46 px entre si; cada roda é um círculo
 varrido para baixo a partir da carroceria (mola + amortecedor calculados a partir de
 `sag` e `damping_ratio`), tração nas 4 rodas ao longo da tangente do chão limitada pela
-aderência e aplicada no centro de massa (não empina por tecla). No ar, `acelerar`/`frear`
-viram comando de giro (nariz para cima/baixo) com um limite suave perto de 0,9 rad; sem
-comando, a assistência de pouso nivela. A queda é a cabine (teto) tocar o chão ou o
+aderência e aplicada no centro de massa (não empina por tecla). No ar, só `girar_tras` e
+`girar_frente` giram o carro (`air_spin` rad/s alvo, aceleração `air_torque`, teto de 6,5
+rad/s, sem trava de ângulo); sem tecla de giro, a assistência (`air_assist`, mais fraca)
+nivela. No chão, girar aplica um torque pequeno (`ground_tilt`). A cada passo,
+`_integrate_forces` mede a variação de velocidade que não veio da gravidade; acima de
+`SAFE_DV` vira dano à integridade (sinal `damaged`), e pancadas perceptíveis viram o sinal
+`impact` para a fase tocar o som certo. A queda é a cabine (teto) tocar o chão ou o
 carro ficar de cabeça para baixo apoiado. O propulsor perde força acima de 1,3× a
 velocidade máxima. `core/ride_profiles.gd` tem os números e aplica os upgrades (pneus
 maiores mudam o raio da roda e o vão livre).
