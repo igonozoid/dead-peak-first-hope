@@ -10,6 +10,10 @@ const MATERIALS := ["madeira", "barril", "pneu", "concreto", "vidro", "carcaca",
 const HISTORY_MAX := 64
 
 var streams: Dictionary = {}
+## Sons com várias versões (gemidos, gritos, impactos): cada play sorteia uma,
+## para a mesma pancada não soar sempre igual.
+var variants: Dictionary = {}
+var _last_voice_ms := -10000
 ## últimos sons tocados (para testes e para o console): [nome, força]
 var history: Array = []
 var players: Array[AudioStreamPlayer] = []
@@ -34,8 +38,20 @@ func _ready() -> void:
 	add_child(wind)
 
 
-## Cria os barramentos "Musica" e "Efeitos" (filhos do Master) se faltarem.
+## Cria os barramentos "Musica" e "Efeitos" (filhos do Master) se faltarem, e
+## põe compressor + limitador no Master (mais peso e sem estourar).
 static func ensure_buses() -> void:
+	if AudioServer.get_bus_effect_count(0) == 0:
+		var comp := AudioEffectCompressor.new()
+		comp.threshold = -14.0
+		comp.ratio = 4.0
+		comp.attack_us = 2000.0
+		comp.release_ms = 120.0
+		comp.gain = 3.0
+		AudioServer.add_bus_effect(0, comp)
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -0.5
+		AudioServer.add_bus_effect(0, lim)
 	for b in ["Musica", "Efeitos"]:
 		if AudioServer.get_bus_index(b) < 0:
 			AudioServer.add_bus()
@@ -57,7 +73,11 @@ func play(sound: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	if chosen == null:
 		chosen = players[0]
 		players.push_back(players.pop_front())
-	chosen.stream = streams[sound]
+	var st: AudioStream = streams[sound]
+	if variants.has(sound):
+		var vs: Array = variants[sound]
+		st = vs[randi() % vs.size()]
+	chosen.stream = st
 	chosen.volume_db = volume_db
 	chosen.pitch_scale = pitch * randf_range(0.94, 1.06)
 	chosen.play()
@@ -69,13 +89,25 @@ func play_impact(sound: String, strength: float) -> void:
 	play(sound, lerpf(-16.0, 2.0, k), lerpf(1.18, 0.82, k))
 
 
-## Som de um material de obstáculo ("infectado" = carne + osso).
+## Som de um material de obstáculo ("infectado" = carne + osso + grito).
 func play_material(material: String, strength: float) -> void:
 	if material == "infectado":
 		play_impact("splat", strength)
 		play_impact("osso", strength * 0.8)
+		if randf() < 0.75:
+			play_voice("grito", -4.0)
 		return
 	play_impact(material, strength)
+
+
+## Voz de infectado (gemido ao ver o carro, grito ao ser atingido). Limita a
+## uma voz a cada 0,35 s para a horda não virar um coral.
+func play_voice(kind: String, volume_db: float = -8.0, pitch: float = 1.0) -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_voice_ms < 350:
+		return
+	_last_voice_ms = now
+	play(kind, volume_db, pitch)
 
 
 func last_sounds(n: int = 8) -> Array:
@@ -352,3 +384,100 @@ func _build_materials() -> void:
 		var boom := sin(TAU * (55.0 - 30.0 * minf(t, 1.0)) * t) * exp(-t * 3.0)
 		buf[i] = (boom * 1.3 + lp * 1.0 * exp(-t * 2.2) + lp2 * 1.6 * exp(-t * 1.5) + crackle * exp(-t * 1.2)) * minf(t * 300.0, 1.0)
 	streams["explosao"] = _to_stream(_normalize(buf, 0.95))
+	_build_voices()
+	# versões extras de impactos, com tom e corpo sorteados
+	for name in ["splat", "osso", "thud", "pouso_metal"]:
+		var base_st: AudioStreamWAV = streams[name]
+		variants[name] = [base_st]
+	for k in 2:
+		variants["splat"].append(_to_stream(_normalize(_splat_variant(0.8 + 0.25 * k))))
+		variants["osso"].append(_to_stream(_normalize(_bone_variant(), 0.7)))
+		variants["thud"].append(_to_stream(_normalize(_thud_variant(55.0 + 20.0 * k), 0.85)))
+
+
+func _splat_variant(body: float) -> PackedFloat32Array:
+	var buf := _buf(0.26 + 0.08 * body)
+	var lp := 0.0
+	var squish := _rng.randf_range(20.0, 45.0)
+	for i in buf.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, _noise(), 0.15 + 0.2 * absf(sin(TAU * squish * t)))
+		var drip := _noise() * 0.4 if _rng.randf() < 0.01 * exp(-t * 6.0) else 0.0
+		buf[i] = (lp * 1.1 + sin(TAU * (80.0 * body - 50.0 * t) * t) * 0.8 + drip) * exp(-t * 10.0 / body) * minf(t * 900.0, 1.0)
+	return buf
+
+
+func _bone_variant() -> PackedFloat32Array:
+	var buf := _buf(0.16)
+	var at := 0
+	for c in 3 + _rng.randi() % 3:
+		at += int(RATE * _rng.randf_range(0.008, 0.03))
+		var w := _rng.randi_range(80, 200)
+		for i in range(at, mini(at + w, buf.size())):
+			buf[i] += _noise() * (1.0 - float(i - at) / w) * _rng.randf_range(0.6, 1.0)
+	return buf
+
+
+func _thud_variant(f0: float) -> PackedFloat32Array:
+	var buf := _buf(0.3)
+	var lp := 0.0
+	for i in buf.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, _noise(), 0.07)
+		buf[i] = (sin(TAU * (f0 - 80.0 * t) * t) * 0.9 + lp * 0.7) * exp(-t * 12.0) * minf(t * 600.0, 1.0)
+	return buf
+
+
+## Voz por formantes: pulsos glotais (com tremor) passando por três filtros
+## passa-banda. Gemido = grave e arrastado; grito = agudo e rasgado.
+func _voice(seconds: float, f_start: float, f_end: float, formants: Array, rasp: float, tremolo: float) -> PackedFloat32Array:
+	var buf := _buf(seconds)
+	var ph := 0.0
+	var st: Array = []
+	for f in formants:
+		st.append([0.0, 0.0])
+	var jitter := 0.0
+	for i in buf.size():
+		var t := float(i) / RATE
+		var u := t / seconds
+		jitter = lerpf(jitter, _noise(), 0.002)
+		var f0 := lerpf(f_start, f_end, u) * (1.0 + 0.04 * jitter + 0.03 * sin(TAU * tremolo * t))
+		ph += f0 / RATE
+		var glot := 0.0
+		if ph >= 1.0:
+			ph -= 1.0
+		glot = (1.0 - ph) * (1.0 - ph) * 2.0 - 0.66  # pulso glotal áspero
+		var src := glot + _noise() * rasp
+		var out := 0.0
+		for k in formants.size():
+			var fc: float = formants[k][0]
+			var amp: float = formants[k][1]
+			var g := 2.0 * sin(PI * minf(fc, RATE * 0.45) / RATE)
+			var lo: float = st[k][0]
+			var band: float = st[k][1]
+			var hi := src - lo - 0.25 * band
+			band += g * hi
+			lo += g * band
+			st[k][0] = lo
+			st[k][1] = band
+			out += band * amp
+		var env := minf(t * 12.0, 1.0) * minf((seconds - t) * 6.0, 1.0) * (0.75 + 0.25 * sin(TAU * 3.3 * t))
+		buf[i] = clampf(out * 0.5, -1.2, 1.2) * env
+	return buf
+
+
+func _build_voices() -> void:
+	var groans: Array = []
+	for k in 4:
+		var f0 := _rng.randf_range(70.0, 105.0)
+		var vowel: Array = [[_rng.randf_range(380, 620), 1.0], [_rng.randf_range(800, 1100), 0.6], [_rng.randf_range(2300, 2700), 0.25]]
+		groans.append(_to_stream(_normalize(_voice(_rng.randf_range(0.9, 1.5), f0 * 1.15, f0 * 0.85, vowel, 0.35, 6.0), 0.8)))
+	streams["gemido"] = groans[0]
+	variants["gemido"] = groans
+	var screams: Array = []
+	for k in 3:
+		var f0 := _rng.randf_range(210.0, 320.0)
+		var vowel: Array = [[_rng.randf_range(750, 950), 1.0], [_rng.randf_range(1150, 1450), 0.7], [_rng.randf_range(2600, 3100), 0.4]]
+		screams.append(_to_stream(_normalize(_voice(_rng.randf_range(0.35, 0.6), f0 * 1.25, f0 * 0.7, vowel, 0.8, 11.0), 0.85)))
+	streams["grito"] = screams[0]
+	variants["grito"] = screams

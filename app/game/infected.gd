@@ -141,6 +141,8 @@ func _physics_process(delta: float) -> void:
 	if target != null and is_instance_valid(target):
 		var dx := target.global_position.x - global_position.x
 		if absf(dx) < aggro:
+			if state != State.WALK and _on_screen():
+				_groan()
 			state = State.WALK
 			position.x += signf(dx) * speed * delta
 	var rate := 6.0
@@ -149,9 +151,18 @@ func _physics_process(delta: float) -> void:
 	elif type == "gordo":
 		rate = 4.0
 	anim += delta * (rate if state == State.WALK else 1.6)
+	if state == State.WALK and randf() < delta * 0.25 and _on_screen():
+		_groan()
 	position.y = TerrainGen.height_at(terrain_points, position.x)
 	if _on_screen():
 		queue_redraw()
+
+
+func _groan() -> void:
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx != null and sfx.has_method("play_voice"):
+		var pitch := 0.8 if type == "gordo" else (1.2 if type == "corredor" else 1.0)
+		sfx.play_voice("gemido", randf_range(-12.0, -6.0), pitch)
 
 
 ## Só redesenha quem está perto da tela (no celular, desenhar os 40 infectados

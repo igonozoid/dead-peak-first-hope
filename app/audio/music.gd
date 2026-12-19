@@ -4,8 +4,9 @@ extends Node
 ## bumbo duplo são sintetizados uma vez, numa thread, em loops AudioStreamWAV.
 ##
 ## - "garagem": riff lento e pesado (92 BPM) para menu e garagem.
-## - "corrida": riff em Mi frígio a 160 BPM em 4 camadas sincronizadas
-##   (bateria, baixo, guitarra, pesado = bumbo duplo + solo). A fase chama
+## - "corrida": thrash em Ré frígio a 184 BPM, ~40 s com introdução em
+##   galope, estrofe, blast beat, refrão, breakdown e solo, em 4 camadas
+##   sincronizadas (bateria, baixo, guitarra, pesado = bumbo duplo + solo). A fase chama
 ##   `set_intensity(0..1)` e as camadas entram e saem com velocidade, horda e
 ##   propulsor.
 ## Tudo sai pelo barramento "Musica", com volume próprio nas configurações.
@@ -13,24 +14,64 @@ extends Node
 const RATE := 22050
 const BUS := "Musica"
 const E2 := 82.40689
-const BPM_RACE := 160.0
+const ROOT := 73.41619  # Ré2: afinação um tom abaixo, mais pesada
+const BPM_RACE := 184.0
 const BPM_GARAGE := 92.0
 const RACE_LAYERS: Array[String] = ["bateria", "baixo", "guitarra", "pesado"]
 const MASTER_DB := -5.0
 
 ## Riffs: um passo por semicolcheia. "Nm" = nota N (semitons acima de Mi)
 ## abafada (palm mute), "No" = aberta, "." = segura a anterior, "-" = pausa.
+## Riffs: um passo por semicolcheia. "Nm" = nota N (semitons acima da tônica)
+## abafada (palm mute), "No" = aberta, "." = segura a anterior, "-" = pausa.
+## Afinação baixa (Ré): a tônica "0" soa um tom abaixo do Mi solto.
 const RIFF_A := "0m 0m 0m 0m 1o . 0m 0m 0m 0m 3o . 1o . 0m 0m"
 const RIFF_B := "0m 0m 7o . 0m 0m 6o . 0m 0m 5o . 3o . 1o ."
 const RIFF_C := "0m 0m 0m 0m 10o . 8o . 7o . 6o . 5o 3o 1o ."
-const RACE_SEQ := [RIFF_A, RIFF_A, RIFF_A, RIFF_B, RIFF_A, RIFF_A, RIFF_A, RIFF_C]
-## Solo da camada pesada: duas notas por compasso (semitons acima de Mi3).
-const LEAD := [[19, 20], [19, 17], [19, 20], [22, 19], [24, 22], [20, 19], [17, 15], [13, 12]]
+## galope (thrash): colcheia + duas semis
+const RIFF_GALLOP := "0m - 0m 0m 0m - 0m 0m 0m - 0m 0m 1o . 0m 0m"
+const RIFF_GALLOP2 := "0m - 0m 0m 0m - 0m 0m 3o - 3m 3m 5o . 6o ."
+## refrão: acordes abertos longos
+const CHORUS_1 := "0o . . . . . . . 5o . . . . . 3o ."
+const CHORUS_2 := "1o . . . . . . . 3o . . . 6o . 5o ."
+## breakdown: chugs sincopados bem graves (meio tempo)
+const BREAK_1 := "0m - - 0m - - 0m - 0m 0m - - 0m - - -"
+const BREAK_2 := "0m - - 0m - - 0m - 1o . . . 0m 0m 0m 0m"
+## Seções da música de corrida (~40 s em loop). Cada compasso: [riff, batida].
+## Batidas: "thrash" (bumbo/caixa alternados), "blast", "meio" (meio tempo),
+## "galope", "virada" (caixa na última semínima).
+const RACE_SONG := [
+	[RIFF_GALLOP, "galope"], [RIFF_GALLOP2, "virada"],
+	[RIFF_A, "thrash"], [RIFF_A, "thrash"], [RIFF_B, "thrash"], [RIFF_A, "virada"],
+	[RIFF_A, "blast"], [RIFF_A, "blast"], [RIFF_C, "blast"], [RIFF_B, "virada"],
+	[CHORUS_1, "meio"], [CHORUS_2, "meio"], [CHORUS_1, "meio"], [CHORUS_2, "virada"],
+	[RIFF_GALLOP, "galope"], [RIFF_GALLOP2, "galope"], [RIFF_GALLOP, "galope"], [RIFF_C, "virada"],
+	[BREAK_1, "break"], [BREAK_2, "break"], [BREAK_1, "break"], [BREAK_2, "virada"],
+	[RIFF_A, "blast"], [RIFF_B, "blast"], [RIFF_A, "blast"], [RIFF_C, "blast"],
+	[CHORUS_1, "meio"], [CHORUS_2, "virada"],
+]
+## Solo (camada pesada): frases de semicolcheias por compasso, em semitons
+## acima da tônica uma oitava acima; -1 = pausa. Compassos sem frase seguram notas longas.
+const SHRED := [
+	[12, 13, 15, 13, 12, 10, 8, 7, 8, 10, 12, 13, 15, 17, 19, 20],
+	[19, 17, 15, 13, 15, 13, 12, 10, 12, 10, 8, 7, 8, 7, 5, 3],
+	[24, 22, 20, 19, 20, 19, 17, 15, 17, 15, 13, 12, 13, 15, 17, 19],
+	[20, -1, 20, 19, 20, -1, 22, 20, 19, 17, 15, 13, 12, -1, 12, -1],
+]
+const RACE_LEAD := [
+	-1, -1, [19, 20], [19, 17], [19, 20], [22, 19], 0, 1, 2, 3,
+	[24, 22], [20, 19], [24, 27], [25, 24], 0, 1, 2, 3,
+	-1, -1, -1, [12, 13], 2, 3, 0, 1, [24, 22], [25, 24],
+]
 const GARAGE_SEQ := [
 	"0o . . . . . 0m 0m 1o . . . 0m 0m 0m 0m",
 	"0o . . . . . 0m 0m 6o . . . 5o . 3o .",
 	"0o . . . . . 0m 0m 1o . . . 0m 0m 0m 0m",
 	"0o . . . 3o . . . 1o . . . 0m 0m 0m 0m",
+	"0m - - 0m - - 0m - 0m 0m - - 1o . . .",
+	"0m - - 0m - - 0m - 3o . . . 1o . . .",
+	"0o . . . . . 0m 0m 7o . . . 6o . 5o .",
+	"3o . . . 1o . . . 0m 0m 0m 0m 0m - 0m -",
 ]
 
 var streams: Dictionary = {}  # "garagem", "bateria", "baixo", "guitarra", "pesado"
@@ -182,7 +223,7 @@ static func riff_notes(riff: String) -> Array:
 
 func render_race() -> Dictionary:
 	var step := int(RATE * 60.0 / BPM_RACE / 4.0)
-	var n := step * 16 * RACE_SEQ.size()
+	var n := step * 16 * RACE_SONG.size()
 	var layers := {}
 	for l in RACE_LAYERS:
 		var b := PackedFloat32Array()
@@ -192,26 +233,76 @@ func render_race() -> Dictionary:
 	var snare := _snare()
 	var hat := _hat()
 	var crash := _crash()
-	for bar in RACE_SEQ.size():
+	var china := _china()
+	_cache.clear()
+	for bar in RACE_SONG.size():
 		var b0 := bar * 16 * step
-		for nt in riff_notes(RACE_SEQ[bar]):
+		var riff: String = RACE_SONG[bar][0]
+		var beat: String = RACE_SONG[bar][1]
+		for nt in riff_notes(riff):
 			var at: int = b0 + int(nt[0]) * step
-			_guitar(layers["guitarra"], at, int(nt[1]) * step, int(nt[2]), bool(nt[3]), 0.55)
-			_bass(layers["baixo"], at, int(nt[1]) * step, int(nt[2]), 0.5)
-		for s in 16:
-			var at := b0 + s * step
-			if s in [0, 3, 6, 8, 10, 11, 14]:
-				_mix(layers["bateria"], kick, at, 0.9)
-			if s == 4 or s == 12:
-				_mix(layers["bateria"], snare, at, 0.75)
-			if s % 2 == 0:
-				_mix(layers["bateria"], hat, at, 0.25 if s % 4 == 0 else 0.15)
-			_mix(layers["pesado"], kick, at, 0.55)  # bumbo duplo
-		if bar % 4 == 0:
-			_mix(layers["bateria"], crash, b0, 0.35)
-		_mix(layers["pesado"], crash, b0, 0.25)
-		for h in 2:
-			_lead(layers["pesado"], b0 + h * 8 * step, 8 * step, int(LEAD[bar][h]), 0.28)
+			var len := int(nt[1]) * step
+			_mix(layers["guitarra"], _note("g", int(nt[2]), bool(nt[3]), len), at, 0.55)
+			_mix(layers["baixo"], _note("b", int(nt[2]), bool(nt[3]), len), at, 0.5)
+		var d: PackedFloat32Array = layers["bateria"]
+		var hv: PackedFloat32Array = layers["pesado"]
+		for st in 16:
+			var at := b0 + st * step
+			match beat:
+				"thrash", "virada":
+					if st % 4 == 0:
+						_mix(d, kick, at, 0.95)
+					if st % 4 == 2:
+						_mix(d, snare, at, 0.8)
+					if st % 2 == 0:
+						_mix(d, hat, at, 0.22)
+					if beat == "virada" and st >= 12:
+						_mix(d, snare, at, 0.6 + 0.08 * (st - 12))
+					_mix(hv, kick, at, 0.5)
+				"blast":
+					_mix(d, kick, at, 0.8)
+					if st % 2 == 1:
+						_mix(d, snare, at, 0.75)
+					_mix(d, hat if st % 4 else china, at, 0.2)
+					_mix(hv, kick, at, 0.45)
+				"galope":
+					if st % 4 != 1:
+						_mix(d, kick, at, 0.9)
+					if st == 4 or st == 12:
+						_mix(d, snare, at, 0.8)
+					if st % 2 == 0:
+						_mix(d, hat, at, 0.2)
+					_mix(hv, kick, at, 0.5)
+				"meio":
+					if st == 0 or st == 6 or st == 10:
+						_mix(d, kick, at, 0.95)
+					if st == 8:
+						_mix(d, snare, at, 0.9)
+					if st % 4 == 0:
+						_mix(d, china, at, 0.18)
+					_mix(hv, kick, at, 0.55)
+				"break":
+					var g := parse_riff(riff)
+					if g[st] is Array:
+						_mix(d, kick, at, 1.0)
+						_mix(hv, kick, at, 0.7)
+					if st == 8:
+						_mix(d, snare, at, 0.95)
+					if st % 4 == 0:
+						_mix(d, china, at, 0.3)
+		if bar % 4 == 0 or beat == "meio":
+			_mix(d, crash, b0, 0.35)
+		_mix(hv, crash, b0, 0.25)
+		var ld = RACE_LEAD[bar]
+		if ld is int and ld >= 0:
+			var phrase: Array = SHRED[ld]
+			for k in 16:
+				if int(phrase[k]) >= 0:
+					_mix(hv, _note("l", int(phrase[k]), true, step), b0 + k * step, 0.24)
+		elif ld is Array:
+			for h in 2:
+				_mix(hv, _note("l", int(ld[h]), false, 8 * step), b0 + h * 8 * step, 0.28)
+	_cache.clear()
 	return layers
 
 
@@ -224,23 +315,54 @@ func render_garage() -> PackedFloat32Array:
 	var snare := _snare()
 	var hat := _hat()
 	var crash := _crash()
+	_cache.clear()
 	for bar in GARAGE_SEQ.size():
 		var b0 := bar * 16 * step
 		for nt in riff_notes(GARAGE_SEQ[bar]):
 			var at: int = b0 + int(nt[0]) * step
-			_guitar(buf, at, int(nt[1]) * step, int(nt[2]), bool(nt[3]), 0.45)
-			_bass(buf, at, int(nt[1]) * step, int(nt[2]), 0.4)
-		for s in 16:
-			var at := b0 + s * step
-			if s in [0, 6, 7]:
+			var len := int(nt[1]) * step
+			_mix(buf, _note("g", int(nt[2]), bool(nt[3]), len), at, 0.45)
+			_mix(buf, _note("b", int(nt[2]), bool(nt[3]), len), at, 0.4)
+		for st in 16:
+			var at := b0 + st * step
+			if bar >= 4 and bar < 6:
+				if parse_riff(GARAGE_SEQ[bar])[st] is Array:
+					_mix(buf, kick, at, 0.9)
+			elif st in [0, 6, 7]:
 				_mix(buf, kick, at, 0.85)
-			if s == 8:
+			if st == 8:
 				_mix(buf, snare, at, 0.7)
-			if s % 4 == 0:
+			if st % 4 == 0:
 				_mix(buf, hat, at, 0.15)
-		if bar == 0:
+		if bar % 4 == 0:
 			_mix(buf, crash, b0, 0.3)
+	_cache.clear()
 	return buf
+
+
+## Nota já sintetizada, guardada por (instrumento, semitom, abafada, duração):
+## os riffs repetem muito as mesmas notas, e isso corta o tempo de síntese.
+var _cache: Dictionary = {}
+
+
+func _note(inst: String, semi: int, muted: bool, length: int) -> PackedFloat32Array:
+	var key := "%s%d%s%d" % [inst, semi, "m" if muted else "o", length]
+	if _cache.has(key):
+		return _cache[key]
+	var b := PackedFloat32Array()
+	b.resize(length + int(RATE * 0.01) + 1)
+	match inst:
+		"g":
+			_guitar(b, 0, length, semi, muted, 1.0)
+		"b":
+			_bass(b, 0, length, semi, 1.0)
+		"l":
+			if muted:
+				_shred(b, 0, length, semi, 1.0)
+			else:
+				_lead(b, 0, length, semi, 1.0)
+	_cache[key] = b
+	return b
 
 
 static func _mix(buf: PackedFloat32Array, sample: PackedFloat32Array, at: int, gain: float) -> void:
@@ -251,23 +373,25 @@ static func _mix(buf: PackedFloat32Array, sample: PackedFloat32Array, at: int, g
 
 ## Power chord distorcido (fundamental + quinta + oitava), com palm mute.
 func _guitar(buf: PackedFloat32Array, at: int, length: int, semi: int, muted: bool, gain: float) -> void:
-	var f := E2 * pow(2.0, semi / 12.0)
-	var freqs := [f, f * 1.4983, f * 2.0, f * 1.0035]
-	var ph := [0.0, 0.25, 0.5, 0.75]
+	var f := ROOT * pow(2.0, semi / 12.0)
+	# duas guitarras dobradas (levemente desafinadas) + quinta e oitava
+	var freqs := [f, f * 1.4983, f * 2.0, f * 1.0045, f * 0.997]
+	var ph := [0.0, 0.25, 0.5, 0.75, 0.1]
 	var lp := 0.0
 	var lp2 := 0.0
 	var cut := 0.12 if muted else 0.3
 	var decay := 22.0 if muted else 1.8
-	var drive := 9.0 if muted else 6.0
+	var drive := 14.0 if muted else 9.0
 	var total := mini(length + int(RATE * 0.01), buf.size() - at)
 	for i in total:
 		var t := float(i) / RATE
 		var x := 0.0
-		for k in 4:
+		for k in 5:
 			ph[k] = fmod(ph[k] + freqs[k] / RATE, 1.0)
 			x += ph[k] * 2.0 - 1.0
-		x *= 0.3 * drive
+		x *= 0.25 * drive
 		x = x / (1.0 + absf(x))  # saturação
+		x = clampf(x * 1.6, -0.85, 0.85)  # segundo estágio: distorção dura
 		lp = lerpf(lp, x, cut)
 		lp2 = lerpf(lp2, lp, cut * 1.5)
 		var env := exp(-t * decay) * minf(t * 500.0, 1.0)
@@ -277,7 +401,7 @@ func _guitar(buf: PackedFloat32Array, at: int, length: int, semi: int, muted: bo
 
 
 func _bass(buf: PackedFloat32Array, at: int, length: int, semi: int, gain: float) -> void:
-	var f := E2 * pow(2.0, semi / 12.0)
+	var f := ROOT * pow(2.0, semi / 12.0)
 	var ph := 0.0
 	var lp := 0.0
 	var total := mini(length, buf.size() - at)
@@ -292,7 +416,7 @@ func _bass(buf: PackedFloat32Array, at: int, length: int, semi: int, gain: float
 
 ## Solo: nota longa, menos distorção, vibrato.
 func _lead(buf: PackedFloat32Array, at: int, length: int, semi: int, gain: float) -> void:
-	var f := E2 * 2.0 * pow(2.0, semi / 12.0)
+	var f := ROOT * 2.0 * pow(2.0, semi / 12.0)
 	var ph := 0.0
 	var lp := 0.0
 	var total := mini(length, buf.size() - at)
@@ -305,6 +429,36 @@ func _lead(buf: PackedFloat32Array, at: int, length: int, semi: int, gain: float
 		lp = lerpf(lp, x, 0.25)
 		var env := minf(t * 60.0, 1.0) * minf(float(total - i) / 400.0, 1.0)
 		buf[at + i] += lp * env * gain
+
+
+## Nota curta do solo rápido (palhetada alternada): ataque seco, sem vibrato.
+func _shred(buf: PackedFloat32Array, at: int, length: int, semi: int, gain: float) -> void:
+	var f := ROOT * 2.0 * pow(2.0, semi / 12.0)
+	var ph := 0.0
+	var lp := 0.0
+	var total := mini(length, buf.size() - at)
+	for i in total:
+		var t := float(i) / RATE
+		ph = fmod(ph + f / RATE, 1.0)
+		var x := (ph * 2.0 - 1.0) * 4.0
+		x = x / (1.0 + absf(x))
+		lp = lerpf(lp, x, 0.3)
+		var env := minf(t * 400.0, 1.0) * (1.0 - 0.5 * float(i) / total) * minf(float(total - i) / 60.0, 1.0)
+		buf[at + i] += lp * env * gain
+
+
+## Prato china: ruído áspero com ressonâncias metálicas.
+func _china() -> PackedFloat32Array:
+	var b := PackedFloat32Array()
+	b.resize(int(RATE * 0.6))
+	var lp := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var nz := _rng.randf_range(-1, 1)
+		lp = lerpf(lp, nz, 0.3)
+		var ring := sin(TAU * 3100.0 * t) * 0.25 + sin(TAU * 4700.0 * t) * 0.2
+		b[i] = ((nz - lp) * 0.9 + ring) * exp(-t * 7.0) * minf(t * 900.0, 1.0)
+	return b
 
 
 func _kick() -> PackedFloat32Array:

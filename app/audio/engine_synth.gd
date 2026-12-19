@@ -12,6 +12,12 @@ var _playback: AudioStreamGeneratorPlayback
 var _phase := 0.0
 var _phase2 := 0.0
 var _lp := 0.0
+var _lo := 0.0
+var _band := 0.0
+var _road := 0.0
+var _cyl := 0
+var _fire_amp := 1.0
+var _pop := 0.0
 var _rpm := 900.0
 var _rng := RandomNumberGenerator.new()
 
@@ -30,25 +36,43 @@ func _ready() -> void:
 
 
 ## Uma amostra do motor (exposta para testes): rpm, acelerador 0..1.
+## V8 velho: uma explosão por cilindro (4 por volta), cada uma com força um
+## pouco diferente (o "borbulhar" do escapamento), passando por um filtro
+## ressonante que abre com o giro. Tirar o pé em giro alto dá estalos.
 func sample(rpm: float, throttle: float, motorized: bool, roll_speed: float) -> float:
 	var dt := 1.0 / RATE
 	var out := 0.0
 	if motorized:
-		var f := rpm / 60.0 * 2.0  # 4 cilindros, 4 tempos: duas explosões por volta
-		_phase = fmod(_phase + f * dt, 1.0)
-		_phase2 = fmod(_phase2 + f * 0.5 * dt, 1.0)
-		var saw := _phase * 2.0 - 1.0
-		var pulse := 1.0 if _phase < 0.18 + throttle * 0.12 else -0.25
-		var sub := sin(TAU * _phase2)
-		out = saw * 0.3 + pulse * 0.25 + sub * 0.25
+		var f := rpm / 60.0 * 4.0
+		_phase += f * dt
+		if _phase >= 1.0:
+			_phase -= 1.0
+			_cyl = (_cyl + 1) % 8
+			_fire_amp = 0.65 + 0.35 * _rng.randf() + (0.25 if _cyl == 3 else 0.0)
+			if throttle < 0.1 and rpm > 3200.0 and _rng.randf() < 0.05:
+				_pop = 1.0  # estalo de escapamento
+		var pulse := _fire_amp * exp(-_phase * (5.0 - 2.5 * throttle))
+		_phase2 = fmod(_phase2 + f * 0.25 * dt, 1.0)
+		var crank := sin(TAU * _phase2) * 0.35
+		var src := pulse * 2.0 - 0.7 + crank
+		# filtro de estado variável: corte sobe com o RPM, ressonância do escape
+		var fc := 140.0 + rpm * 0.11 + throttle * 300.0
+		var g := 2.0 * sin(PI * fc * dt)
+		var hi := src - _lo - 0.45 * _band
+		_band += g * hi
+		_lo += g * _band
+		out = _lo * 0.9 + _band * 0.35
 		_lp = lerpf(_lp, _rng.randf_range(-1.0, 1.0), 0.3)
-		out += _lp * (0.05 + 0.2 * throttle)
-		out *= 0.5 + 0.5 * throttle
+		out += _lp * (0.03 + 0.14 * throttle)  # admissão chiando com o pé no fundo
+		out *= 0.55 + 0.45 * throttle
+		if _pop > 0.01:
+			out += _rng.randf_range(-1.0, 1.0) * _pop * 0.8
+			_pop *= 0.992
 	var roll := clampf(roll_speed / 200.0, 0.0, 1.0)
 	if roll > 0.01:
-		_lp = lerpf(_lp, _rng.randf_range(-1.0, 1.0), 0.05 + roll * 0.1)
-		out += _lp * roll * 0.5
-	return clampf(out * 0.6, -1.0, 1.0)
+		_road = lerpf(_road, _rng.randf_range(-1.0, 1.0), 0.05 + roll * 0.1)
+		out += _road * roll * 0.5
+	return clampf(out * 0.45, -1.0, 1.0)
 
 
 func _process(_delta: float) -> void:

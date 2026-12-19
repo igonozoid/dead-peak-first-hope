@@ -56,5 +56,8 @@ Quatro tipos: **comum** (manco, arrasta um pé), **gordo** (lento, pesado: segur
 Ao fim de cada corrida (combustível zerado, carro capotado ou destruído), o jogador ganha **Sucata ($)** proporcional à distância percorrida, infectados eliminados e caixas destruídas.
 
 ## 8. Trilha e Efeitos de Tela
-- **Trilha heavy metal procedural:** menu e garagem tocam um riff lento (92 BPM); a corrida toca um riff em Mi frígio a 160 BPM em 4 camadas (bateria, baixo, guitarra, "pesado" com bumbo duplo e solo). A intensidade sobe com a velocidade, com infectados por perto e com o propulsor.
+
+- **Vozes e variações:** infectados gemem ao ver o carro (e de vez em quando andando) e gritam ao ser atingidos; no máximo uma voz a cada 0,35 s. Respingo, osso e baque têm várias versões sorteadas. O Master tem compressor e limitador.
+- **Motor:** V8 sintetizado por explosão de cilindro, com força levemente desigual (borbulhar), filtro ressonante que abre com o giro e estalos de escapamento ao tirar o pé em giro alto.
+- **Trilha heavy metal procedural:** menu e garagem tocam um riff lento (92 BPM, 8 compassos, com trecho de breakdown); a corrida toca um thrash em Ré frígio (afinação baixa) a 184 BPM, ~37 s em loop com galope, estrofe, blast beat, refrão em meio tempo, breakdown e solo rápido, em 4 camadas (bateria, baixo, guitarra, "pesado" com bumbo duplo e solo). A intensidade sobe com a velocidade, com infectados por perto e com o propulsor.
 - **Efeitos de tela** (opção): tremor, pausa de impacto, vinheta, gradação de cor, granulação e borda vermelha ao apanhar. Desligado, nada disso roda.

@@ -428,7 +428,9 @@ func _test_audio() -> void:
 	sfx.play_impact("barril", 1.0)
 	check(sfx.history[1][1] > sfx.history[0][1] * 4.0, "pancada mais forte toca mais alto")
 	sfx.play_material("infectado", 0.8)
-	check(sfx.last_sounds(2) == ["splat", "osso"], "atropelar infectado = carne + osso")
+	var ls: Array = sfx.last_sounds(3)
+	check(ls.has("splat") and ls.has("osso") and ls.find("splat") < ls.find("osso"), "atropelar infectado = carne + osso (%s)" % str(ls))
+	check(sfx.has_sound("gemido") and sfx.has_sound("grito") and sfx.variants["gemido"].size() >= 3, "infectados gemem e gritam (várias vozes)")
 	var eng := EngineSynth.new()
 	var peak_idle := 0.0
 	var peak_full := 0.0
