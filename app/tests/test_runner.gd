@@ -534,21 +534,29 @@ func _test_car_physics() -> void:
 	var tap_turn := absf(wrapf(v.rotation - r_tap, -PI, PI))
 	check(w_after < 0.8, "soltar o giro no ar freia a rotação (%.2f rad/s)" % w_after)
 	check(tap_turn > 0.1 and tap_turn < 0.6, "toque curto no giro mexe pouco o carro (%.2f rad)" % tap_turn)
+	# acelerar e frear no ar giram igual a não apertar nada (só a assistência)
+	await _launch(v, lv)
+	await frames(12)
+	var w_idle := v.angular_velocity
 	await _launch(v, lv)
 	Input.action_press("acelerar")
 	await frames(12)
 	Input.action_release("acelerar")
-	check(absf(v.angular_velocity) < 0.3, "acelerar no ar não gira o carro (%.2f)" % v.angular_velocity)
+	check(absf(v.angular_velocity - w_idle) < 0.15, "acelerar no ar não gira o carro (%.2f vs %.2f)" % [v.angular_velocity, w_idle])
 	await _launch(v, lv)
 	Input.action_press("frear")
 	await frames(12)
 	Input.action_release("frear")
-	check(absf(v.angular_velocity) < 0.3, "frear no ar não gira o carro (%.2f)" % v.angular_velocity)
-	# sem comando, a assistência nivela
+	check(absf(v.angular_velocity - w_idle) < 0.15, "frear no ar não gira o carro (%.2f vs %.2f)" % [v.angular_velocity, w_idle])
+	# sem comando, a assistência alinha o carro para o pouso (no máximo ±0,35 rad do chão)
 	await _launch(v, lv)
-	v.rotation = 0.7
-	await frames(36)
-	check(absf(v.rotation) < 0.25, "sem comando no ar o carro nivela sozinho (%.2f rad)" % v.rotation)
+	v.rotation = 1.2
+	await frames(40)
+	check(v.rotation < 0.7, "sem comando no ar o carro se alinha para o pouso (%.2f rad)" % v.rotation)
+	await _launch(v, lv)
+	v.rotation = -0.9
+	await frames(40)
+	check(v.rotation > -0.3, "sem comando no ar a traseira não fica pendurada (%.2f rad)" % v.rotation)
 	# segurar girar dá mortal completo, mas com velocidade angular limitada
 	await _launch(v, lv, 1400.0)
 	var turned := 0.0

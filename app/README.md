@@ -60,8 +60,8 @@ varrido para baixo a partir da carroceria (mola + amortecedor calculados a parti
 `sag` e `damping_ratio`), tração nas 4 rodas ao longo da tangente do chão limitada pela
 aderência e aplicada no centro de massa (não empina por tecla). No ar, só `girar_tras` e
 `girar_frente` giram o carro (`air_spin` rad/s alvo, aceleração `air_torque`; soltar ou inverter
-freia com `air_brake`; sem trava de ângulo); sem tecla de giro, a assistência (`air_assist`, mais fraca)
-nivela. No chão, girar aplica um torque pequeno (`ground_tilt`). A cada passo,
+freia com `air_brake`; sem trava de ângulo); sem tecla de giro, a assistência (`air_assist`) alinha o carro com o voo, limitado a
+±`AIR_FOLLOW` da inclinação do chão de pouso; `gravity_scale` deixa o carro mais leve. No chão, girar aplica um torque pequeno (`ground_tilt`). A cada passo,
 `_integrate_forces` mede a variação de velocidade que não veio da gravidade; acima de
 `SAFE_DV` vira dano à integridade (sinal `damaged`), e pancadas perceptíveis viram o sinal
 `impact` para a fase tocar o som certo. A queda é a cabine (teto) tocar o chão ou o

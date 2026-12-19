@@ -31,6 +31,8 @@ const WORLD_MASK := 1 | 4  # terreno + obstáculos sólidos
 const MAX_AIR_SPIN := 6.5
 ## Velocidade de giro máxima da assistência de pouso (rad/s).
 const AIR_ASSIST_MAX := 1.5
+## Quanto o carro pode inclinar acompanhando o voo, em volta do chão de pouso (rad).
+const AIR_FOLLOW := 0.35
 ## Quão rápido o giro é contido com um eixo só no chão (rad/s²).
 const ONE_AXLE_HOLD := 80.0
 const UPSIDE_DOWN := 2.0
@@ -108,6 +110,8 @@ func setup(p: Dictionary) -> void:
 	profile = p
 	kind = p["kind"]
 	mass = p["mass"]
+	# gravidade própria do carro: mais leve no ar, saltos longos (estilo Earn to Die)
+	gravity_scale = float(p.get("gravity_scale", 1.0))
 	can_sleep = false
 	contact_monitor = true
 	max_contacts_reported = 6
@@ -441,7 +445,7 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	var r: float = profile["wheel_radius"]
 	var wb: float = profile["wheelbase"]
 	var rest: float = profile["ride_height"] - r
-	var g := float(ProjectSettings.get_setting("physics/2d/default_gravity", 980.0))
+	var g := float(ProjectSettings.get_setting("physics/2d/default_gravity", 980.0)) * gravity_scale
 	# impacto: quanto a velocidade mudou desde o fim do passo anterior que não
 	# veio da gravidade nem das nossas forças (batida, fundo de suspensão)
 	var dv := (state.linear_velocity - _prev_vel - Vector2(0, g * dt)).length()
@@ -549,8 +553,11 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		if absf(tilt) > 0.1:
 			target_w = tilt * float(profile["air_spin"])
 		else:
-			# assistência de pouso: sem giro apertado, o carro volta a nivelar devagar
-			target_w = clampf(-rot * float(profile["air_assist"]), -AIR_ASSIST_MAX, AIR_ASSIST_MAX)
+			# sem giro apertado o carro acompanha a trajetória (a traseira não
+			# fica pendurada na descida), limitado a ±AIR_FOLLOW em volta da
+			# inclinação do chão onde vai pousar
+			var desired := _landing_angle(state, space)
+			target_w = clampf(wrapf(desired - rot, -PI, PI) * float(profile["air_assist"]), -AIR_ASSIST_MAX, AIR_ASSIST_MAX)
 			accel *= 0.35
 		# soltar o botão ou inverter o giro freia na hora: um toque curto gira
 		# pouco e o carro não continua rodando sozinho (controle por toque)
@@ -588,6 +595,24 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		else:
 			_upside_time = 0.0
 	_prev_vel = state.linear_velocity
+
+
+## Ângulo que o carro "quer" no ar: a direção do voo, sem passar de
+## ±AIR_FOLLOW da inclinação do chão no ponto previsto de pouso.
+func _landing_angle(state: PhysicsDirectBodyState2D, space: PhysicsDirectSpaceState2D) -> float:
+	var pos := state.transform.origin
+	var vel := state.linear_velocity
+	var ahead := pos + Vector2(vel.x * 0.35, 0.0)
+	var q := PhysicsRayQueryParameters2D.create(ahead + Vector2(0, -40), ahead + Vector2(0, 900), WORLD_MASK, [get_rid()])
+	var hit := space.intersect_ray(q)
+	var slope := 0.0
+	if not hit.is_empty():
+		var n: Vector2 = hit["normal"]
+		slope = wrapf(n.angle() + PI * 0.5, -PI, PI)
+	if vel.x < 20.0:
+		return slope
+	var fly := atan2(vel.y, vel.x)
+	return clampf(fly, slope - AIR_FOLLOW, slope + AIR_FOLLOW)
 
 
 func _crash() -> void:
