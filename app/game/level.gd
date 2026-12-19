@@ -761,7 +761,7 @@ func _update_music() -> void:
 		if is_instance_valid(z) and z.is_alive() and absf(z.global_position.x - v.global_position.x) < 260.0:
 			near += 1
 	var k := clampf(v.linear_velocity.length() / float(v.profile["max_speed"]), 0.0, 1.0) * 0.55
-	k += minf(near / 4.0, 1.0) * 0.3 + (0.35 if v.boosting else 0.0)
+	k += minf(near / 4.0, 1.0) * 0.3 + (0.15 if v.boosting else 0.0)
 	if ended:
 		k = 0.0
 	music.set_intensity(k)

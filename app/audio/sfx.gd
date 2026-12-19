@@ -43,11 +43,12 @@ func _ready() -> void:
 static func ensure_buses() -> void:
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var comp := AudioEffectCompressor.new()
-		comp.threshold = -14.0
-		comp.ratio = 4.0
-		comp.attack_us = 2000.0
-		comp.release_ms = 120.0
-		comp.gain = 3.0
+		# leve: só segura os picos (forte demais ele "bombeava" tudo junto)
+		comp.threshold = -10.0
+		comp.ratio = 2.5
+		comp.attack_us = 3000.0
+		comp.release_ms = 150.0
+		comp.gain = 1.0
 		AudioServer.add_bus_effect(0, comp)
 		var lim := AudioEffectHardLimiter.new()
 		lim.ceiling_db = -0.5
@@ -58,6 +59,20 @@ static func ensure_buses() -> void:
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, b)
 			AudioServer.set_bus_send(i, "Master")
+	# a trilha abre espaço para o carro: sem os graves que brigam com o motor e
+	# abaixando um pouco quando os efeitos (motor, pancadas, propulsor) sobem
+	var mi := AudioServer.get_bus_index("Musica")
+	if mi >= 0 and AudioServer.get_bus_effect_count(mi) == 0:
+		var hp := AudioEffectHighPassFilter.new()
+		hp.cutoff_hz = 140.0
+		AudioServer.add_bus_effect(mi, hp)
+		var duck := AudioEffectCompressor.new()
+		duck.sidechain = &"Efeitos"
+		duck.threshold = -22.0
+		duck.ratio = 3.0
+		duck.attack_us = 5000.0
+		duck.release_ms = 300.0
+		AudioServer.add_bus_effect(mi, duck)
 
 func play(sound: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	if not streams.has(sound):

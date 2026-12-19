@@ -35,6 +35,10 @@ const AIR_ASSIST_MAX := 1.5
 const AIR_FOLLOW := 0.35
 ## Quão rápido o giro é contido com um eixo só no chão (rad/s²).
 const ONE_AXLE_HOLD := 80.0
+## Gravidade enquanto só a traseira ainda está na rampa.
+const LIP_GRAVITY := 0.7
+## Com só a traseira no chão, quanto o bico pode descer sozinho (rad/s).
+const LIP_DIP := 0.45
 ## Depois disso no ar (s), qualquer voo vira salto (gravidade leve).
 const AIR_FLOAT_AFTER := 0.35
 const UPSIDE_DOWN := 2.0
@@ -59,7 +63,9 @@ const REDLINE := 6400.0
 const UPSHIFT_RPM := 5900.0
 const DOWNSHIFT_RPM := 2500.0
 const STALL_RPM := 2700.0
-const GEAR_TOP := [0.4, 0.62, 0.82, 1.0]
+## a 4ª é longa: na velocidade máxima o motor fica em ~4.900 rpm e sobra giro
+## para o propulsor (até 1,3×) sem bater no corte
+const GEAR_TOP := [0.42, 0.68, 1.0, 1.3]
 const GEAR_PULL := [1.3, 1.12, 0.95, 0.85]
 const SHIFT_TIME := 0.16
 const SMOKE_AT := 0.45
@@ -581,7 +587,7 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 			# só a traseira no chão saindo de uma rampa ou beira: a mola dela faria
 			# o carro tombar de bico. Segura o bico como no ar, e os botões de
 			# giro já valem aqui. (Pousar de traseira não entra: vem do ar.)
-			var target_one := tilt * float(profile["air_spin"]) if absf(tilt) > 0.1 else 0.0
+			var target_one := tilt * float(profile["air_spin"]) if absf(tilt) > 0.1 else LIP_DIP
 			if state.angular_velocity > target_one:
 				state.angular_velocity = move_toward(state.angular_velocity, target_one, ONE_AXLE_HOLD * dt)
 	else:
@@ -624,13 +630,16 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	# estrada em vez de flutuar a cada ondulação); leve (perfil) só em salto de
 	# rampa, com propulsor no ar ou depois de AIR_FLOAT_AFTER no ar
 	if grounded:
-		# saindo do lábio da rampa (só a traseira ainda na tábua) já é o salto
-		launched = _leaving_edge and _on_ramp_lip(xf.origin.x)
+		launched = false
 	elif _was_grounded and not launched:
 		launched = _on_ramp_lip(xf.origin.x)
 	if not grounded and (air_time > AIR_FLOAT_AFTER or boosting):
 		launched = true
 	gravity_scale = float(profile.get("gravity_scale", 1.0)) if launched else 1.0
+	# saindo do lábio da rampa (só a traseira na tábua): meio-termo, para o salto
+	# não perder a subida sem a frente ficar boiando
+	if grounded and _leaving_edge and _on_ramp_lip(xf.origin.x):
+		gravity_scale = LIP_GRAVITY
 	_was_grounded = grounded
 	_was_both = wheel_contact[0] and wheel_contact[1]
 	_last_vy = state.linear_velocity.y
@@ -695,13 +704,16 @@ func _update_drivetrain(dt: float, grounded: bool) -> void:
 		target = REDLINE + 300.0 if thr > 0.05 else IDLE_RPM
 		# um pulinho não dispara o motor: a roda só fica livre depois de um tempo
 		rate = (7000.0 if air_time > 0.25 else 2500.0) if target > rpm else 3500.0
+	target = minf(target, REDLINE + 300.0)
 	if _limiter > 0.0:
 		target = REDLINE - 700.0
 		rate = 20000.0
-	rpm = move_toward(rpm, target, rate * dt)
+	rpm = minf(move_toward(rpm, target, rate * dt), REDLINE)
 	if grounded and shifting <= 0.0 and not is_destroyed and can_drive():
 		rpm = maxf(rpm, minf(coupled, REDLINE))  # roda no chão arrasta o motor junto
-	if rpm >= REDLINE and thr > 0.05:
+	# corte de giro só no ar (roda livre); no chão, empurrado pelo propulsor, o
+	# giro só encosta no teto, sem "metralhar"
+	if not grounded and rpm >= REDLINE and thr > 0.05:
 		rpm = REDLINE
 		_limiter = 0.05  # corte de giro: o motor "bate" no limitador
 

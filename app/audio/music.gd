@@ -18,7 +18,7 @@ const ROOT := 73.41619  # Ré2: afinação um tom abaixo, mais pesada
 const BPM_RACE := 184.0
 const BPM_GARAGE := 92.0
 const RACE_LAYERS: Array[String] = ["bateria", "baixo", "guitarra", "pesado"]
-const MASTER_DB := -5.0
+const MASTER_DB := -8.0
 
 ## Riffs: um passo por semicolcheia. "Nm" = nota N (semitons acima de Mi)
 ## abafada (palm mute), "No" = aberta, "." = segura a anterior, "-" = pausa.

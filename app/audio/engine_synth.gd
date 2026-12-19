@@ -4,6 +4,8 @@ extends Node
 ## `vehicle` precisa expor rpm, throttle, speed_along, profile e is_grounded().
 
 const RATE := 22050.0
+## Quanto som fica pronto à frente (s): pouco atraso, mas aguenta um tranco.
+const LEAD := 0.07
 
 var vehicle: Node
 var volume_db := -10.0
@@ -20,6 +22,7 @@ var _fire_amp := 1.0
 var _pop := 0.0
 var _rpm := 900.0
 var _boost := 0.0
+var _capacity := 0
 var _jet_lo := 0.0
 var _jet_band := 0.0
 var _crackle := 0.0
@@ -33,7 +36,7 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	var gen := AudioStreamGenerator.new()
 	gen.mix_rate = RATE
-	gen.buffer_length = 0.2  # folga: um quadro lento no celular não estala o som
+	gen.buffer_length = 0.25
 	player = AudioStreamPlayer.new()
 	player.stream = gen
 	player.volume_db = volume_db
@@ -41,6 +44,7 @@ func _ready() -> void:
 	add_child(player)
 	player.play()
 	_playback = player.get_stream_playback() as AudioStreamGeneratorPlayback
+	_capacity = _playback.get_frames_available()  # o anel real arredonda o tamanho
 
 
 ## Uma amostra do motor (exposta para testes): rpm, acelerador 0..1.
@@ -52,7 +56,9 @@ func sample(rpm: float, throttle: float, motorized: bool, roll_speed: float, boo
 	var dt := 1.0 / RATE
 	var out := 0.0
 	if motorized:
-		var f := rpm / 60.0 * 4.0
+		# meia ordem de ignição: o ronco fica uma oitava abaixo (grave e cheio,
+		# em vez do zumbido agudo de 400 Hz no giro alto)
+		var f := rpm / 60.0 * 2.0
 		_phase += f * dt
 		if _phase >= 1.0:
 			_phase -= 1.0
@@ -65,7 +71,7 @@ func sample(rpm: float, throttle: float, motorized: bool, roll_speed: float, boo
 		var crank := sin(TAU * _phase2) * 0.35
 		var src := pulse * 2.0 - 0.7 + crank
 		# filtro de estado variável: corte sobe com o RPM, ressonância do escape
-		var fc := 140.0 + rpm * 0.11 + throttle * 300.0
+		var fc := 110.0 + rpm * 0.06 + throttle * 220.0
 		var g := 2.0 * sin(PI * fc * dt)
 		var hi := src - _lo - 0.45 * _band
 		_band += g * hi
@@ -80,14 +86,14 @@ func sample(rpm: float, throttle: float, motorized: bool, roll_speed: float, boo
 	_boost = lerpf(_boost, boost, 0.0006)
 	if _boost > 0.005:
 		var n := _rng.randf_range(-1.0, 1.0)
-		var jg := 2.0 * sin(PI * 380.0 * dt)
+		var jg := 2.0 * sin(PI * 170.0 * dt)
 		var jh := n - _jet_lo - 0.7 * _jet_band
 		_jet_band += jg * jh
 		_jet_lo += jg * _jet_band
-		if _rng.randf() < 0.0015:
+		if _rng.randf() < 0.0006:
 			_crackle = 1.0
-		_crackle *= 0.985
-		out += (_jet_lo * 0.9 + _jet_band * 0.5 + n * _crackle * 0.5) * _boost
+		_crackle *= 0.98
+		out += (_jet_lo * 0.8 + _jet_band * 0.25 + n * _crackle * 0.25) * _boost * 0.7
 	var roll := clampf(roll_speed / 200.0, 0.0, 1.0)
 	if roll > 0.01:
 		_road = lerpf(_road, _rng.randf_range(-1.0, 1.0), 0.05 + roll * 0.1)
@@ -105,7 +111,10 @@ func _process(_delta: float) -> void:
 	if float(vehicle.get("shifting")) > 0.0:
 		thr *= 0.25
 	var roll: float = absf(vehicle.speed_along) if vehicle.is_grounded() else 0.0
-	var frames := _playback.get_frames_available()
+	# só LEAD s à frente: o buffer é grande para um quadro lento não estalar,
+	# mas enchê-lo todo deixava o ronco 0,2 s atrasado em relação ao pedal
+	var queued := _capacity - _playback.get_frames_available()
+	var frames := clampi(int(RATE * LEAD) - queued, 0, _playback.get_frames_available())
 	var target: float = vehicle.rpm
 	var boost := 1.0 if bool(vehicle.get("boosting")) else 0.0
 	for i in frames:
