@@ -6,7 +6,7 @@
 - **Girar para trás (nariz sobe):** `A` ou `Seta Esquerda` · alavanca esquerda para a esquerda
 - **Girar para frente (nariz desce):** `D` ou `Seta Direita` · alavanca esquerda para a direita
 - **Propulsor:** `Espaço` ou `Shift` · gamepad `X` (só faz efeito com o propulsor comprado e inteiro)
-- **No ar:** só os comandos de girar mexem no carro — giro forte, sem trava de ângulo, até 6,5 rad/s. Sem tecla de giro, uma assistência leve nivela o carro para o pouso. Acelerar e frear não giram o carro no ar.
+- **No ar:** só os comandos de girar mexem no carro — giro de até 3,2 rad/s, sem trava de ângulo. Soltar o botão (ou inverter) freia o giro na hora, então um toque curto mexe pouco o carro e ele não continua rodando sozinho. Sem tecla de giro, uma assistência leve nivela o carro para o pouso. Acelerar e frear não giram o carro no ar.
 - **No chão:** a tração vai no centro de massa (o acelerador não empina); girar aplica um torque pequeno.
 - **Toque (celular):** 5 botões — ↺ e ↻ no canto inferior esquerdo; à direita o pedal de Freio e o Acelerador (mais à direita e maior), com o Propulsor acima do acelerador (apagado sem propulsor ou sem carga).
 - **Pausa:** `Esc` · gamepad `Start` · Voltar do Android

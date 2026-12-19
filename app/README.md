@@ -59,8 +59,8 @@ clone limpo, sem a pasta `.godot` importada.
 varrido para baixo a partir da carroceria (mola + amortecedor calculados a partir de
 `sag` e `damping_ratio`), tração nas 4 rodas ao longo da tangente do chão limitada pela
 aderência e aplicada no centro de massa (não empina por tecla). No ar, só `girar_tras` e
-`girar_frente` giram o carro (`air_spin` rad/s alvo, aceleração `air_torque`, teto de 6,5
-rad/s, sem trava de ângulo); sem tecla de giro, a assistência (`air_assist`, mais fraca)
+`girar_frente` giram o carro (`air_spin` rad/s alvo, aceleração `air_torque`; soltar ou inverter
+freia com `air_brake`; sem trava de ângulo); sem tecla de giro, a assistência (`air_assist`, mais fraca)
 nivela. No chão, girar aplica um torque pequeno (`ground_tilt`). A cada passo,
 `_integrate_forces` mede a variação de velocidade que não veio da gravidade; acima de
 `SAFE_DV` vira dano à integridade (sinal `damaged`), e pancadas perceptíveis viram o sinal

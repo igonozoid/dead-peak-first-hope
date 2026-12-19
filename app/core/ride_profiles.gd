@@ -16,7 +16,7 @@ const BASE := {
 		"wheelbase": 46.0, "wheel_radius": 9.0, "ride_height": 19.0, "mass": 300.0,
 		"drive_force": 430.0, "max_speed": 235.0, "reverse_speed": 60.0,
 		"rolling_drag": 0.08, "brake_force": 620.0, "grip": 1.6,
-		"air_torque": 16.0, "air_spin": 4.2, "air_assist": 2.4, "ground_tilt": 2.5,
+		"air_torque": 14.0, "air_spin": 3.2, "air_brake": 30.0, "air_assist": 2.4, "ground_tilt": 2.5,
 		"sag": 0.25, "damping_ratio": 0.7, "integrity": 100.0,
 		"fuel": 100.0, "fuel_per_s": 3.2, "boost": 0.0, "armor": 0.0, "gun_rate": 0.0,
 	},

@@ -523,6 +523,17 @@ func _test_car_physics() -> void:
 	await frames(12)
 	Input.action_release("girar_frente")
 	check(v.angular_velocity > 1.5, "D (girar para frente) no ar abaixa o nariz (%.2f)" % v.angular_velocity)
+	# toque curto (celular): gira pouco e para logo ao soltar
+	await _launch(v, lv, 1400.0)
+	var r_tap := v.rotation
+	Input.action_press("girar_frente")
+	await frames(9)
+	Input.action_release("girar_frente")
+	await frames(8)
+	var w_after := absf(v.angular_velocity)
+	var tap_turn := absf(wrapf(v.rotation - r_tap, -PI, PI))
+	check(w_after < 0.8, "soltar o giro no ar freia a rotação (%.2f rad/s)" % w_after)
+	check(tap_turn > 0.1 and tap_turn < 0.6, "toque curto no giro mexe pouco o carro (%.2f rad)" % tap_turn)
 	await _launch(v, lv)
 	Input.action_press("acelerar")
 	await frames(12)

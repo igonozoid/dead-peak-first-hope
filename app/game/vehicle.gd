@@ -29,6 +29,8 @@ const P := preload("res://gfx/palette.gd")
 
 const WORLD_MASK := 1 | 4  # terreno + obstáculos sólidos
 const MAX_AIR_SPIN := 6.5
+## Velocidade de giro máxima da assistência de pouso (rad/s).
+const AIR_ASSIST_MAX := 1.5
 const UPSIDE_DOWN := 2.0
 const UPSIDE_TIME := 0.6
 const BOOST_TOP := 1.3
@@ -523,15 +525,20 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		state.angular_velocity += tilt * float(profile.get("ground_tilt", 2.5)) * dt
 	else:
 		var rot := wrapf(xf.get_rotation(), -PI, PI)
+		var w := state.angular_velocity
 		var target_w: float
 		var accel: float = profile["air_torque"]
 		if absf(tilt) > 0.1:
 			target_w = tilt * float(profile["air_spin"])
 		else:
 			# assistência de pouso: sem giro apertado, o carro volta a nivelar devagar
-			target_w = clampf(-rot * float(profile["air_assist"]), -2.0, 2.0)
+			target_w = clampf(-rot * float(profile["air_assist"]), -AIR_ASSIST_MAX, AIR_ASSIST_MAX)
 			accel *= 0.35
-		state.angular_velocity = move_toward(state.angular_velocity, target_w, accel * dt)
+		# soltar o botão ou inverter o giro freia na hora: um toque curto gira
+		# pouco e o carro não continua rodando sozinho (controle por toque)
+		if signf(w) != signf(target_w) or absf(w) > absf(target_w):
+			accel = maxf(accel, float(profile.get("air_brake", 30.0)))
+		state.angular_velocity = move_toward(w, target_w, accel * dt)
 		state.angular_velocity = clampf(state.angular_velocity, -MAX_AIR_SPIN, MAX_AIR_SPIN)
 
 	if boosting:
