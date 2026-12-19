@@ -44,6 +44,8 @@ var god := false
 var terrain: TerrainScript
 var avatar: RigidBody2D  # o carro
 var camera: Camera2D
+var _cam_track := Vector2.INF
+var _cam_look := Vector2.ZERO
 var hud: Control
 var touch: Control  # controles por toque (escondidos quando desligados)
 var fx: Node2D
@@ -130,7 +132,8 @@ func _ready() -> void:
 	add_child(fx)
 	camera = Camera2D.new()
 	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = 6.0
+	camera.position_smoothing_speed = 5.0
+	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	camera.global_position = avatar.global_position
 	add_child(camera)
 	camera.make_current()
@@ -310,8 +313,16 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_camera() -> void:
-	var look := (avatar.linear_velocity * Vector2(0.35, 0.15)).limit_length(140.0)
-	camera.global_position = avatar.global_position + Vector2(60, -40) + look
+	# câmera elástica: o alvo segue um carro "filtrado" (a suspensão e os trancos
+	# não chegam na câmera), mais solta na vertical que na horizontal
+	var dt := get_physics_process_delta_time()
+	var pos := avatar.global_position
+	if _cam_track == Vector2.INF:
+		_cam_track = pos
+	_cam_look = _cam_look.lerp((avatar.linear_velocity * Vector2(0.35, 0.12)).limit_length(140.0), 1.0 - exp(-2.5 * dt))
+	_cam_track.x = lerpf(_cam_track.x, pos.x, 1.0 - exp(-9.0 * dt))
+	_cam_track.y = lerpf(_cam_track.y, pos.y, 1.0 - exp(-3.5 * dt))
+	camera.global_position = _cam_track + Vector2(60, -40) + _cam_look
 	shake = move_toward(shake, 0.0, get_physics_process_delta_time() * 30.0)
 	camera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake if effects else Vector2.ZERO
 

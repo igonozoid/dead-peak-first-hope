@@ -83,6 +83,11 @@ var lost_parts: Array = []
 var blood_spots: Array = []  # [pos local, raio]
 var _blood_ver := 0
 var _body: Node2D
+var _antenna: Node2D
+## Antena: mola amortecida empurrada pelos trancos e giros do carro.
+var antenna_bend := 0.0
+var _antenna_w := 0.0
+var _antenna_prev_v := Vector2.ZERO
 var _body_sig: Array = []
 var firing := 0.0  # clarão do cano, segundos
 var max_dv := 0.0  # maior impacto medido (para testes e balanceamento)
@@ -121,7 +126,7 @@ func setup(p: Dictionary) -> void:
 	collision_layer = 2
 	collision_mask = WORLD_MASK
 	var mat := PhysicsMaterial.new()
-	mat.friction = 0.25
+	mat.friction = 0.08  # lataria escorrega no chão em vez de enganchar
 	mat.bounce = 0.05
 	physics_material_override = mat
 	var wb: float = p["wheelbase"]
@@ -139,8 +144,10 @@ func setup(p: Dictionary) -> void:
 	var body := CollisionShape2D.new()
 	var hull := ConvexPolygonShape2D.new()
 	var half := wb * 0.5 + 8.0
-	hull.points = PackedVector2Array([Vector2(-half, -8), Vector2(half, -6), Vector2(half, 2),
-		Vector2(half - 4, 5), Vector2(-half + 4, 5), Vector2(-half, 2)])
+	# frente e traseira chanfradas por baixo (como um esqui): um degrau ou a base
+	# da rampa empurra o carro para cima em vez de travar o para-choque
+	hull.points = PackedVector2Array([Vector2(-half, -8), Vector2(half, -6), Vector2(half, -2),
+		Vector2(half - 11, 5), Vector2(-half + 9, 5), Vector2(-half, -1)])
 	body.shape = hull
 	add_child(body)
 	# batentes de suspensão: tocam o chão só quando a mola comprime demais
@@ -385,9 +392,23 @@ func _physics_process(delta: float) -> void:
 		_pending_damage = 0.0
 		take_damage(dmg)
 	firing = maxf(firing - delta, 0.0)
+	_update_antenna(delta)
 	_update_resources(delta)
 	_update_visual_state(delta)
 	queue_redraw()
+
+
+func _update_antenna(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	# aceleração no referencial do carro: frear joga a ponta para a frente,
+	# acelerar para trás; pulos e pousos (eixo vertical) também sacodem
+	var acc := (linear_velocity - _antenna_prev_v) / delta
+	_antenna_prev_v = linear_velocity
+	var local_acc := acc.rotated(-rotation)
+	var push := clampf(local_acc.x * 0.12 - local_acc.y * 0.03 + angular_velocity * 15.0, -160.0, 160.0)
+	_antenna_w += (push - antenna_bend * 260.0 - _antenna_w * 7.0) * delta
+	antenna_bend = clampf(antenna_bend + _antenna_w * delta, -0.9, 0.9)
 
 
 func _update_resources(delta: float) -> void:
@@ -622,10 +643,15 @@ func _draw() -> void:
 	Painter.draw_wheel(self, wheel_local[0], r, wheel_angle, pneus)
 	Painter.draw_wheel(self, wheel_local[1], r, wheel_angle, pneus)
 	if _body == null:
+		_antenna = AntennaLayer.new()
+		_antenna.car = self
+		_antenna.show_behind_parent = true
+		add_child(_antenna)  # antes da carroceria: fica atrás dela
 		_body = BodyLayer.new()
 		_body.car = self
 		_body.show_behind_parent = true
 		add_child(_body)
+	_antenna.queue_redraw()
 	var sig := [boosting, firing > 0.0, throttle < -0.05, lost_parts.size(), _blood_ver,
 		snappedf(1.0 - integrity_frac(), 0.05), is_destroyed]
 	if sig != _body_sig:
@@ -636,6 +662,7 @@ func _draw() -> void:
 func body_paint() -> Dictionary:
 	return {
 		"skip_wheels": true,
+		"skip_antenna": true,
 		"wheel_r": profile.get("wheel_radius", 9.0),
 		"rest": float(profile.get("ride_height", 19.0)) - float(profile.get("wheel_radius", 9.0)),
 		"wheelbase": profile.get("wheelbase", 46.0),
@@ -648,6 +675,13 @@ func body_paint() -> Dictionary:
 		"firing": firing > 0.0,
 		"braking": throttle < -0.05,
 	}
+
+
+class AntennaLayer extends Node2D:
+	var car: Node2D
+
+	func _draw() -> void:
+		Painter.draw_antenna(self, car.antenna_bend, car.is_destroyed)
 
 
 class BodyLayer extends Node2D:

@@ -179,9 +179,9 @@ static func draw_car(ci: CanvasItem, d: Dictionary) -> void:
 				ci.draw_line(Vector2(-ax, 7), Vector2(ax, 7), P.STEEL.darkened(0.3), 1.5 + l * 0.3)
 				ci.draw_circle(Vector2(-ax + 5, 7), sp, P.SLATE_LIGHT)
 				ci.draw_arc(Vector2(-ax + 5, 7), sp, 0, TAU, 10, P.STEEL, 1.0)
-	# antena (balança atrás do teto)
-	ci.draw_line(Vector2(-20, -21), Vector2(-26, -35), P.STEEL.darkened(0.2), 1.0)
-	ci.draw_circle(Vector2(-26, -35), 0.9, P.DANGER if not burnt else P.SLATE_DARK)
+	# antena atrás do teto (no jogo ela balança e é desenhada à parte)
+	if not d.get("skip_antenna", false):
+		draw_antenna(ci, 0.0, burnt)
 	# ---- carroceria: base, faixa iluminada em cima e sombra embaixo
 	var body := PackedVector2Array([
 		Vector2(-half, -9), Vector2(-half + 2, -10.5), Vector2(-17, -10.5), Vector2(16, -10.5),
@@ -367,6 +367,20 @@ static func draw_car(ci: CanvasItem, d: Dictionary) -> void:
 	if not d.get("skip_wheels", false):
 		draw_wheel(ci, w[0], r, ang, pneus)
 		draw_wheel(ci, w[1], r, ang, pneus)
+
+
+## Antena de vareta presa atrás do teto; `bend` em rad (+ = ponta para trás).
+## Desenhada como uma curva: a base é firme e a ponta é que mais balança.
+static func draw_antenna(ci: CanvasItem, bend: float, burnt: bool = false) -> void:
+	var base := Vector2(-20, -21)
+	var dir0 := Vector2(-6, -14).normalized()
+	var pts := PackedVector2Array([base])
+	var length := 15.2
+	for i in range(1, 6):
+		var t := i / 5.0
+		pts.append(base + dir0.rotated(-bend * t * t) * length * t)
+	ci.draw_polyline(pts, P.STEEL.darkened(0.2), 1.0)
+	ci.draw_circle(pts[pts.size() - 1], 0.9, P.DANGER if not burnt else P.SLATE_DARK)
 
 
 static func _jerrycan(ci: CanvasItem, pos: Vector2, col: Color) -> void:
