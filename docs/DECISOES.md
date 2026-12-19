@@ -189,3 +189,45 @@ Tudo continua 100% procedural e leve para o celular (renderizador Compatibility,
 - A pausa de impacto mexe em `Engine.time_scale` por alguns centésimos de segundo em tempo real; por
   isso o piloto automático da suíte roda com efeitos de tela desligados, para dar o mesmo
   resultado sempre.
+
+## ADR-005 — Sem atos: uma subida só, em trechos; motor com giro de verdade
+
+- **Data:** 19/12/2026
+- **Status:** Aceita (substitui a divisão em 3 Atos do PRD e da ADR-003)
+- **Decidido por:** Rodrigo (IGNF LAB)
+
+### Contexto
+
+Rodrigo não gosta de separar o jogo por atos. No Earn to Die 2, cada nível troca de veículo à
+força, e as análises reclamam disso. Ele também achou estranha a física do carro e disse que o som
+do motor "muda com o rodar das rodas". Medindo no piloto automático, o carro saía do chão cerca de
+34 vezes em 40 s em lombadas pequenas: com gravidade de 0,4× o tempo todo, qualquer ondulação
+virava um pulinho, e o giro do motor (calculado pela velocidade) subia e descia junto.
+
+### Decisão
+
+- **A Escalada é uma estrada só**, da saída da cidade ao portão do Setor 4, cortada em 6 trechos
+  (Estrada Vicinal, Vale dos Esporos, Serra Kholodny, Floresta Congelada, Perímetro Soviético e
+  Portão do Setor 4), de 1,5 a 2,3 km cada. Cada tentativa começa no início do trecho escolhido na
+  garagem. Vencer um trecho libera o próximo, paga um prêmio de chegada (250 × número do trecho, só
+  na primeira vez) e mostra uma cartela curta do caminho. Nada no jogo fala em "Ato".
+- **O mesmo carro a subida inteira**, com os 7 upgrades. A paisagem e a dificuldade mudam aos
+  poucos: mais subida, mais rampas, mais horda, neve e soldados infectados perto do bunker.
+- **24 Arquivos Soviéticos**, 4 por trecho: um no chão, os outros no alto dos saltos (o último só
+  com propulsor). 20 ou mais dão o final verdadeiro.
+- **O último trecho termina no portão do Setor 4**, que precisa ser arrombado (pancadas fortes, o
+  propulsor ajuda). Depois vem o final e todos os trechos ficam liberados (Modo Livre).
+- **Motor e câmbio simulados:** 4 marchas automáticas, conversor de torque, troca que derruba o giro
+  e corta a força por 0,16 s, roda patinando, corte de giro. O som segue esse giro.
+- **Gravidade inteira no chão** e nos pulinhos de lombada; a leve (0,4×) só em salto de rampa, com
+  propulsor no ar ou depois de 0,35 s no ar.
+- **Earn to Die 2 só como referência pública.** Não abrimos o código nem os arquivos do jogo
+  instalado no celular do Rodrigo.
+
+### Consequências
+
+- Saves antigos com `act` carregam no trecho 1 (versão de save 3).
+- O comando de console `ato N` virou `trecho N`, e entrou `arquivos`.
+- Piloto automático: o carro de fábrica faz ~550 m no trecho 1; nível 2 em motor, transmissão,
+  pneus e tanque faz ~1.400 m; tudo no máximo vence os 6 trechos, no limite do combustível no 5º.
+- O Modo Missões continua fora (botão desabilitado).

@@ -44,7 +44,9 @@ var _dead_time := 0.0
 var _limp := 0.0
 
 
-func setup(points: PackedVector2Array, x: float, rng: RandomNumberGenerator) -> void:
+## `uniform` 0..1: chance de ser um soldado soviético (farda verde-oliva),
+## nos trechos perto do bunker.
+func setup(points: PackedVector2Array, x: float, rng: RandomNumberGenerator, uniform: float = 0.0) -> void:
 	terrain_points = points
 	anim = rng.randf() * TAU
 	_limp = rng.randf_range(0.0, 0.6)
@@ -58,6 +60,9 @@ func setup(points: PackedVector2Array, x: float, rng: RandomNumberGenerator) -> 
 	skin = Color(SKINS[rng.randi() % SKINS.size()])
 	top = Color(TOPS[rng.randi() % TOPS.size()])
 	legs = Color(LEGS[rng.randi() % LEGS.size()])
+	if rng.randf() < uniform:
+		top = Color("4a5232").lerp(Color("3c4029"), rng.randf())
+		legs = Color("3a3f28")
 	match type:
 		"gordo":
 			speed = rng.randf_range(12.0, 20.0)

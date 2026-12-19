@@ -3,6 +3,159 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: es\n"
 
+msgid "Fita"
+msgstr "Cinta"
+
+msgid "Fita 01 — Boas-vindas"
+msgstr "Cinta 01 — Bienvenida"
+
+msgid "Bem-vindo ao Complexo Kholodny. Lembre-se: o que acontece no Setor 4 fica no Setor 4."
+msgstr "Bienvenido al Complejo Kholodny. Recuerde: lo que pasa en el Sector 4 se queda en el Sector 4."
+
+msgid "Ficha"
+msgstr "Ficha"
+
+msgid "Ficha de transporte"
+msgstr "Ficha de transporte"
+
+msgid "Carga refrigerada, 14 caixas, origem: permafrost do Vale Norte. Não abrir abaixo de -20 °C."
+msgstr "Carga refrigerada, 14 cajas, origen: permafrost del Valle Norte. No abrir por debajo de -20 °C."
+
+msgid "Relatório"
+msgstr "Informe"
+
+msgid "Relatório 1986-03"
+msgstr "Informe 1986-03"
+
+msgid "A amostra G-0 voltou a crescer depois de 40 mil anos congelada. O professor Orlov chamou de Grib, cogumelo."
+msgstr "La muestra G-0 volvió a crecer tras 40 mil años congelada. El profesor Orlov la llamó Grib: hongo."
+
+msgid "Fita 02 — O rádio"
+msgstr "Cinta 02 — La radio"
+
+msgid "O transmissor de 4625 kHz repete as coordenadas sozinho. Se alguém ouvir isto, o Setor 4 ainda está de pé."
+msgstr "El transmisor de 4625 kHz repite las coordenadas solo. Si alguien oye esto, el Sector 4 sigue en pie."
+
+msgid "Ficha médica 117"
+msgstr "Ficha médica 117"
+
+msgid "Cobaia 117: febre, pupilas dilatadas, fome que não passa. Morde as grades. Recusa comida cozida."
+msgstr "Sujeto 117: fiebre, pupilas dilatadas, hambre que no se calma. Muerde los barrotes. Rechaza la comida cocida."
+
+msgid "Relatório 1986-05"
+msgstr "Informe 1986-05"
+
+msgid "O fungo não mata o hospedeiro: ele o dirige. Os esporos procuram calor e movimento."
+msgstr "El hongo no mata al huésped: lo conduce. Las esporas buscan calor y movimiento."
+
+msgid "Fita 03 — Orlov"
+msgstr "Cinta 03 — Orlov"
+
+msgid "Orlov acredita que alguns de nós são imunes. Ele chama de marcador K. Ninguém da equipe acredita nele."
+msgstr "Orlov cree que algunos somos inmunes. Lo llama marcador K. Nadie del equipo le cree."
+
+msgid "Ordem de serviço"
+msgstr "Orden de trabajo"
+
+msgid "Trocar os filtros das saídas de ar do Setor 2. URGENTE. Os filtros antigos estão cobertos de pó âmbar."
+msgstr "Cambiar los filtros de ventilación del Sector 2. URGENTE. Los filtros viejos están cubiertos de polvo ámbar."
+
+msgid "Relatório 1986-07"
+msgstr "Informe 1986-07"
+
+msgid "Os animais da serra começaram a mudar. Lobos vistos a 200 m da cerca, de dia, sem medo dos holofotes."
+msgstr "Los animales de la sierra empezaron a cambiar. Lobos vistos a 200 m de la cerca, de día, sin miedo a los reflectores."
+
+msgid "Fita 04 — A cerca"
+msgstr "Cinta 04 — La cerca"
+
+msgid "Dobramos a guarda na cerca. Os soldados juram que os infectados aprendem o horário da ronda."
+msgstr "Duplicamos la guardia en la cerca. Los soldados juran que los infectados aprenden el horario de la ronda."
+
+msgid "Ficha médica 204"
+msgstr "Ficha médica 204"
+
+msgid "Técnica Sokolova, exposta no Setor 2. 72 horas sem sintomas. Sangue enviado ao laboratório de Orlov."
+msgstr "Técnica Sokolova, expuesta en el Sector 2. 72 horas sin síntomas. Sangre enviada al laboratorio de Orlov."
+
+msgid "Relatório 1986-08"
+msgstr "Informe 1986-08"
+
+msgid "Sokolova é imune. O marcador K existe. A imunidade é rara, recessiva, talvez 1 em cada 40 mil."
+msgstr "Sokolova es inmune. El marcador K existe. La inmunidad es rara, recesiva, quizá 1 de cada 40 mil."
+
+msgid "Fita 05 — Incidente"
+msgstr "Cinta 05 — Incidente"
+
+msgid "Alarme no Setor 2. Repito: alarme no Setor 2. A contenção falhou. Fechem as portas corta-fogo."
+msgstr "Alarma en el Sector 2. Repito: alarma en el Sector 2. La contención falló. Cierren las puertas cortafuego."
+
+msgid "Lista de evacuação"
+msgstr "Lista de evacuación"
+
+msgid "Evacuar 312 pessoas pela estrada da serra. Rota alternativa pela floresta, se a estrada cair."
+msgstr "Evacuar a 312 personas por la carretera de la sierra. Ruta alternativa por el bosque si la carretera cae."
+
+msgid "Relatório 1986-09"
+msgstr "Informe 1986-09"
+
+msgid "O complexo foi selado. A equipe de Orlov ficou dentro, por escolha. As amostras de imunidade estão no Setor 4."
+msgstr "El complejo fue sellado. El equipo de Orlov se quedó dentro, por elección. Las muestras de inmunidad están en el Sector 4."
+
+msgid "Fita 06 — Sokolova"
+msgstr "Cinta 06 — Sokolova"
+
+msgid "Se você está ouvindo, talvez seja como eu. O fungo não te quer. Suba. Termine o que começamos."
+msgstr "Si estás escuchando, quizá seas como yo. El hongo no te quiere. Sube. Termina lo que empezamos."
+
+msgid "Mapa do perímetro"
+msgstr "Mapa del perímetro"
+
+msgid "Portão principal: aço de 40 cm, trava hidráulica. Abre só com energia. O gerador fica no subsolo."
+msgstr "Portón principal: acero de 40 cm, cierre hidráulico. Solo abre con energía. El generador está en el sótano."
+
+msgid "Relatório 1987-01"
+msgstr "Informe 1987-01"
+
+msgid "A neve não para. Os esporos dormem no frio, mas não morrem. No degelo, voltam todos de uma vez."
+msgstr "La nieve no para. Las esporas duermen con el frío, pero no mueren. Con el deshielo vuelven todas a la vez."
+
+msgid "Fita 07 — Os soldados"
+msgstr "Cinta 07 — Los soldados"
+
+msgid "Os guardas que ficaram do lado de fora ainda andam em formação. Ainda batem continência para o portão."
+msgstr "Los guardias que se quedaron fuera aún marchan en formación. Aún saludan al portón."
+
+msgid "Ficha médica 001"
+msgstr "Ficha médica 001"
+
+msgid "Professor Orlov: infectado. Pediu para ser trancado no Setor 3. Deixou as anotações no cofre do Setor 4."
+msgstr "Profesor Orlov: infectado. Pidió que lo encerraran en el Sector 3. Dejó sus notas en la caja fuerte del Sector 4."
+
+msgid "Relatório 1987-04"
+msgstr "Informe 1987-04"
+
+msgid "O degelo chegou cedo. Se os esporos saírem do vale, vão para o mundo inteiro com o vento."
+msgstr "El deshielo llegó temprano. Si las esporas salen del valle, el viento las llevará a todo el mundo."
+
+msgid "Fita 08 — O cofre"
+msgstr "Cinta 08 — La caja fuerte"
+
+msgid "Código do cofre: a frequência do rádio. Dentro, a sequência completa do marcador K e o soro de Sokolova."
+msgstr "Código de la caja fuerte: la frecuencia de la radio. Dentro, la secuencia completa del marcador K y el suero de Sokolova."
+
+msgid "Ordem final"
+msgstr "Orden final"
+
+msgid "Se o complexo cair, transmitir os dados de imunidade em onda curta até a bateria acabar."
+msgstr "Si el complejo cae, transmitir los datos de inmunidad en onda corta hasta que se agote la batería."
+
+msgid "Relatório confidencial"
+msgstr "Informe confidencial"
+
+msgid "Plano Zênite: espalhar o soro pela estratosfera, num foguete. Aprovado. Adiado. Esquecido."
+msgstr "Plan Cénit: esparcir el suero por la estratosfera en un cohete. Aprobado. Aplazado. Olvidado."
+
 msgid "Motor"
 msgstr "Motor"
 
@@ -60,14 +213,56 @@ msgstr "La radio chisporrotea: 4625 kHz... Monte Kholodny... Sector 4."
 msgid "Use a sucata para melhorar o carro e suba a serra."
 msgstr "Usa la chatarra para mejorar el coche y sube la sierra."
 
-msgid "Ato I concluído"
-msgstr "Acto I completado"
+msgid "Próximo trecho: %s"
+msgstr "Próximo tramo: %s"
 
-msgid "Fim do vertical slice."
-msgstr "Fin del vertical slice."
+msgid "Final: A Primeira Esperança"
+msgstr "Final: La Primera Esperanza"
 
-msgid "A Serra Esporulada espera no Marco 2."
-msgstr "La Sierra Esporulada espera en el Hito 2."
+msgid "Com o código do cofre das fitas, Kaelen abre o Setor 4 e religa o gerador."
+msgstr "Con el código de la caja fuerte de las cintas, Kaelen abre el Sector 4 y vuelve a encender el generador."
+
+msgid "Os dados do marcador K vão para o ar em 4625 kHz, para quem ainda estiver ouvindo."
+msgstr "Los datos del marcador K salen al aire en 4625 kHz, para quien aún esté escuchando."
+
+msgid "Lá fora, a primeira tempestade começa a encher o vale."
+msgstr "Afuera, la primera tormenta empieza a inundar el valle."
+
+msgid "Final: Os Discos"
+msgstr "Final: Los Discos"
+
+msgid "Sem o código do cofre, Kaelen arranca os discos dos escombros do Setor 4 e foge."
+msgstr "Sin el código de la caja fuerte, Kaelen arranca los discos de los escombros del Sector 4 y huye."
+
+msgid "As primeiras chuvas isolam a montanha. Os dados vão com ele, sem ninguém para ouvir."
+msgstr "Las primeras lluvias aíslan la montaña. Los datos se van con Kaelen, sin nadie que los escuche."
+
+msgid "Com 20 Arquivos Soviéticos, o rádio teria contado o resto."
+msgstr "Con 20 Archivos Soviéticos, la radio habría contado el resto."
+
+msgid "Arquivos Soviéticos: %d de %d"
+msgstr "Archivos Soviéticos: %d de %d"
+
+msgid "Continua em DEAD PEAK: Rising Tide"
+msgstr "Continúa en DEAD PEAK: Rising Tide"
+
+msgid "Obrigado por jogar."
+msgstr "Gracias por jugar."
+
+msgid "Todos os trechos ficam liberados na garagem para buscar os arquivos que faltam."
+msgstr "Todos los tramos quedan desbloqueados en el garaje para buscar los archivos que faltan."
+
+msgid "IGNF LAB"
+msgstr "IGNF LAB"
+
+msgid "O portão cedeu!"
+msgstr "¡El portón cedió!"
+
+msgid "Arquivo Soviético!"
+msgstr "¡Archivo Soviético!"
+
+msgid "Portão: %d%%"
+msgstr "Portón: %d%%"
 
 msgid "Fim do trecho!"
 msgstr "¡Fin del tramo!"
@@ -84,17 +279,62 @@ msgstr "¡Volcaste!"
 msgid "Carro destruído"
 msgstr "Auto destruido"
 
-msgid "Ato I — Estrada Vicinal"
-msgstr "Acto I — Camino Vecinal"
+msgid "Estrada Vicinal"
+msgstr "Camino Vecinal"
 
-msgid "O carro da oficina"
-msgstr "El coche del taller"
+msgid "A saída da cidade, no carro da oficina"
+msgstr "Saliendo de la ciudad en el coche del taller"
+
+msgid "A cidade ficou para trás, tomada pelos esporos. O rádio repete 4625 kHz: o sinal vem do alto da serra."
+msgstr "La ciudad quedó atrás, tomada por las esporas. La radio repite 4625 kHz: la señal viene de lo alto de la sierra."
 
 msgid "W acelera · S freia e dá ré · A/D giram o carro no ar · Espaço = propulsor"
 msgstr "W acelera · S frena y da reversa · A/D giran el auto en el aire · Espacio = propulsor"
 
 msgid "Pedais à direita · ↺ ↻ à esquerda giram o carro no ar · Propulsor"
 msgstr "Pedales a la derecha · ↺ ↻ a la izquierda giran el auto en el aire · Propulsor"
+
+msgid "Vale dos Esporos"
+msgstr "Valle de las Esporas"
+
+msgid "A névoa cor de âmbar desce do pinheiral"
+msgstr "La niebla ámbar baja del pinar"
+
+msgid "No vale, os esporos ficam no ar como poeira. Placas soviéticas enferrujadas apontam para o Monte Kholodny."
+msgstr "En el valle las esporas flotan en el aire como polvo. Carteles soviéticos oxidados señalan el Monte Kholodny."
+
+msgid "Serra Kholodny"
+msgstr "Sierra Kholodny"
+
+msgid "Curvas fechadas e precipícios"
+msgstr "Curvas cerradas y precipicios"
+
+msgid "A estrada vira pedra e gelo. Lá embaixo, a cidade é só uma mancha escura. A primeira neve começa a cair."
+msgstr "La carretera se vuelve piedra y hielo. Allá abajo, la ciudad es solo una mancha oscura. Empieza a caer la primera nieve."
+
+msgid "Floresta Congelada"
+msgstr "Bosque Helado"
+
+msgid "Neve, pinheiros mortos e a horda que não dorme"
+msgstr "Nieve, pinos muertos y una horda que no duerme"
+
+msgid "Entre os pinheiros, cercas de arame com placas: ZONA MILITAR. Os infectados aqui usam fardas."
+msgstr "Entre los pinos, cercas de alambre con carteles: ZONA MILITAR. Aquí los infectados llevan uniforme."
+
+msgid "Perímetro Soviético"
+msgstr "Perímetro Soviético"
+
+msgid "Postos de guarda e barricadas de concreto"
+msgstr "Puestos de guardia y barricadas de hormigón"
+
+msgid "O sinal está forte agora. Atrás do último morro, a luz do bunker pisca no escuro."
+msgstr "La señal es fuerte ahora. Tras la última colina, la luz del búnker parpadea en la oscuridad."
+
+msgid "Portão do Setor 4"
+msgstr "Portón del Sector 4"
+
+msgid "O bunker do Projeto Grib"
+msgstr "El búnker del Proyecto Grib"
 
 msgid "versão %s"
 msgstr "versión %s"
@@ -111,6 +351,24 @@ msgstr "Soporte y contacto"
 msgid "Voltar"
 msgstr "Volver"
 
+msgid "ARQUIVO SOVIÉTICO"
+msgstr "ARCHIVO SOVIÉTICO"
+
+msgid "%d de %d achados"
+msgstr "%d de %d encontrados"
+
+msgid "SECRETO"
+msgstr "SECRETO"
+
+msgid "Arquivo não encontrado"
+msgstr "Archivo no encontrado"
+
+msgid "Está em algum lugar do trecho: %s"
+msgstr "Está en algún lugar del tramo: %s"
+
+msgid "Quase sempre no alto de um salto."
+msgstr "Casi siempre en lo alto de un salto."
+
 msgid "comando (ajuda)"
 msgstr "comando (ajuda = ayuda)"
 
@@ -120,11 +378,17 @@ msgstr "¡A correr!"
 msgid "Menu"
 msgstr "Menú"
 
+msgid "Trecho %d de %d · %s"
+msgstr "Tramo %d de %d · %s"
+
 msgid "MÁX"
 msgstr "MÁX"
 
-msgid "GARAGEM — Ato %d"
-msgstr "GARAJE — Acto %d"
+msgid "GARAGEM"
+msgstr "GARAJE"
+
+msgid "Arquivos %d/%d"
+msgstr "Archivos %d/%d"
 
 msgid "Velocidade"
 msgstr "Velocidad"
@@ -140,6 +404,12 @@ msgstr "Combustible"
 
 msgid "Blindagem"
 msgstr "Blindaje"
+
+msgid "Cidade"
+msgstr "Ciudad"
+
+msgid "Setor 4"
+msgstr "Sector 4"
 
 msgid "CARRO"
 msgstr "AUTO"
@@ -174,6 +444,9 @@ msgstr "Salir"
 msgid "Em breve"
 msgstr "Próximamente"
 
+msgid "Termine a subida para liberar"
+msgstr "Termina la subida para desbloquear"
+
 msgid "4625 kHz · Monte Kholodny"
 msgstr "4625 kHz · Monte Kholodny"
 
@@ -203,6 +476,15 @@ msgstr "Cajas destruidas"
 
 msgid "Sucata convertida"
 msgstr "Chatarra obtenida"
+
+msgid "Sucata de chegada"
+msgstr "Chatarra de llegada"
+
+msgid "Arquivos Soviéticos"
+msgstr "Archivos Soviéticos"
+
+msgid "Novo trecho liberado!"
+msgstr "¡Nuevo tramo desbloqueado!"
 
 msgid "Sobre"
 msgstr "Acerca de"

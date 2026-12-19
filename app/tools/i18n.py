@@ -19,7 +19,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TR = re.compile(r'tr\("((?:[^"\\]|\\.)*)"\)')
 MSG = re.compile(r'_(?:fail|run_over)\("((?:[^"\\]|\\.)*)"\)')
 DATA_FILES = {"game/phase_defs.gd", "core/upgrade_defs.gd"}
-DATA_VALUE = re.compile(r'(?:"(?:title|subtitle|hint|touch_hint)"|&"\w+"):\s*"((?:[^"\\]|\\.)*)"')
+DATA_VALUE = re.compile(r'(?:"(?:title|subtitle|hint|touch_hint|story)"|&"\w+"):\s*"((?:[^"\\]|\\.)*)"')
+# Arquivos Soviéticos: ["id", "tipo", "título", "texto"]
+ARCHIVE = re.compile(r'\["\d-\d", "((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\]')
 LANGS = ["en", "es"]
 
 
@@ -40,12 +42,15 @@ def extract():
             continue
         src = open(path, encoding="utf-8").read()
         pats = [TR, MSG] + ([DATA_VALUE] if rel in DATA_FILES else [])
+        if rel == "core/archives.gd":
+            pats = pats + [ARCHIVE]
         for pat in pats:
             for m in pat.finditer(src):
-                s = unescape(m.group(1))
-                if s and s not in seen:
-                    seen.add(s)
-                    found.append(s)
+                for g in m.groups():
+                    s = unescape(g)
+                    if s and s not in seen:
+                        seen.add(s)
+                        found.append(s)
     return found
 
 

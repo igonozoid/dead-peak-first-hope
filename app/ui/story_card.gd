@@ -1,5 +1,5 @@
 extends Control
-## Cartela de texto entre fases (título da fase, achado da oficina, fim do slice).
+## Cartela de texto entre trechos (abertura, caminho seguinte, final).
 
 const P := preload("res://gfx/palette.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
@@ -41,7 +41,23 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), P.SLATE_DARK)
 	var font := ThemeDB.fallback_font
 	var a := clampf(_t / 0.5, 0.0, 1.0)
-	draw_string(font, Vector2(0, 120), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, Color(P.BONE, a))
 	var lines := body.split("\n")
-	for i in lines.size():
-		draw_string(font, Vector2(60, 160 + i * 16), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x - 120, 10, Color(P.HUD_TEXT, a))
+	# quebra cada parágrafo na largura da cartela e centraliza o bloco
+	var width := size.x - 120.0
+	var wrapped: Array = []
+	for l in lines:
+		if l == "":
+			wrapped.append("")
+			continue
+		var para := TextParagraph.new()
+		para.add_string(l, font, 10)
+		para.width = width
+		para.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
+		for i in para.get_line_count():
+			var r := para.get_line_range(i)
+			wrapped.append(l.substr(r.x, r.y - r.x).strip_edges())
+	var lh := 15.0
+	var top := clampf(170.0 - wrapped.size() * lh * 0.5, 92.0, 170.0)
+	draw_string(font, Vector2(0, top - 24.0), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(P.BONE, a))
+	for i in wrapped.size():
+		draw_string(font, Vector2(60, top + 12.0 + i * lh), wrapped[i], HORIZONTAL_ALIGNMENT_CENTER, width, 10, Color(P.HUD_TEXT, a))

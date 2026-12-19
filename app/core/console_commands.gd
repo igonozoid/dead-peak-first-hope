@@ -1,7 +1,7 @@
 extends RefCounted
 ## Interpretador dos comandos do console de debug (tecla `=`).
 ## Puro: recebe o estado e um "host" opcional com efeitos de cena.
-## O host pode implementar: refill_fuel(), goto_act(n), set_god(on).
+## O host pode implementar: refill_fuel(), goto_stretch(n), set_god(on).
 
 const CampaignState := preload("res://core/campaign_state.gd")
 
@@ -10,7 +10,8 @@ const HELP := [
 	"god — liga/desliga invencibilidade e combustível infinito",
 	"combustivel — enche combustível e propulsor",
 	"sucata N — define a sucata",
-	"ato N — vai para a garagem do ato N (1 a 3)",
+	"trecho N — libera a subida até o trecho N (1 a 6) e vai para a garagem",
+	"arquivos — marca todos os Arquivos Soviéticos como achados",
 	"desbloquear_tudo — libera tudo",
 ]
 
@@ -40,13 +41,17 @@ static func execute(line: String, state: RefCounted, host: Object = null) -> Str
 				return "uso: sucata N"
 			state.scrap = maxi(arg.to_int(), 0)
 			return "sucata = %d" % state.scrap
-		"ato":
-			if not arg.is_valid_int() or arg.to_int() < 1 or arg.to_int() > CampaignState.MAX_ACT:
-				return "uso: ato N (1 a %d)" % CampaignState.MAX_ACT
-			state.set_act(arg.to_int())
-			if host != null and host.has_method("goto_act"):
-				host.goto_act(state.act)
-			return "ato = %d" % state.act
+		"trecho":
+			if not arg.is_valid_int() or arg.to_int() < 1 or arg.to_int() > CampaignState.MAX_STRETCH:
+				return "uso: trecho N (1 a %d)" % CampaignState.MAX_STRETCH
+			state.set_stretch(arg.to_int())
+			if host != null and host.has_method("goto_stretch"):
+				host.goto_stretch(state.stretch)
+			return "trecho = %d" % state.stretch
+		"arquivos":
+			for id in CampaignState.Archives.ids():
+				state.add_archive(id)
+			return "%d arquivos" % state.archives.size()
 		"desbloquear_tudo":
 			state.unlock_all()
 			return "tudo desbloqueado"

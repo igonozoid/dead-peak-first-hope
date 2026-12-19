@@ -24,6 +24,8 @@ const HudScript := preload("res://ui/hud.gd")
 const TouchControls := preload("res://ui/touch_controls.gd")
 const EngineSynth := preload("res://audio/engine_synth.gd")
 const P := preload("res://gfx/palette.gd")
+const Archives := preload("res://core/archives.gd")
+const GateScript := preload("res://game/gate.gd")
 
 const START_X := 80.0
 const RUN_END_DELAY := 1.6
@@ -34,6 +36,7 @@ const RAMP_CLEAR := 170.0  # nada de obstáculo perto das rampas
 const MAX_DECALS := 90
 const HORDE_DAMAGE := 0.7  # por infectado atropelado (× peso)
 const CLAW_DPS := 2.5  # infectado agarrado no carro parado
+const ARCHIVE_PICK := 28.0  # raio para pegar um Arquivo Soviético (px do centro do carro)
 
 var phase_id := "1"
 var phase: Dictionary = {}
@@ -78,6 +81,10 @@ var _gun_cd := 0.0
 var _tracers: Array = []  # [from, to, t]
 var _rng := RandomNumberGenerator.new()
 var _max_x := START_X
+## Arquivos Soviéticos do trecho: {id, pos, taken (já no save), got (nesta tentativa)}
+var archive_items: Array = []
+var archives_got: Array = []
+var gate: StaticBody2D  # portão do Setor 4 (só no último trecho)
 
 
 func setup(id: String, upgrade_levels: Dictionary = {}, game_settings: Dictionary = {}) -> void:
@@ -93,7 +100,7 @@ func _ready() -> void:
 	_rng.seed = int(phase["seed"]) * 31 + 7
 	effects = bool(settings.get("effects", true))
 	gore = bool(settings.get("gore", true))
-	var style := "montanha"
+	var style: String = phase.get("style", "montanha")
 	var result := TerrainGen.generate(int(phase["seed"]), PhaseDefs.terrain_config(phase_id))
 	var bd := Backdrop.new()
 	add_child(bd)
@@ -126,6 +133,9 @@ func _ready() -> void:
 	_spawn_props()
 	_spawn_avatar()
 	_spawn_infected()
+	_spawn_archives()
+	if PhaseDefs.is_final(phase_id):
+		_spawn_gate()
 	fx = FxLayer.new()
 	fx.level = self
 	fx.z_index = 5
@@ -138,6 +148,8 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	_add_motes()
+	if float(phase.get("snow", 0.0)) > 0.0:
+		_add_snow(float(phase["snow"]))
 	if effects:
 		post = PostFx.new()
 		add_child(post)
@@ -153,7 +165,7 @@ func _ready() -> void:
 	hud_layer.add_child(touch)
 	touch.visible = game != null and game.touch_controls_enabled()
 	hud.touch_layout = touch.visible
-	var hint: String = phase["touch_hint"] if touch.visible and phase.has("touch_hint") else phase["hint"]
+	var hint: String = phase["touch_hint"] if touch.visible and phase.has("touch_hint") else phase.get("hint", phase.get("subtitle", ""))
 	hud.show_message(tr(phase["title"]) + "\n" + tr(hint), 5.0)
 
 
@@ -185,7 +197,7 @@ func _spawn_infected() -> void:
 	for i in count:
 		var x := lerpf(START_X + 260.0, goal_x - 60.0, (i + _rng.randf_range(0.1, 0.9)) / maxf(count, 1))
 		var z := InfectedScript.new()
-		z.setup(pts, x, _rng)
+		z.setup(pts, x, _rng, float(phase.get("uniform", 0.0)))
 		z.target = avatar
 		z.gore = gore
 		z.splattered.connect(add_decal)
@@ -244,6 +256,85 @@ func _spawn_props() -> void:
 				props.add(mat, x)
 
 
+## 4 Arquivos Soviéticos por trecho: o 1º no chão, perto do meio; os outros
+## no alto, logo depois do lábio de uma rampa (só pega quem salta direito); o
+## último mais alto, para o propulsor. Os já achados aparecem apagados.
+func _spawn_archives() -> void:
+	var game := get_node_or_null("/root/Game")
+	var list := Archives.of_stretch(phase_id)
+	var ramps: Array = Array(terrain.ramps)
+	ramps.sort()
+	for k in list.size():
+		var id: String = list[k][0]
+		var pos: Vector2
+		if k == 0 or ramps.is_empty():
+			var x := _clear_of_ramps(lerpf(START_X, goal_x, 0.45))
+			pos = Vector2(x, terrain.height_at(x) - 14.0)
+		else:
+			var ri := clampi(int(round(float(k) / list.size() * ramps.size())), 0, ramps.size() - 1)
+			var r: float = ramps[ri]
+			var lip_y := terrain.height_at(r)
+			# 2º: no voo normal; 3º: só com velocidade; 4º: só com propulsor
+			var lift: float = [0.0, 34.0, 62.0, 100.0][k]
+			pos = Vector2(r + 40.0 + 14.0 * k, lip_y - lift)
+		var taken: bool = game != null and game.state.has_archive(id)
+		archive_items.append({"id": id, "pos": pos, "taken": taken, "got": false})
+
+
+func _spawn_gate() -> void:
+	gate = GateScript.new()
+	var x := goal_x - 30.0
+	gate.setup(Vector2(x, terrain.height_at(x)))
+	add_child(gate)
+	gate.broken.connect(_on_gate_broken)
+
+
+func _on_gate_broken() -> void:
+	Fx.explosion(self, gate.global_position + Vector2(0, -40))
+	add_shake(14.0)
+	hitstop(0.1)
+	if post != null:
+		post.pulse_flash(0.6)
+	_play_sfx("explosao")
+	hud.show_message(tr("O portão cedeu!"), 2.0)
+
+
+func _pick_archives() -> void:
+	var c := avatar.global_position
+	for it: Dictionary in archive_items:
+		if it["got"] or it["taken"]:
+			continue
+		if c.distance_to(it["pos"]) < ARCHIVE_PICK:
+			it["got"] = true
+			archives_got.append(it["id"])
+			var entry := Archives.get_entry(it["id"])
+			hud.show_message(tr("Arquivo Soviético!") + "\n" + tr(entry[2]), 2.5)
+			_play_sfx("buy")
+			Fx.flash(self, it["pos"], P.SPORE_CYAN, 1.4, 0.6, 0.25)
+
+
+## Neve caindo na frente da câmera (trechos altos).
+func _add_snow(amount: float) -> void:
+	var m := CPUParticles2D.new()
+	m.amount = int((60 if effects else 24) * amount) + 4
+	m.lifetime = 5.0
+	m.preprocess = 5.0
+	m.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	m.emission_rect_extents = Vector2(420, 10)
+	m.position = Vector2(0, -230)
+	m.direction = Vector2(-0.4, 1)
+	m.spread = 20.0
+	m.gravity = Vector2(-6, 18)
+	m.initial_velocity_min = 20.0
+	m.initial_velocity_max = 50.0
+	m.scale_amount_min = 0.8
+	m.scale_amount_max = 2.0
+	m.color = Color(P.SNOW, 0.75)
+	m.local_coords = false
+	m.z_index = 7
+	camera.add_child(m)
+
+
 ## Esporos e poeira flutuando na frente da câmera (mundo, não tela).
 func _add_motes() -> void:
 	var m := CPUParticles2D.new()
@@ -299,6 +390,7 @@ func _physics_process(delta: float) -> void:
 		_resolve_debris()
 		_update_gun(delta)
 		_update_scrape(delta)
+		_pick_archives()
 		_check_goal_and_fail(delta)
 	elif _end_timer > 0.0:
 		_end_timer -= delta
@@ -462,8 +554,28 @@ func _resolve_debris() -> void:
 				hitstop(0.05)
 
 
+## Arrombar o portão: cada pancada tira resistência conforme a força (o
+## propulsor ajuda muito).
+func _hit_gate(dv: float, at: Vector2) -> void:
+	if _impact_cd > 0.0 or gate.is_broken():
+		return
+	_impact_cd = 0.25
+	var strength := clampf(dv / 300.0, 0.1, 1.0)
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx != null:
+		sfx.play_impact("carcaca", strength)
+	Fx.sparks(self, at, Vector2(-1, -0.5), strength)
+	add_shake(4.0 + 8.0 * strength)
+	gate.hit(dv * (1.6 if avatar.boosting else 1.0))
+	if not gate.is_broken():
+		hud.show_message(tr("Portão: %d%%") % int(gate.hp_frac() * 100.0), 1.0)
+
+
 ## Pancada no chão (pouso pesado, fundo de suspensão): baque ou chassi metálico.
 func _on_impact(dv: float, at: Vector2, collider: Object) -> void:
+	if gate != null and collider == gate:
+		_hit_gate(dv, at)
+		return
 	if _impact_cd > 0.0 or (ended and avatar.is_destroyed) or collider is DebrisScript:
 		return
 	_impact_cd = 0.12
@@ -555,7 +667,7 @@ func _finish(delay: float) -> void:
 func _emit_finished() -> void:
 	finished.emit({
 		"phase": phase_id, "outcome": _outcome, "reason": _reason, "distance_m": distance_m(),
-		"kills": kills, "crates": crates_broken,
+		"kills": kills, "crates": crates_broken, "archives": archives_got.duplicate(),
 	})
 
 
@@ -628,6 +740,7 @@ func _update_hud() -> void:
 		"mode": "carro", "scrap": _scrap_now(), "kills": kills,
 		"progress": clampf((x - idx * cp) / cp, 0.0, 1.0),
 		"progress_label": "%d m" % int(minf((idx + 1.0) * Balance.CHECKPOINT_EVERY_M, float(phase["length_m"]))),
+		"trip": clampf(x / (goal_x - START_X), 0.0, 1.0), "stretch": tr(phase["title"]),
 		"integrity": v.integrity_frac(), "fuel": v.fuel, "fuel_max": v.fuel_max, "boost": v.boost_left, "boost_max": v.boost_max,
 		"speed_kmh": Balance.to_kmh(v.linear_velocity.length()), "rpm": v.rpm, "gear": v.gear,
 	})
@@ -669,16 +782,26 @@ class FxLayer extends Node2D:
 	func _draw() -> void:
 		for t in level._tracers:
 			draw_line(t[0], t[1], P.SPORE_AMBER, 1.0)
-		var gx: float = level.goal_x
-		var cp: float = Balance.CHECKPOINT_EVERY_M * Balance.PX_PER_M
-		var x: float = level.START_X + cp
-		while x <= gx + 1.0:
-			var y: float = level.terrain.height_at(x)
-			draw_line(Vector2(x, y), Vector2(x, y - 34), P.STEEL, 2.0)
-			draw_rect(Rect2(x - 14, y - 46, 28, 12), P.SLATE_LIGHT)
-			var m := int(round((x - level.START_X) / Balance.PX_PER_M))
-			draw_string(ThemeDB.fallback_font, Vector2(x - 12, y - 37), "%dm" % m, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, P.BONE)
-			x += cp
+		var now := Time.get_ticks_msec() * 0.001
+		for it: Dictionary in level.archive_items:
+			if it["got"]:
+				continue
+			var p: Vector2 = it["pos"] + Vector2(0, sin(now * 2.5 + p_seed(it)) * 2.0)
+			var ghost: bool = it["taken"]
+			var a := 0.3 if ghost else 1.0
+			if not ghost:
+				draw_circle(p, 13.0 + sin(now * 4.0) * 2.0, Color(P.SPORE_CYAN, 0.2))
+			# fita magnética soviética: caixa com dois carretéis e etiqueta vermelha
+			draw_rect(Rect2(p + Vector2(-9, -6), Vector2(18, 12)), Color(Color("2b2f36"), a))
+			draw_rect(Rect2(p + Vector2(-9, -6), Vector2(18, 12)), Color(P.SPORE_CYAN, 0.9 * a), false, 1.0)
+			draw_rect(Rect2(p + Vector2(-9, -6), Vector2(18, 3)), Color(P.DANGER, 0.8 * a))
+			for dx in [-4.0, 4.0]:
+				draw_circle(p + Vector2(dx, 1), 2.6, Color(P.BONE, a))
+				draw_circle(p + Vector2(dx, 1), 1.0, Color(Color("2b2f36"), a))
+
+
+	func p_seed(it: Dictionary) -> float:
+		return float(it["pos"].x) * 0.01
 
 
 ## Coisas pintadas no chão: sombra do carro e manchas (sangue, queimado).

@@ -1,6 +1,7 @@
 extends Node
 ## Autoload "Game": dono do estado da campanha e do fluxo de telas
-## (Boot → Menu → cartela "Dia 0" → Garagem ⇄ Ato I → Resumo).
+## (Boot → Menu → cartela "Dia 0" → Garagem ⇄ trecho da subida → Resumo →
+## cartela do trecho seguinte … → portão do Setor 4 → final).
 
 const CampaignState := preload("res://core/campaign_state.gd")
 const SaveSystem := preload("res://core/save_system.gd")
@@ -14,8 +15,13 @@ const RunSummary := preload("res://ui/run_summary.gd")
 const SettingsMenu := preload("res://ui/settings_menu.gd")
 const PauseMenu := preload("res://ui/pause_menu.gd")
 const AboutScreen := preload("res://ui/about.gd")
+const ArchiveScreen := preload("res://ui/archive_screen.gd")
+const PhaseDefs := preload("res://game/phase_defs.gd")
+const Archives := preload("res://core/archives.gd")
 
 const LOCALES := ["pt_BR", "en", "es"]
+## Sucata extra ao vencer um trecho pela primeira vez (× número do trecho).
+const STRETCH_BONUS := 250
 
 var state: RefCounted
 var save_path := SaveSystem.DEFAULT_PATH
@@ -24,6 +30,8 @@ var god_mode := false
 var current: Node
 var level: Node2D
 var last_result: Dictionary = {}
+## trecho escolhido na garagem (id de PhaseDefs.ORDER)
+var selected_stretch := "1"
 var _pause_menu: CanvasLayer
 
 
@@ -190,8 +198,25 @@ func start_phase(id: String) -> void:
 	set_screen(lv)
 
 
-func start_act_run() -> void:
-	start_phase("1")
+## Correr! da garagem: o trecho escolhido (o mais alto liberado por padrão).
+func start_run() -> void:
+	start_phase(selected_id())
+
+
+func selected_id() -> String:
+	var n := clampi(PhaseDefs.index_of(selected_stretch), 1, state.stretch)
+	selected_stretch = PhaseDefs.id_at(n)
+	return selected_stretch
+
+
+## Anda pela lista de trechos liberados na garagem (+1 / -1).
+func cycle_stretch(step: int) -> void:
+	var n := PhaseDefs.index_of(selected_id()) + step
+	selected_stretch = PhaseDefs.id_at(clampi(n, 1, state.stretch))
+
+
+func goto_archive() -> void:
+	set_screen(ArchiveScreen.new())
 
 
 func restart_level() -> void:
@@ -202,17 +227,66 @@ func restart_level() -> void:
 func _on_level_finished(result: Dictionary) -> void:
 	last_result = result
 	var reward: int = state.record_run(float(result["distance_m"]), int(result["kills"]), int(result["crates"]))
+	var id := str(result.get("phase", "1"))
+	state.record_best(id, float(result["distance_m"]))
+	var found: Array = []
+	for a in result.get("archives", []):
+		if state.add_archive(str(a)):
+			found.append(str(a))
+	result["new_archives"] = found
+	var complete: bool = result["outcome"] == "complete"
+	result["unlocked"] = complete and state.complete_stretch(PhaseDefs.index_of(id))
+	# prêmio de chegada na primeira vez que vence o trecho
+	if result["unlocked"]:
+		var bonus: int = STRETCH_BONUS * PhaseDefs.index_of(id)
+		state.scrap += bonus
+		reward += bonus
+		result["bonus"] = bonus
 	save()
 	var summary := RunSummary.new()
-	summary.setup(result, reward, result["outcome"] == "complete")
+	summary.setup(result, reward, complete)
 	set_screen(summary)
 
 
-func after_summary(act_complete: bool) -> void:
-	if act_complete:
-		show_card(tr("Ato I concluído"), tr("Fim do vertical slice.") + "\n" + tr("A Serra Esporulada espera no Marco 2."), goto_garage)
-	else:
+## Depois do resumo: trecho vencido mostra a cartela do caminho seguinte (ou o
+## final, no portão do Setor 4); tentativa comum volta à garagem.
+func after_summary(stretch_complete: bool) -> void:
+	var id := str(last_result.get("phase", "1"))
+	if not stretch_complete:
 		goto_garage()
+		return
+	if PhaseDefs.is_final(id):
+		show_ending()
+		return
+	var n := PhaseDefs.index_of(id)
+	selected_stretch = PhaseDefs.id_at(n + 1)
+	var next := PhaseDefs.get_phase(selected_stretch)
+	show_card(tr(next["title"]), tr(PhaseDefs.get_phase(id)["story"]) + "\n\n" + tr("Próximo trecho: %s") % tr(next["title"]), goto_garage)
+
+
+## Final pelo número de Arquivos Soviéticos (CANON.md §3).
+func show_ending() -> void:
+	var n: int = state.archives.size()
+	var body: String
+	var title: String
+	if n >= Archives.TRUE_ENDING_AT:
+		title = tr("Final: A Primeira Esperança")
+		body = tr("Com o código do cofre das fitas, Kaelen abre o Setor 4 e religa o gerador.") + "\n" \
+			+ tr("Os dados do marcador K vão para o ar em 4625 kHz, para quem ainda estiver ouvindo.") + "\n" \
+			+ tr("Lá fora, a primeira tempestade começa a encher o vale.")
+	else:
+		title = tr("Final: Os Discos")
+		body = tr("Sem o código do cofre, Kaelen arranca os discos dos escombros do Setor 4 e foge.") + "\n" \
+			+ tr("As primeiras chuvas isolam a montanha. Os dados vão com ele, sem ninguém para ouvir.") + "\n" \
+			+ tr("Com 20 Arquivos Soviéticos, o rádio teria contado o resto.")
+	body += "\n\n" + tr("Arquivos Soviéticos: %d de %d") % [n, Archives.LIST.size()]
+	show_card(title, body, _after_ending)
+
+
+func _after_ending() -> void:
+	show_card(tr("Continua em DEAD PEAK: Rising Tide"), tr("Obrigado por jogar.") + "\n" \
+		+ tr("Todos os trechos ficam liberados na garagem para buscar os arquivos que faltam.") + "\n\n" \
+		+ tr("IGNF LAB"), goto_garage)
 
 
 # ------------------------------------------------------------ pausa
@@ -286,6 +360,7 @@ func refill_fuel() -> void:
 		level.refill_fuel()
 
 
-func goto_act(_n: int) -> void:
+func goto_stretch(n: int) -> void:
+	selected_stretch = PhaseDefs.id_at(n)
 	goto_garage()
 

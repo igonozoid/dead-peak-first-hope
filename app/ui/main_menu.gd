@@ -1,6 +1,6 @@
 extends Control
-## Menu principal (MAPA_TELAS.md §2). Modos ainda fora do vertical slice
-## aparecem desabilitados.
+## Menu principal (MAPA_TELAS.md §2). O Modo Livre abre depois de terminar a
+## subida; o Modo Missões ainda não existe e aparece desabilitado.
 
 const P := preload("res://gfx/palette.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
@@ -21,13 +21,15 @@ func _ready() -> void:
 	var play_label := tr("Continuar") if game.has_progress() else tr("Jogar")
 	buttons["jogar"] = UiTheme.button(play_label, game.start_game)
 	buttons["missoes"] = UiTheme.button(tr("Modo Missões"), func() -> void: pass)
-	buttons["livre"] = UiTheme.button(tr("Modo Livre"), func() -> void: pass)
-	buttons["arquivo"] = UiTheme.button(tr("Arquivo Soviético"), func() -> void: pass)
+	buttons["livre"] = UiTheme.button(tr("Modo Livre"), game.goto_garage)
+	buttons["arquivo"] = UiTheme.button(tr("Arquivo Soviético"), game.goto_archive)
 	buttons["config"] = UiTheme.button(tr("Configurações"), game.goto_settings)
 	buttons["sair"] = UiTheme.button(tr("Sair"), func() -> void: get_tree().quit())
-	for k in ["missoes", "livre", "arquivo"]:
-		buttons[k].disabled = true
-		buttons[k].tooltip_text = tr("Em breve")
+	buttons["missoes"].disabled = true
+	buttons["missoes"].tooltip_text = tr("Em breve")
+	# Modo Livre: rejogar qualquer trecho, depois de terminar a subida
+	buttons["livre"].disabled = not game.state.campaign_done
+	buttons["livre"].tooltip_text = tr("Termine a subida para liberar")
 	for k in buttons:
 		box.add_child(buttons[k])
 	buttons["jogar"].grab_focus()
@@ -66,4 +68,4 @@ func _draw() -> void:
 	draw_string(font, Vector2(40, 80), "DEAD PEAK", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, P.BONE)
 	draw_string(font, Vector2(44, 104), "First Hope", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P.SPORE_AMBER)
 	draw_string(font, Vector2(44, 122), tr("4625 kHz · Monte Kholodny"), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, P.STEEL)
-	draw_string(font, Vector2(0, size.y - 8), "IGNF LAB · M1", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 8, 8, P.STEEL.darkened(0.3))
+	draw_string(font, Vector2(0, size.y - 8), "IGNF LAB · v%s" % str(ProjectSettings.get_setting("application/config/version", "")), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 8, 8, P.STEEL.darkened(0.3))

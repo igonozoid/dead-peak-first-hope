@@ -1,6 +1,8 @@
 extends Control
 ## Garagem (MAPA_TELAS.md §4): o carro em vista lateral à esquerda, 7 slots de
 ## upgrade à direita. Cada compra redesenha o carro na hora com as peças novas.
+## Em cima, o mapa da montanha com os trechos da subida; ‹ › escolhem em qual
+## trecho liberado correr.
 
 const P := preload("res://gfx/palette.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
@@ -9,6 +11,8 @@ const RideProfiles := preload("res://core/ride_profiles.gd")
 const Painter := preload("res://gfx/vehicle_painter.gd")
 
 const CampaignState := preload("res://core/campaign_state.gd")
+const PhaseDefs := preload("res://game/phase_defs.gd")
+const Archives := preload("res://core/archives.gd")
 
 const VEHICLE := CampaignState.VEHICLE
 
@@ -16,6 +20,9 @@ var slot_buttons: Dictionary = {}
 var info: Label
 var showcase: Control
 var run_button: Button
+var prev_button: Button
+var next_button: Button
+var stretch_label: Label
 var _focused: StringName = &"motor"
 var _flash := 0.0
 
@@ -46,7 +53,19 @@ func _ready() -> void:
 	info.add_theme_font_size_override("font_size", 9)
 	add_child(info)
 	var game := get_node("/root/Game")
-	run_button = UiTheme.button(tr("Correr!"), game.start_act_run, 140.0)
+	prev_button = UiTheme.button("‹", func() -> void: _cycle(-1), 26.0)
+	prev_button.position = Vector2(330, 284)
+	add_child(prev_button)
+	next_button = UiTheme.button("›", func() -> void: _cycle(1), 26.0)
+	next_button.position = Vector2(600, 284)
+	add_child(next_button)
+	stretch_label = Label.new()
+	stretch_label.position = Vector2(360, 286)
+	stretch_label.size = Vector2(236, 20)
+	stretch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stretch_label.add_theme_font_size_override("font_size", 10)
+	add_child(stretch_label)
+	run_button = UiTheme.button(tr("Correr!"), game.start_run, 140.0)
 	run_button.position = Vector2(486, 318)
 	add_child(run_button)
 	var back := UiTheme.button(tr("Menu"), game.goto_menu, 80.0)
@@ -64,8 +83,19 @@ func levels() -> Dictionary:
 	return state().levels_for(VEHICLE)
 
 
+func _cycle(step: int) -> void:
+	get_node("/root/Game").cycle_stretch(step)
+	refresh()
+
+
 func refresh() -> void:
 	var st := state()
+	var game := get_node("/root/Game")
+	var id: String = game.selected_id()
+	var n := PhaseDefs.index_of(id)
+	stretch_label.text = tr("Trecho %d de %d · %s") % [n, PhaseDefs.count(), tr(PhaseDefs.get_phase(id)["title"])]
+	prev_button.disabled = n <= 1
+	next_button.disabled = n >= st.stretch
 	for slot in UpgradeDefs.SLOTS:
 		var lv: int = st.level_of(VEHICLE, slot)
 		var pips := ""
@@ -116,8 +146,11 @@ func _draw() -> void:
 		draw_line(Vector2(x, 0), Vector2(x, 270), Color("232831"), 1.0)
 	draw_rect(Rect2(0, 270, size.x, 90), Color("15181d"))
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(12, 24), tr("GARAGEM — Ato %d") % state().act, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BONE)
+	draw_string(font, Vector2(12, 24), tr("GARAGEM"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BONE)
 	draw_string(font, Vector2(0, 24), "$ %d" % state().scrap, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 14, P.SPORE_AMBER)
+	draw_string(font, Vector2(0, 24), tr("Arquivos %d/%d") % [state().archives.size(), Archives.LIST.size()],
+		HORIZONTAL_ALIGNMENT_RIGHT, size.x - 110, 9, P.SPORE_CYAN.darkened(0.1))
+	_draw_mountain(Rect2(104, 10, 190, 28))
 	var prof := RideProfiles.build(RideProfiles.CARRO, levels())
 	var stats := [
 		[tr("Velocidade"), float(prof["max_speed"]) / 360.0],
@@ -132,6 +165,38 @@ func _draw() -> void:
 		draw_string(font, Vector2(14, y + 9), stats[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, P.HUD_TEXT)
 		draw_rect(Rect2(90, y + 2, 200, 7), Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(90, y + 2, 200 * clampf(stats[i][1], 0.0, 1.0), 7), P.SPORE_CYAN.darkened(0.2))
+
+
+## Mapa da montanha: a estrada sobe da cidade (esquerda) ao bunker (pico).
+## Trecho escolhido em âmbar, liberados claros, bloqueados apagados.
+func _draw_mountain(r: Rect2) -> void:
+	var st := state()
+	var sel := PhaseDefs.index_of(get_node("/root/Game").selected_id())
+	var total := PhaseDefs.total_m()
+	# silhueta da montanha (sem repetir o primeiro ponto: a triangulação falha)
+	var pts := PackedVector2Array()
+	for i in 13:
+		var t := i / 12.0
+		pts.append(Vector2(r.position.x + r.size.x * t, r.end.y - r.size.y * pow(t, 1.3) - 3.0))
+	pts.append(Vector2(r.end.x, r.end.y + 2.0))
+	pts.append(Vector2(r.position.x, r.end.y + 2.0))
+	draw_colored_polygon(pts, Color("2a313c"))
+	var font := ThemeDB.fallback_font
+	draw_string(font, Vector2(r.position.x, r.end.y + 10.0), tr("Cidade"), HORIZONTAL_ALIGNMENT_LEFT, -1, 7, P.STEEL)
+	draw_string(font, Vector2(r.end.x - 60.0, r.position.y - 2.0), tr("Setor 4"), HORIZONTAL_ALIGNMENT_RIGHT, 50, 7, P.STEEL)
+	var at := func(m: float) -> Vector2:
+		var t := clampf(m / total, 0.0, 1.0)
+		return Vector2(r.position.x + r.size.x * t, r.end.y - r.size.y * pow(t, 1.3))
+	for i in PhaseDefs.count():
+		var id := PhaseDefs.id_at(i + 1)
+		var a: Vector2 = at.call(PhaseDefs.start_m(id))
+		var b: Vector2 = at.call(PhaseDefs.start_m(id) + float(PhaseDefs.get_phase(id)["length_m"]))
+		var col := P.SPORE_AMBER if i + 1 == sel else (P.BONE.darkened(0.2) if i + 1 <= st.stretch else Color("444b55"))
+		draw_line(a, b, col, 3.0 if i + 1 == sel else 2.0)
+		draw_circle(a, 2.0, col)
+	var peak: Vector2 = at.call(total)
+	draw_rect(Rect2(peak + Vector2(-6, -7), Vector2(10, 6)), P.SLATE_DARK)
+	draw_circle(peak + Vector2(2, -8), 1.4, P.DANGER if not st.campaign_done else P.SPORE_CYAN)
 
 
 class Showcase extends Control:

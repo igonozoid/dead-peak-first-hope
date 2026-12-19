@@ -88,6 +88,11 @@ func _draw() -> void:
 		var marker := px + pw * float(data["progress"])
 		draw_colored_polygon(PackedVector2Array([Vector2(marker, 7), Vector2(marker + 3, 4), Vector2(marker - 3, 4)]), P.HUD_TEXT)
 		draw_string(font, Vector2(px + pw + 8, 15), str(data.get("progress_label", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, P.HUD_TEXT)
+		# o trecho inteiro, fino, embaixo: até o fim do trecho (ou o portão)
+		if data.has("trip"):
+			draw_rect(Rect2(px, 20, pw, 2), Color(0, 0, 0, 0.5))
+			draw_rect(Rect2(px, 20, pw * float(data["trip"]), 2), P.SPORE_AMBER.darkened(0.1))
+			draw_string(font, Vector2(px, 31), str(data.get("stretch", "")), HORIZONTAL_ALIGNMENT_CENTER, pw, 7, Color(P.HUD_TEXT, 0.7))
 	# topo direito: sucata e pausa
 	var scrap_text := "$ %d" % int(data.get("scrap", 0))
 	draw_rect(Rect2(size.x - 92, 6, 70, 16), P.HUD_BG)

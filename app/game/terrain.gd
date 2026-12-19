@@ -89,6 +89,7 @@ class Chunk extends Node2D:
 			bottom = maxf(bottom, p.y)
 		bottom += 420.0
 		var city := style == "cidade"
+		var snow := style == "neve"
 		# corpo do solo com gradiente vertical
 		var poly := pts.duplicate()
 		poly.append(Vector2(pts[pts.size() - 1].x, bottom))
@@ -96,6 +97,9 @@ class Chunk extends Node2D:
 		var cols := PackedColorArray()
 		var top_fill := Color("3a2e24") if not city else P.SLATE
 		var deep_fill := Color("120e0c") if not city else P.SLATE_DARK
+		if snow:
+			top_fill = Color("4b4f58")
+			deep_fill = Color("15171c")
 		for i in poly.size():
 			cols.append(top_fill if i < pts.size() else deep_fill)
 		draw_polygon(poly, cols)
@@ -105,7 +109,10 @@ class Chunk extends Node2D:
 			var line := PackedVector2Array()
 			for p in pts:
 				line.append(p + Vector2(0, float(st[0]) + sin(p.x * 0.013 + float(st[0])) * 3.0))
-			draw_polyline(line, (st[1] as Color) if not city else (st[1] as Color).lerp(P.SLATE, 0.6), float(st[2]))
+			var scol := (st[1] as Color) if not city else (st[1] as Color).lerp(P.SLATE, 0.6)
+			if snow:
+				scol = scol.lerp(top_fill, 0.55)  # rocha gelada: estratos mais suaves
+			draw_polyline(line, scol, float(st[2]))
 		# pedras enterradas e cascalho
 		for idx in pts.size():
 			var p := pts[idx]
@@ -123,12 +130,17 @@ class Chunk extends Node2D:
 		var lip := PackedVector2Array()
 		for p in pts:
 			lip.append(p + Vector2(0, 4))
-		draw_polyline(lip, Color("2a1f17") if not city else P.SLATE_DARK, 5.0)
-		draw_polyline(pts, P.MOSS if not city else Color("3b4048"), 4.0)
+		if snow:
+			# camada de neve: grossa, azulada por baixo, com brilho na borda
+			draw_polyline(lip, Color("7d8895"), 6.0)
+			draw_polyline(pts, P.SNOW, 5.0)
+		else:
+			draw_polyline(lip, Color("2a1f17") if not city else P.SLATE_DARK, 5.0)
+			draw_polyline(pts, P.MOSS if not city else Color("3b4048"), 4.0)
 		var edge := PackedVector2Array()
 		for p in pts:
 			edge.append(p + Vector2(0, -1.5))
-		draw_polyline(edge, P.MOSS_LIGHT if not city else Color("5a616b"), 1.0)
+		draw_polyline(edge, Color("eef3f8") if snow else (P.MOSS_LIGHT if not city else Color("5a616b")), 1.0)
 		# tufos de grama, geada, esporos e pedregulhos na superfície
 		for idx in range(pts.size() - 1):
 			var a := pts[idx]
@@ -141,6 +153,12 @@ class Chunk extends Node2D:
 				var p := a.lerp(b, t)
 				var h := _hash(p.x * 3.1)
 				if city:
+					continue
+				if snow:
+					if h % 11 == 0:
+						draw_circle(p + Vector2(0, -1), 1.5 + float(h % 3) * 0.5, Color("dfe6ee"))
+					if h % 173 == 0:
+						draw_line(p, p + Vector2(0, -6), Color("3a3430"), 1.0)  # graveto na neve
 					continue
 				if h % 3 == 0:
 					var tall := 2.0 + float(h % 4)

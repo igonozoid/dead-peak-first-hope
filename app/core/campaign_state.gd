@@ -1,19 +1,30 @@
 extends RefCounted
-## Estado da campanha: sucata, ato, upgrades do carro e se a cartela de
-## abertura já foi vista. Puro (sem nós) para ser testado e serializado em JSON.
+## Estado da campanha: sucata, até que trecho da subida o jogador chegou,
+## Arquivos Soviéticos achados, upgrades do carro e se a cartela de abertura
+## já foi vista. Puro (sem nós) para ser testado e serializado em JSON.
 
 const UpgradeDefs := preload("res://core/upgrade_defs.gd")
 const Balance := preload("res://core/balance.gd")
 
-const MAX_ACT := 3
-const SAVE_VERSION := 2
+const Archives := preload("res://core/archives.gd")
+
+## Trechos da subida (PhaseDefs.ORDER tem o mesmo tamanho).
+const MAX_STRETCH := 6
+const SAVE_VERSION := 3
 ## O único veículo do vertical slice (chave dos upgrades).
 const VEHICLE := "carro"
 
 var scrap: int = 0
 ## A cartela "Dia 0" (fuga da cidade no carro da oficina) já foi mostrada.
 var intro_seen: bool = false
-var act: int = 1
+## maior trecho liberado (1..MAX_STRETCH)
+var stretch: int = 1
+## a subida terminou (portão do Setor 4 arrombado)
+var campaign_done: bool = false
+## ids dos Arquivos Soviéticos achados ("trecho-n")
+var archives: Array = []
+## melhor distância (m) em cada trecho: id -> m
+var best_by_stretch: Dictionary = {}
 var upgrades: Dictionary = {}  # veículo (String) -> {slot: nível}
 var best_distance_m: float = 0.0
 var total_kills: int = 0
@@ -80,11 +91,39 @@ func record_run(distance_m: float, kills: int, crates: int) -> int:
 func unlock_all() -> void:
 	unlocked_all = true
 	intro_seen = true
+	stretch = MAX_STRETCH
 
 
-func set_act(n: int) -> void:
-	act = clampi(n, 1, MAX_ACT)
+func set_stretch(n: int) -> void:
+	stretch = clampi(n, 1, MAX_STRETCH)
 	intro_seen = true
+
+
+## Chegou ao fim do trecho n: libera o seguinte. Retorna true se liberou um novo.
+func complete_stretch(n: int) -> bool:
+	if n >= MAX_STRETCH:
+		var first := not campaign_done
+		campaign_done = true
+		return first
+	if n + 1 > stretch:
+		stretch = n + 1
+		return true
+	return false
+
+
+func add_archive(id: String) -> bool:
+	if not Archives.is_valid(id) or id in archives:
+		return false
+	archives.append(id)
+	return true
+
+
+func has_archive(id: String) -> bool:
+	return id in archives
+
+
+func record_best(stretch_id: String, distance_m: float) -> void:
+	best_by_stretch[stretch_id] = maxf(float(best_by_stretch.get(stretch_id, 0.0)), distance_m)
 
 
 func to_dict() -> Dictionary:
@@ -98,7 +137,10 @@ func to_dict() -> Dictionary:
 		"version": SAVE_VERSION,
 		"scrap": scrap,
 		"intro_seen": intro_seen,
-		"act": act,
+		"stretch": stretch,
+		"campaign_done": campaign_done,
+		"archives": archives.duplicate(),
+		"best_by_stretch": best_by_stretch.duplicate(),
 		"upgrades": up,
 		"best_distance_m": best_distance_m,
 		"total_kills": total_kills,
@@ -115,7 +157,18 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	# saves da versão 1 tinham o prólogo a pé/skate/patinete/bicicleta: quem já
 	# começou o jogo não vê a cartela de abertura de novo
 	s.intro_seen = bool(d.get("intro_seen", false)) or int(d.get("prologue_phase", 0)) > 0 or s.runs > 0
-	s.act = clampi(int(d.get("act", 1)), 1, MAX_ACT)
+	# saves antigos tinham "act" (só existia o 1º trecho): começam no trecho 1
+	s.stretch = clampi(int(d.get("stretch", 1)), 1, MAX_STRETCH)
+	s.campaign_done = bool(d.get("campaign_done", false))
+	var arch = d.get("archives", [])
+	if arch is Array:
+		for a in arch:
+			if Archives.is_valid(str(a)) and not s.archives.has(str(a)):
+				s.archives.append(str(a))
+	var best = d.get("best_by_stretch", {})
+	if best is Dictionary:
+		for k in best:
+			s.best_by_stretch[str(k)] = maxf(float(best[k]), 0.0)
 	s.best_distance_m = float(d.get("best_distance_m", 0.0))
 	s.total_kills = int(d.get("total_kills", 0))
 	s.unlocked_all = bool(d.get("unlocked_all", false))

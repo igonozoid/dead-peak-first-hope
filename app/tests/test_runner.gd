@@ -14,6 +14,7 @@ const ConsoleCommands := preload("res://core/console_commands.gd")
 const InputSetup := preload("res://core/input_setup.gd")
 const TerrainGen := preload("res://game/terrain_gen.gd")
 const PhaseDefs := preload("res://game/phase_defs.gd")
+const Archives := preload("res://core/archives.gd")
 const Painter := preload("res://gfx/vehicle_painter.gd")
 const EngineSynth := preload("res://audio/engine_synth.gd")
 const Music := preload("res://audio/music.gd")
@@ -65,6 +66,7 @@ func _run() -> void:
 	await _test_garage()
 	await _test_hud_and_console_ui()
 	await _test_flow()
+	await _test_climb()
 	await _test_touch()
 	await _test_settings_and_about()
 	SaveSystem.erase(TEST_SAVE)
@@ -219,8 +221,17 @@ func _test_campaign() -> void:
 	var before := s.scrap
 	var reward := s.record_run(200.0, 5, 1)
 	check(reward == 100 + 30 + 15 and s.scrap == before + reward and s.runs == 1 and s.best_distance_m == 200.0, "registra corrida e soma sucata")
-	s.set_act(9)
-	check(s.act == CampaignState.MAX_ACT, "ato limitado a 3")
+	s.set_stretch(9)
+	check(s.stretch == CampaignState.MAX_STRETCH, "trecho limitado a %d" % CampaignState.MAX_STRETCH)
+	var c := CampaignState.new()
+	check(c.stretch == 1 and c.complete_stretch(1) and c.stretch == 2, "vencer o trecho 1 libera o 2")
+	check(not c.complete_stretch(1) and c.stretch == 2, "vencer de novo um trecho antigo não muda nada")
+	check(c.complete_stretch(CampaignState.MAX_STRETCH) and c.campaign_done, "vencer o último termina a subida")
+	check(c.add_archive("3-2") and not c.add_archive("3-2") and not c.add_archive("9-9") and c.archives == ["3-2"], "arquivo conta uma vez e só se existir")
+	check(Archives.LIST.size() == 24 and Archives.of_stretch("6").size() == 4, "24 Arquivos Soviéticos, 4 por trecho")
+	check(PhaseDefs.ORDER.size() == CampaignState.MAX_STRETCH, "um trecho para cada número da subida")
+	for id in PhaseDefs.ORDER:
+		check(not String(PhaseDefs.get_phase(id)["title"]).contains("Ato"), "trecho %s sem \"Ato\" no nome" % id)
 
 
 func _test_save() -> void:
@@ -265,7 +276,7 @@ func _test_save() -> void:
 class FakeHost extends RefCounted:
 	var god_mode := false
 	var refilled := 0
-	var act_goto := 0
+	var stretch_goto := 0
 
 	func set_god(on: bool) -> void:
 		god_mode = on
@@ -273,8 +284,8 @@ class FakeHost extends RefCounted:
 	func refill_fuel() -> void:
 		refilled += 1
 
-	func goto_act(n: int) -> void:
-		act_goto = n
+	func goto_stretch(n: int) -> void:
+		stretch_goto = n
 
 
 func _test_console() -> void:
@@ -291,9 +302,12 @@ func _test_console() -> void:
 	ConsoleCommands.execute("sucata 777", s, h)
 	check(s.scrap == 777, "sucata N define a sucata")
 	check(ConsoleCommands.execute("sucata abc", s, h).begins_with("uso"), "sucata sem número mostra uso")
-	ConsoleCommands.execute("ato 2", s, h)
-	check(s.act == 2 and h.act_goto == 2 and s.intro_seen, "ato N muda o ato e pula a abertura")
-	check(ConsoleCommands.execute("ato 7", s, h).begins_with("uso") and s.act == 2, "ato inválido é recusado")
+	ConsoleCommands.execute("trecho 2", s, h)
+	check(s.stretch == 2 and h.stretch_goto == 2 and s.intro_seen, "trecho N libera a subida e pula a abertura")
+	check(ConsoleCommands.execute("trecho 7", s, h).begins_with("uso") and s.stretch == 2, "trecho inválido é recusado")
+	check(ConsoleCommands.execute("ato 2", s, h).contains("desconhecido"), "comando ato não existe mais")
+	ConsoleCommands.execute("arquivos", s, h)
+	check(s.archives.size() == 24, "arquivos marca os 24")
 	check(ConsoleCommands.execute("fase 0.3", s, h).contains("desconhecido"), "comando fase (prólogo) não existe mais")
 	ConsoleCommands.execute("desbloquear_tudo", s, h)
 	check(s.unlocked_all and s.intro_seen, "desbloquear_tudo")
@@ -482,7 +496,7 @@ func _test_car_physics() -> void:
 	section("física do carro")
 	var lv := await load_level("1")
 	var v: RigidBody2D = lv.avatar
-	check(v.kind == RideProfiles.CARRO, "Ato I usa o carro")
+	check(v.kind == RideProfiles.CARRO, "o trecho 1 usa o carro")
 	await frames(30)
 	check(v.wheel_contact[0] and v.wheel_contact[1], "assenta com as 4 rodas (2 eixos)")
 	var gap: float = lv.terrain.height_at(v.global_position.x) - v.global_position.y
@@ -589,7 +603,7 @@ func _test_ramps_holding_throttle() -> void:
 	var lv := await load_level("1")
 	var v: RigidBody2D = lv.avatar
 	var ramps := _first_ramps(lv, 2)
-	check(ramps.size() == 2, "Ato I tem rampas (%s)" % str(ramps))
+	check(ramps.size() == 2, "o trecho 1 tem rampas (%s)" % str(ramps))
 	var goal: float = ramps[-1] + 400.0
 	var n := 0
 	var lip_dive := 0.0  # giro de bico para baixo com só a traseira no chão
@@ -607,22 +621,29 @@ func _test_ramps_holding_throttle() -> void:
 	await clear_screen()
 
 
-## Pilota o Ato I como um jogador simples: segura frente; no ar, se o nariz
+## Pilota o trecho 1 como um jogador simples: segura frente; no ar, se o nariz
 ## sobe demais aperta trás, se desce demais aperta frente, senão solta e deixa a
 ## assistência nivelar. Sem modo god: combustível e capotagem valem.
-func _autopilot_run(levels: Dictionary) -> Dictionary:
+func _autopilot_run(levels: Dictionary, id: String = "1") -> Dictionary:
 	# sem efeitos de tela: a pausa de impacto usa tempo real e deixaria a
 	# simulação diferente a cada rodada
-	var lv := await load_level("1", levels, {"gore": true, "effects": false})
+	var lv := await load_level(id, levels, {"gore": true, "effects": false})
 	var result := [{}]
 	lv.finished.connect(func(r: Dictionary) -> void: result[0] = r)
 	var v: RigidBody2D = lv.avatar
 	var n := 0
-	while result[0].is_empty() and n < 60 * 150:
+	var backing := 0
+	while result[0].is_empty() and n < 60 * 200:
 		await frames(3)
 		n += 3
 		var rot := wrapf(v.rotation, -PI, PI)
 		var want := ["acelerar"]
+		# parado no portão do Setor 4: dá ré e toma distância para outra pancada
+		if lv.gate != null and not lv.gate.is_broken() and absf(v.global_position.x - lv.gate.global_position.x) < 60.0 and v.speed_along < 25.0 and backing <= 0:
+			backing = 50
+		if backing > 0:
+			backing -= 3
+			want = ["frear"]
 		if not v.is_grounded():
 			var slope: float = lv.terrain.normal_at(v.global_position.x + v.linear_velocity.x * 0.25).angle() + PI * 0.5
 			var err := wrapf(rot - slope, -PI, PI)
@@ -635,7 +656,7 @@ func _autopilot_run(levels: Dictionary) -> Dictionary:
 				Input.action_press(a)
 			else:
 				Input.action_release(a)
-		if v.boost_max > 0.0 and v.is_grounded() and absf(rot) < 0.5 and v.speed_along < float(v.profile["max_speed"]) * 0.9:
+		if backing <= 0 and v.boost_max > 0.0 and v.is_grounded() and absf(rot) < 0.5 and v.speed_along < float(v.profile["max_speed"]) * 0.9:
 			Input.action_press("propulsor")
 		else:
 			Input.action_release("propulsor")
@@ -643,13 +664,14 @@ func _autopilot_run(levels: Dictionary) -> Dictionary:
 	var out := {"outcome": result[0].get("outcome", ""), "distance": lv.distance_m(), "crashed": v.is_crashed,
 		"destroyed": v.is_destroyed, "integrity": v.integrity_frac(), "msg": result[0].get("reason", ""),
 		"y_gap": v.global_position.y - lv.terrain.height_at(v.global_position.x),
-		"ramps": _first_ramps(lv, 6), "x": v.global_position.x, "time": n / 60.0}
+		"ramps": _first_ramps(lv, 6), "x": v.global_position.x, "time": n / 60.0,
+		"archives": lv.archives_got.size(), "gate": lv.gate.hp_frac() if lv.gate != null else -1.0}
 	await clear_screen()
 	return out
 
 
 func _test_autopilot() -> void:
-	section("piloto automático no Ato I")
+	section("piloto automático no trecho 1")
 	var factory := await _autopilot_run({})
 	var ramps: Array = factory["ramps"]
 	var passed := 0
@@ -662,7 +684,7 @@ func _test_autopilot() -> void:
 		"carro de fábrica não explode nas primeiras rampas (%.0f%% de integridade)" % (float(factory["integrity"]) * 100.0))
 	check(passed >= 2, "carro de fábrica passa das 2 primeiras rampas (%d)" % passed)
 	check(float(factory["distance"]) >= 300.0 and float(factory["distance"]) < Balance.ACT1_LENGTH_M,
-		"carro de fábrica vai longe mas não termina o Ato I na primeira (%d m)" % int(factory["distance"]))
+		"carro de fábrica vai longe mas não termina o trecho 1 na primeira (%d m)" % int(factory["distance"]))
 	var mid := {&"motor": 2, &"transmissao": 2, &"pneus": 2, &"tanque": 2}
 	var upgraded := await _autopilot_run(mid)
 	print("  carro com upgrades nível 2: %d m, %s" % [int(upgraded["distance"]), upgraded["outcome"]])
@@ -674,18 +696,18 @@ func _test_autopilot() -> void:
 	var maxed := await _autopilot_run(full)
 	print("  carro completo: %d m, %s, integridade %.0f%%, destruído %s, capotou %s, %s, gap %.0f" % [int(maxed["distance"]), maxed["outcome"],
 		float(maxed["integrity"]) * 100.0, maxed["destroyed"], maxed["crashed"], maxed["msg"], maxed["y_gap"]])
-	check(maxed["outcome"] == "complete", "carro com tudo no máximo termina o Ato I (%d m)" % int(maxed["distance"]))
+	check(maxed["outcome"] == "complete", "carro com tudo no máximo termina o trecho 1 (%d m)" % int(maxed["distance"]))
 
 
 func _test_car_run() -> void:
-	section("corrida de carro no Ato I")
+	section("corrida de carro no trecho 1")
 	game.reset_state(TEST_SAVE)
 	game.state.intro_seen = true
 	await clear_screen()
 	game.start_phase("1")
 	await frames(20)
 	var lv: Node2D = game.level
-	check(lv != null and lv.phase_id == "1", "Ato I carregado pelo Game")
+	check(lv != null and lv.phase_id == "1", "trecho 1 carregado pelo Game")
 	var v: RigidBody2D = lv.avatar
 	# atropelar um infectado em velocidade
 	var z: Node2D = lv.infected[0]
@@ -954,7 +976,7 @@ func _test_garage() -> void:
 	g.run_button.emit_signal("pressed")
 	await frames(30)
 	var lv: Node2D = game.level
-	check(lv != null and lv.phase_id == "1", "Correr! inicia o Ato I")
+	check(lv != null and lv.phase_id == "1", "Correr! inicia o trecho 1")
 	var v: RigidBody2D = lv.avatar
 	check(v.boost_max > 0.0, "carro chega com propulsor")
 	var z: Node2D = lv.infected[0]
@@ -1030,7 +1052,7 @@ func _test_flow() -> void:
 	check(game.current.get_script() == load("res://ui/garage.gd"), "Continuar vai direto à garagem")
 	game.current.run_button.emit_signal("pressed")
 	await frames(5)
-	check(game.level != null and game.level.phase_id == "1", "garagem → Ato I")
+	check(game.level != null and game.level.phase_id == "1", "garagem → trecho 1")
 	game.goto_settings()
 	await frames(2)
 	check(game.state.settings["locale"] == "auto", "idioma começa automático (idioma do celular)")
@@ -1045,6 +1067,81 @@ func _test_flow() -> void:
 	game.current._cycle("locale")
 	game.current._cycle("resolution")
 	check(TranslationServer.get_locale().begins_with("pt"), "volta ao português")
+	await clear_screen()
+
+
+func _test_climb() -> void:
+	section("a escalada: trechos, arquivos, portão e final")
+	await clear_screen()
+	game.reset_state(TEST_SAVE)
+	game.state.intro_seen = true
+	game.goto_garage()
+	await frames(3)
+	check(game.current.next_button.disabled and game.current.prev_button.disabled, "no começo só o trecho 1 está liberado")
+	game._on_level_finished({"phase": "1", "outcome": "complete", "reason": "", "distance_m": 1500.0, "kills": 10, "crates": 2, "archives": ["1-1", "1-3"]})
+	await frames(2)
+	check(game.state.stretch == 2 and game.state.archives == ["1-1", "1-3"], "vencer o trecho 1 libera o 2 e guarda os arquivos")
+	check(int(game.last_result.get("bonus", 0)) == game.STRETCH_BONUS, "prêmio de chegada na primeira vez")
+	var scrap_before: int = game.state.scrap
+	game._on_level_finished({"phase": "1", "outcome": "complete", "reason": "", "distance_m": 1500.0, "kills": 0, "crates": 0, "archives": []})
+	check(int(game.last_result.get("bonus", 0)) == 0 and game.state.scrap == scrap_before + 750, "vencer de novo não paga prêmio")
+	game.after_summary(true)
+	await frames(2)
+	check(game.current.get_script() == load("res://ui/story_card.gd") and game.current.title == tr("Vale dos Esporos"), "cartela do caminho seguinte")
+	game.current._go()
+	await frames(3)
+	check(game.current.get_script() == load("res://ui/garage.gd") and game.selected_id() == "2", "garagem já no trecho novo")
+	game.current._cycle(-1)
+	check(game.selected_id() == "1", "‹ volta a um trecho liberado")
+	game.current._cycle(5)
+	check(game.selected_id() == "2", "› não passa do trecho liberado")
+	game.current.run_button.emit_signal("pressed")
+	await frames(5)
+	check(game.level != null and game.level.phase_id == "2", "Correr! vai para o trecho escolhido")
+	# arquivo: encostar pega; já achado não conta de novo
+	var lv: Node2D = game.level
+	var v: RigidBody2D = lv.avatar
+	check(lv.archive_items.size() == 4, "4 arquivos no trecho")
+	var it: Dictionary = lv.archive_items[2]
+	PhysicsServer2D.body_set_state(v.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(0.0, it["pos"]))
+	v.ignore_impacts(10)
+	await frames(3)
+	check(lv.archives_got == [it["id"]], "encostar no arquivo pega (%s)" % str(lv.archives_got))
+	await clear_screen()
+	# portão do Setor 4
+	game.state.set_stretch(6)
+	lv = await load_level("6")
+	check(lv.gate != null and not lv.gate.is_broken(), "o último trecho tem o portão do Setor 4")
+	check(lv.goal_x > lv.gate.global_position.x, "o fim do trecho fica depois do portão")
+	lv.gate.hit(200.0)
+	check(lv.gate.hp_frac() < 1.0 and not lv.gate.is_broken(), "uma pancada amassa mas não abre")
+	lv.gate.hit(60.0)
+	check(lv.gate.hp_frac() > 0.0 and lv.gate.hp_frac() < 0.8, "pancada fraca quase não conta")
+	for i in 4:
+		lv.gate.hit(400.0)
+	check(lv.gate.is_broken(), "pancadas fortes arrombam o portão")
+	await clear_screen()
+	# final pelo número de arquivos
+	game.state.archives.clear()
+	game._on_level_finished({"phase": "6", "outcome": "complete", "reason": "", "distance_m": 2000.0, "kills": 0, "crates": 0, "archives": []})
+	check(game.state.campaign_done, "vencer o portão termina a subida")
+	game.after_summary(true)
+	await frames(2)
+	check(game.current.title == tr("Final: Os Discos"), "com poucos arquivos, o final padrão")
+	for id in Archives.ids():
+		game.state.add_archive(id)
+	game.show_ending()
+	await frames(2)
+	check(game.current.title == tr("Final: A Primeira Esperança"), "com 20 ou mais arquivos, o final verdadeiro")
+	game.goto_menu()
+	await frames(3)
+	check(not game.current.buttons["livre"].disabled and not game.current.buttons["arquivo"].disabled, "Modo Livre e Arquivo liberados depois do final")
+	game.goto_archive()
+	await frames(3)
+	check(game.current.get_script() == load("res://ui/archive_screen.gd") and game.current.entry_buttons.size() == 24, "Arquivo Soviético lista os 24")
+	game.go_back()
+	await frames(3)
+	check(game.current.get_script() == load("res://ui/main_menu.gd"), "Voltar do arquivo vai ao menu")
 	await clear_screen()
 
 
