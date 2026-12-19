@@ -67,6 +67,7 @@ func _run() -> void:
 	await _test_hud_and_console_ui()
 	await _test_flow()
 	await _test_climb()
+	await _test_convoy()
 	await _test_touch()
 	await _test_settings_and_about()
 	SaveSystem.erase(TEST_SAVE)
@@ -474,6 +475,7 @@ func load_level(id: String, levels: Dictionary = {}, settings: Dictionary = {"go
 	await clear_screen()
 	var lv: Node2D = load("res://game/level.gd").new()
 	lv.setup(id, levels, settings)
+	lv.horde_ahead = 2500.0  # testes mexem nos primeiros infectados logo de cara
 	root.add_child(lv)
 	game.current = lv
 	game.level = lv
@@ -743,7 +745,11 @@ func _test_car_run() -> void:
 	await frames(120)
 	game.current._continue()
 	await frames(3)
-	check(game.current.get_script() == load("res://ui/garage.gd"), "resumo volta para a garagem")
+	check(game.current.get_script() == load("res://ui/story_card.gd") and game.current.title == tr("Noite do dia %d") % 1, "resumo leva à noite do dia 1")
+	check(game.state.day == 2 and game.current.body.contains(tr("Sobreviventes no comboio: %d") % game.state.survivors), "a noite conta o dia e os sobreviventes")
+	game.current._go()
+	await frames(3)
+	check(game.current.get_script() == load("res://ui/garage.gd"), "a noite volta ao acampamento")
 	# capotar (teto no chão) encerra a corrida
 	game.start_phase("1")
 	await frames(20)
@@ -1044,7 +1050,10 @@ func _test_flow() -> void:
 	check(game.current.body.contains("4625 kHz") and game.current.body.contains("Kaelen"), "cartela fala de Kaelen e do rádio 4625 kHz")
 	game.current._go()
 	await frames(3)
-	check(game.current.get_script() == load("res://ui/garage.gd") and game.state.intro_seen, "cartela leva à garagem do carro")
+	check(game.current.get_script() == load("res://ui/difficulty_screen.gd") and game.state.intro_seen, "cartela leva à escolha da dureza")
+	game.current._pick("cruel")
+	await frames(3)
+	check(game.current.get_script() == load("res://ui/garage.gd") and game.state.difficulty == "cruel", "dureza escolhida, vai ao acampamento")
 	game.goto_menu()
 	await frames(2)
 	game.start_game()
@@ -1086,6 +1095,9 @@ func _test_climb() -> void:
 	game._on_level_finished({"phase": "1", "outcome": "complete", "reason": "", "distance_m": 1500.0, "kills": 0, "crates": 0, "archives": []})
 	check(int(game.last_result.get("bonus", 0)) == 0 and game.state.scrap == scrap_before + 750, "vencer de novo não paga prêmio")
 	game.after_summary(true)
+	await frames(2)
+	check(game.current.get_script() == load("res://ui/story_card.gd") and game.state.convoy_posto == "2-0", "de noite o comboio sobe até o começo do trecho 2")
+	game.current._go()
 	await frames(2)
 	check(game.current.get_script() == load("res://ui/story_card.gd") and game.current.title == tr("Vale dos Esporos"), "cartela do caminho seguinte")
 	game.current._go()
@@ -1142,6 +1154,81 @@ func _test_climb() -> void:
 	game.go_back()
 	await frames(3)
 	check(game.current.get_script() == load("res://ui/main_menu.gd"), "Voltar do arquivo vai ao menu")
+	await clear_screen()
+
+
+func _test_convoy() -> void:
+	section("comboio, água e postos")
+	var c := CampaignState.new()
+	check(c.day == 1 and c.convoy_posto == "1-0" and c.survivors == CampaignState.START_SURVIVORS, "começa no dia 1, na cidade")
+	check(PhaseDefs.postos("1").size() >= 3 and PhaseDefs.total_m() >= 28000.0, "trechos longos com postos (%d km)" % int(PhaseDefs.total_m() / 1000.0))
+	var gaps_ok := true
+	for id in PhaseDefs.ORDER:
+		var ps: Array = PhaseDefs.postos(id)
+		ps.append(float(PhaseDefs.get_phase(id)["length_m"]))
+		for k in range(1, ps.size()):
+			gaps_ok = gaps_ok and float(ps[k]) - float(ps[k - 1]) <= 1650.0
+	check(gaps_ok, "nenhum pedaço entre postos passa de 1,65 km (o tanque cheio aguenta)")
+	check(not c.can_start_from("1-1"), "posto não liberado não serve de largada")
+	c.free_posto("1-1")
+	check(not c.can_start_from("1-1"), "posto acima do comboio só serve no dia seguinte")
+	var rep: Dictionary = c.end_day()
+	check(c.day == 2 and c.convoy_posto == "1-1" and c.start_posto == "1-1" and rep["convoy_to"] == "1-1", "de noite o comboio sobe até o posto liberado")
+	check(is_equal_approx(c.water_m, CampaignState.WATER_START_M + c.water_rate()), "a água sobe %d m por dia (Normal)" % int(c.water_rate()))
+	c.water_m = c.convoy_m() - 100.0
+	rep = c.end_day()
+	check(int(rep["lost"]) == CampaignState.LOSS_PER_NIGHT and c.survivors == CampaignState.START_SURVIVORS - CampaignState.LOSS_PER_NIGHT, "água no acampamento custa sobreviventes")
+	check(c.water_m < c.convoy_m() and not c.campaign_lost, "no Normal a água para no acampamento e a subida segue")
+	c.set_difficulty("cruel")
+	rep = c.end_day()
+	check(rep["game_over"] and c.campaign_lost, "no Cruel a água leva o comboio")
+	var t := CampaignState.new()
+	t.set_difficulty("tranquila")
+	t.end_day()
+	check(is_equal_approx(t.water_m, CampaignState.WATER_START_M), "no Tranquilo a água não sobe")
+	# save
+	var d := CampaignState.new()
+	d.free_posto("2-0")
+	d.free_posto("2-1")
+	d.end_day()
+	d.add_mark(1234.0)
+	var back: RefCounted = CampaignState.from_dict(JSON.parse_string(JSON.stringify(d.to_dict())))
+	check(back.day == 2 and back.convoy_posto == "2-1" and back.postos.size() == d.postos.size() and back.marks == [1234.0] and is_equal_approx(back.water_m, d.water_m), "dia, comboio, postos, água e cruzes vão para o save")
+	var old: RefCounted = CampaignState.from_dict({"stretch": 3, "runs": 4})
+	check(old.posto_free("3-0") and old.convoy_posto == "3-0", "save antigo: o comboio já está no trecho alcançado")
+	# na fase: posto reabastece e é liberado; largar de um posto
+	await clear_screen()
+	game.reset_state(TEST_SAVE)
+	game.state.intro_seen = true
+	var lv: Node2D = load("res://game/level.gd").new()
+	lv.setup("1", {}, {"gore": true}, float(PhaseDefs.postos("1")[1]), -INF)
+	root.add_child(lv)
+	game.current = lv
+	game.level = lv
+	await frames(20)
+	check(absf(lv.avatar.global_position.x - (lv.START_X + float(PhaseDefs.postos("1")[1]) * 10.0)) < 30.0, "larga do posto escolhido")
+	check(lv.distance_m() < 5.0, "a distância conta a partir da largada")
+	var nxt: Dictionary = lv.posto_items[1]
+	lv.avatar.fuel = 1.0
+	PhysicsServer2D.body_set_state(lv.avatar.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(0.0, Vector2(float(nxt["x"]) + 4.0, lv.terrain.height_at(float(nxt["x"]) + 4.0) - 30.0)))
+	lv.avatar.ignore_impacts(10)
+	await frames(4)
+	check(lv.avatar.fuel >= lv.avatar.fuel_max - 1.0 and lv.postos_got == [nxt["id"]], "passar pelo posto enche o tanque e o libera")
+	check(lv.infected.size() < int(lv.phase["infected"]), "a horda nasce aos poucos (%d de %d)" % [lv.infected.size(), int(lv.phase["infected"])])
+	await clear_screen()
+	# mapa da montanha
+	game.goto_map()
+	await frames(3)
+	var arch := 0
+	for it: Dictionary in game.current.items:
+		if it["kind"] == "arquivo":
+			arch += 1
+	check(game.current.get_script() == load("res://ui/mountain_map.gd") and arch == 24, "o mapa mostra os 24 arquivos")
+	var hint: String = game.current.archive_hint(game.current.archives_of("2")[3])
+	check(hint.contains(tr("só com propulsor").substr(0, 6)) or hint.length() > 10, "arquivo que falta tem dica (%s)" % hint)
+	game.current.back_button.emit_signal("pressed")
+	await frames(3)
+	check(game.current.get_script() == load("res://ui/garage.gd"), "do mapa volta ao acampamento")
 	await clear_screen()
 
 

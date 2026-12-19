@@ -85,13 +85,30 @@ var _max_x := START_X
 var archive_items: Array = []
 var archives_got: Array = []
 var gate: StaticBody2D  # portão do Setor 4 (só no último trecho)
+## de onde a tentativa larga (m desde o começo do trecho: um posto liberado)
+var start_m := 0.0
+var start_x := START_X
+## Postos de gasolina do trecho: {id, x, k, free (já liberado), got (nesta tentativa)}
+var posto_items: Array = []
+var postos_got: Array = []
+## Onde está a água (x do mundo; -INF = longe, lá embaixo)
+var water_x := -INF
+## infectados ainda por criar (x em ordem): só nascem perto do carro
+var _horde_queue: Array = []
+var _horde_next := 0
+var posto_layer: Node2D
+var horde_ahead := 900.0  # px à frente do carro em que um infectado nasce
+const HORDE_BEHIND := 1400.0  # px atrás do carro em que ele some
 
 
-func setup(id: String, upgrade_levels: Dictionary = {}, game_settings: Dictionary = {}) -> void:
+func setup(id: String, upgrade_levels: Dictionary = {}, game_settings: Dictionary = {}, from_m: float = 0.0, water_abs_m: float = -INF) -> void:
 	phase_id = id
 	phase = PhaseDefs.get_phase(id)
 	levels = upgrade_levels
 	settings = game_settings
+	start_m = from_m
+	if water_abs_m > -1e8:
+		water_x = START_X + (water_abs_m - PhaseDefs.start_m(id)) * Balance.PX_PER_M
 
 
 func _ready() -> void:
@@ -111,6 +128,8 @@ func _ready() -> void:
 	add_child(terrain)
 	terrain.build(result, style)
 	goal_x = START_X + float(phase["length_m"]) * Balance.PX_PER_M
+	start_x = START_X + clampf(start_m, 0.0, float(phase["length_m"]) - 200.0) * Balance.PX_PER_M
+	_max_x = start_x
 	var cm := CanvasModulate.new()
 	var night: float = phase["night"]
 	cm.color = Color(1, 1, 1).lerp(Color(0.32, 0.36, 0.48), night)
@@ -129,6 +148,16 @@ func _ready() -> void:
 	props.z_index = 2
 	add_child(props)
 	props.hit.connect(_on_prop_hit)
+	_spawn_postos()
+	var pl := PostoLayer.new()
+	posto_layer = pl
+	pl.level = self
+	pl.z_index = 0
+	add_child(pl)
+	var water := WaterLayer.new()
+	water.level = self
+	water.z_index = 6
+	add_child(water)
 	_spawn_crates()
 	_spawn_props()
 	_spawn_avatar()
@@ -166,17 +195,19 @@ func _ready() -> void:
 	touch.visible = game != null and game.touch_controls_enabled()
 	hud.touch_layout = touch.visible
 	var hint: String = phase["touch_hint"] if touch.visible and phase.has("touch_hint") else phase.get("hint", phase.get("subtitle", ""))
+	if start_m > 1.0:
+		hint = tr("Largando do posto a %d m") % int(start_m)
 	hud.show_message(tr(phase["title"]) + "\n" + tr(hint), 5.0)
 
 
 func _spawn_avatar() -> void:
-	var y := terrain.height_at(START_X)
+	var y := terrain.height_at(start_x)
 	var prof := RideProfiles.build(phase["mode"], levels)
 	var v := VehicleScript.new()
 	v.setup(prof)
 	v.ramp_lips = terrain.ramps
 	v.ramp_len = terrain.ramp_len
-	v.position = Vector2(START_X, y - float(prof["ride_height"]) - 2.0)
+	v.position = Vector2(start_x, y - float(prof["ride_height"]) - 2.0)
 	v.crashed.connect(_on_crashed)
 	v.landed.connect(_on_landed)
 	v.damaged.connect(_on_damaged)
@@ -191,18 +222,73 @@ func _spawn_avatar() -> void:
 	add_child(avatar)
 
 
+## A horda do trecho inteiro é sorteada no começo (sempre igual), mas cada
+## infectado só vira nó quando a câmera chega perto: um trecho de 6 km tem
+## ~300, e o celular não aguenta todos vivos de uma vez.
 func _spawn_infected() -> void:
 	var count: int = phase["infected"]
-	var pts: PackedVector2Array = terrain.points
 	for i in count:
 		var x := lerpf(START_X + 260.0, goal_x - 60.0, (i + _rng.randf_range(0.1, 0.9)) / maxf(count, 1))
+		var seed := _rng.randi()
+		if x > start_x + 260.0:
+			_horde_queue.append([x, seed])
+	_update_horde()
+
+
+func _update_horde() -> void:
+	var ax := avatar.global_position.x
+	while _horde_next < _horde_queue.size() and float(_horde_queue[_horde_next][0]) < ax + horde_ahead:
+		var q: Array = _horde_queue[_horde_next]
+		_horde_next += 1
+		var zr := RandomNumberGenerator.new()
+		zr.seed = int(q[1])
 		var z := InfectedScript.new()
-		z.setup(pts, x, _rng, float(phase.get("uniform", 0.0)))
+		z.setup(terrain.points, float(q[0]), zr, float(phase.get("uniform", 0.0)))
 		z.target = avatar
 		z.gore = gore
 		z.splattered.connect(add_decal)
 		add_child(z)
 		infected.append(z)
+	# os que ficaram muito para trás saem da árvore
+	if _hud_tick % 30 == 0:
+		var keep: Array = []
+		for z in infected:
+			if not is_instance_valid(z):
+				continue
+			if z.global_position.x < ax - HORDE_BEHIND:
+				z.queue_free()
+			else:
+				keep.append(z)
+		infected = keep
+
+
+## Postos de gasolina abandonados: chegar a um reabastece e o libera.
+func _spawn_postos() -> void:
+	var game := get_node_or_null("/root/Game")
+	var list := PhaseDefs.postos(phase_id)
+	for k in list.size():
+		if k == 0:
+			continue
+		var x := START_X + float(list[k]) * Balance.PX_PER_M
+		var pid := PhaseDefs.posto_id(phase_id, k)
+		var was_free: bool = game != null and game.state.posto_free(pid)
+		posto_items.append({"id": pid, "k": k, "x": x, "free": was_free, "got": x <= start_x + 1.0})
+
+
+func _check_postos() -> void:
+	var x := avatar.global_position.x
+	for it: Dictionary in posto_items:
+		if it["got"] or x < float(it["x"]):
+			continue
+		it["got"] = true
+		posto_layer.queue_redraw()
+		avatar.refill()
+		if not it["free"]:
+			postos_got.append(it["id"])
+			hud.show_message(tr("Posto liberado!") + "\n" + tr("Tanque cheio. O comboio chega aqui amanhã."), 3.0)
+		else:
+			hud.show_message(tr("Posto") + "\n" + tr("Tanque cheio."), 2.0)
+		_play_sfx("buy")
 
 
 func _near_ramp(x: float, clear: float = RAMP_CLEAR) -> bool:
@@ -226,7 +312,7 @@ func _spawn_debris() -> void:
 	for i in count:
 		var x := lerpf(START_X + 900.0, goal_x - 80.0, (i + _rng.randf_range(0.2, 0.8)) / maxf(count, 1))
 		var n: Vector2 = terrain.normal_at(x)
-		if _near_ramp(x, 200.0) or n.x < -0.12:  # nada de obstáculo em subida forte
+		if _near_ramp(x, 200.0) or n.x < -0.12 or x < start_x + 300.0:  # nada de obstáculo em subida forte
 			continue
 		var d := DebrisScript.new()
 		d.setup(Vector2(x, terrain.height_at(x)), atan2(n.x, -n.y), i, true)
@@ -240,7 +326,8 @@ func _spawn_crates() -> void:
 		var x := lerpf(START_X + 300.0, goal_x - 100.0, (i + _rng.randf_range(0.1, 0.9)) / maxf(count, 1))
 		if _near_ramp(x):
 			x = _clear_of_ramps(x)
-		crates.append(props.add("madeira", x))
+		if x > start_x + 200.0:
+			crates.append(props.add("madeira", x))
 
 
 ## Barris, pneus, vidraças e cercas espalhados longe das rampas.
@@ -252,33 +339,47 @@ func _spawn_props() -> void:
 			var x := lerpf(START_X + 360.0, goal_x - 120.0, (i + _rng.randf_range(0.1, 0.9)) / maxf(count, 1))
 			if _near_ramp(x):
 				x = _clear_of_ramps(x)
-			if x < goal_x - 60.0:
+			if x < goal_x - 60.0 and x > start_x + 200.0:
 				props.add(mat, x)
 
 
-## 4 Arquivos Soviéticos por trecho: o 1º no chão, perto do meio; os outros
-## no alto, logo depois do lábio de uma rampa (só pega quem salta direito); o
-## último mais alto, para o propulsor. Os já achados aparecem apagados.
+## 4 Arquivos Soviéticos por trecho (posições em archive_layout).
 func _spawn_archives() -> void:
 	var game := get_node_or_null("/root/Game")
-	var list := Archives.of_stretch(phase_id)
-	var ramps: Array = Array(terrain.ramps)
+	for a: Dictionary in archive_layout(phase_id, terrain.points, terrain.ramps):
+		var taken: bool = game != null and game.state.has_archive(a["id"])
+		archive_items.append({"id": a["id"], "pos": a["pos"], "taken": taken, "got": false})
+
+
+## Onde ficam os 4 Arquivos Soviéticos do trecho: o 1º no chão, perto do meio;
+## os outros no alto, logo depois do lábio de uma rampa (só pega quem salta
+## direito); o último mais alto, para o propulsor. Estático para o Mapa da
+## Montanha mostrar onde estão sem montar a fase.
+static func archive_layout(id: String, pts: PackedVector2Array, ramp_xs: PackedFloat32Array) -> Array:
+	var list := Archives.of_stretch(id)
+	var ramps: Array = Array(ramp_xs)
 	ramps.sort()
+	var goal := START_X + float(PhaseDefs.get_phase(id)["length_m"]) * Balance.PX_PER_M
+	var out: Array = []
 	for k in list.size():
-		var id: String = list[k][0]
 		var pos: Vector2
+		var ramp_n := -1
 		if k == 0 or ramps.is_empty():
-			var x := _clear_of_ramps(lerpf(START_X, goal_x, 0.45))
-			pos = Vector2(x, terrain.height_at(x) - 14.0)
+			var x := lerpf(START_X, goal, 0.45)
+			var guard := 0
+			while guard < 20 and ramps.any(func(r: float) -> bool: return x > r - RAMP_CLEAR and x < r + RAMP_CLEAR * 1.6):
+				x += 40.0
+				guard += 1
+			pos = Vector2(x, TerrainGen.height_at(pts, x) - 14.0)
 		else:
 			var ri := clampi(int(round(float(k) / list.size() * ramps.size())), 0, ramps.size() - 1)
 			var r: float = ramps[ri]
-			var lip_y := terrain.height_at(r)
+			ramp_n = ri + 1
 			# 2º: no voo normal; 3º: só com velocidade; 4º: só com propulsor
 			var lift: float = [0.0, 34.0, 62.0, 100.0][k]
-			pos = Vector2(r + 40.0 + 14.0 * k, lip_y - lift)
-		var taken: bool = game != null and game.state.has_archive(id)
-		archive_items.append({"id": id, "pos": pos, "taken": taken, "got": false})
+			pos = Vector2(r + 40.0 + 14.0 * k, TerrainGen.height_at(pts, r) - lift)
+		out.append({"id": list[k][0], "pos": pos, "k": k, "ramp": ramp_n, "m": Balance.to_meters(pos.x - START_X)})
+	return out
 
 
 func _spawn_gate() -> void:
@@ -376,7 +477,7 @@ func refill_fuel() -> void:
 func distance_m() -> float:
 	if avatar != null:
 		_max_x = maxf(_max_x, avatar.global_position.x)
-	return maxf(Balance.to_meters(_max_x - START_X), 0.0)
+	return maxf(Balance.to_meters(_max_x - start_x), 0.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -391,6 +492,8 @@ func _physics_process(delta: float) -> void:
 		_update_gun(delta)
 		_update_scrape(delta)
 		_pick_archives()
+		_check_postos()
+		_update_horde()
 		_check_goal_and_fail(delta)
 	elif _end_timer > 0.0:
 		_end_timer -= delta
@@ -635,6 +738,10 @@ func _check_goal_and_fail(delta: float) -> void:
 	if avatar.global_position.y > terrain.height_at(x) + 300.0:
 		_run_over("Você caiu!")
 		return
+	# de ré para dentro da enchente
+	if water_x > -1e8 and x < water_x and avatar.global_position.y > terrain.height_at(clampf(water_x, START_X, goal_x)) + 6.0:
+		_run_over("A enchente levou o carro!")
+		return
 	# sem combustível: acaba quando o carro para ou fica só balançando num vale
 	# sem avançar mais que o ponto mais longe já alcançado
 	if avatar.fuel <= 0.0 and not god:
@@ -668,6 +775,8 @@ func _emit_finished() -> void:
 	finished.emit({
 		"phase": phase_id, "outcome": _outcome, "reason": _reason, "distance_m": distance_m(),
 		"kills": kills, "crates": crates_broken, "archives": archives_got.duplicate(),
+		"postos": postos_got.duplicate(), "start_m": start_m,
+		"end_m": Balance.to_meters(clampf(avatar.global_position.x, START_X, goal_x) - START_X),
 	})
 
 
@@ -771,6 +880,83 @@ func _scrap_now() -> int:
 	var game := get_node_or_null("/root/Game")
 	var base: int = game.state.scrap if game != null else 0
 	return base + Balance.run_reward(distance_m(), kills, crates_broken)
+
+
+## A água das chuvas, subindo pela estrada atrás do carro.
+class WaterLayer extends Node2D:
+	var level: Node2D
+
+	func _process(_d: float) -> void:
+		if level.water_x > -1e8:
+			queue_redraw()
+
+	func _draw() -> void:
+		var wx: float = level.water_x
+		if wx < -1e8:
+			return
+		var cam: Vector2 = level.camera.global_position
+		if wx < cam.x - 520.0:
+			return
+		var t: TerrainScript = level.terrain
+		var y := t.height_at(clampf(wx, t.points[0].x, t.end_x()))
+		var left := cam.x - 520.0
+		var right := cam.x + 520.0
+		var now := Time.get_ticks_msec() * 0.001
+		# a água só enche o que está abaixo do nível dela: entre a superfície e o chão
+		var x := left
+		var run := PackedVector2Array()
+		var ground := PackedVector2Array()
+		while x <= right + 8.0:
+			var g := t.height_at(clampf(x, t.points[0].x, t.end_x()))
+			if g > y:
+				run.append(Vector2(x, y + sin(x * 0.05 + now * 2.2) * 1.4 + sin(x * 0.13 - now * 3.1) * 0.7))
+				ground.append(Vector2(x, g + 2.0))
+			elif run.size() > 0:
+				_fill(run, ground)
+				run = PackedVector2Array()
+				ground = PackedVector2Array()
+			x += 8.0
+		if run.size() > 0:
+			_fill(run, ground)
+
+	func _fill(surface: PackedVector2Array, ground: PackedVector2Array) -> void:
+		if surface.size() < 2:
+			return
+		var poly := surface.duplicate()
+		for i in range(ground.size() - 1, -1, -1):
+			poly.append(ground[i])
+		draw_colored_polygon(poly, Color(0.16, 0.24, 0.3, 0.82))
+		draw_polyline(surface, Color(0.55, 0.68, 0.74, 0.8), 1.5)
+
+
+## Postos de gasolina abandonados (atrás do carro, na frente do fundo).
+class PostoLayer extends Node2D:
+	var level: Node2D
+
+	func _draw() -> void:
+		var font := ThemeDB.fallback_font
+		for it: Dictionary in level.posto_items:
+			var x: float = it["x"]
+			var g: float = level.terrain.height_at(x)
+			var lit: bool = it["free"] or it["got"]
+			var metal := Color("5a5f66")
+			# cobertura em dois pilares
+			draw_rect(Rect2(x - 46, g - 64, 4, 64), metal)
+			draw_rect(Rect2(x + 30, g - 64, 4, 64), metal)
+			draw_rect(Rect2(x - 56, g - 72, 100, 10), Color("7a2e22"))
+			draw_rect(Rect2(x - 56, g - 63, 100, 2), Color("3a2a24"))
+			# bomba
+			draw_rect(Rect2(x - 10, g - 26, 14, 26), Color("8a8f7a"))
+			draw_rect(Rect2(x - 8, g - 22, 10, 7), Color("2b2f36"))
+			draw_line(Vector2(x + 4, g - 18), Vector2(x + 10, g - 8), Color("2b2f36"), 1.5)
+			# placa alta
+			draw_rect(Rect2(x + 56, g - 92, 3, 92), metal)
+			var sign_col := P.SPORE_AMBER if lit else Color("6b6f75")
+			draw_rect(Rect2(x + 40, g - 110, 36, 18), Color("1d2026"))
+			draw_rect(Rect2(x + 40, g - 110, 36, 18), sign_col, false, 1.0)
+			draw_string(font, Vector2(x + 42, g - 97), "БЕНЗИН", HORIZONTAL_ALIGNMENT_LEFT, 32, 7, sign_col)
+			if lit:
+				draw_circle(Vector2(x - 6, g - 74), 2.0, P.SPORE_AMBER)
 
 
 class FxLayer extends Node2D:

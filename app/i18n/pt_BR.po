@@ -213,6 +213,48 @@ msgstr "O rádio chia: 4625 kHz... Monte Kholodny... Setor 4."
 msgid "Use a sucata para melhorar o carro e suba a serra."
 msgstr "Use a sucata para melhorar o carro e suba a serra."
 
+msgid "começo"
+msgstr "começo"
+
+msgid "posto a %d m"
+msgstr "posto a %d m"
+
+msgid "A água levou o comboio"
+msgstr "A água levou o comboio"
+
+msgid "Na noite do dia %d, a enchente alcançou o acampamento."
+msgstr "Na noite do dia %d, a enchente alcançou o acampamento."
+
+msgid "Os caminhões não tinham para onde subir."
+msgstr "Os caminhões não tinham para onde subir."
+
+msgid "A Escalada recomeça da cidade."
+msgstr "A Escalada recomeça da cidade."
+
+msgid "O comboio subiu até %s."
+msgstr "O comboio subiu até %s."
+
+msgid "O comboio passou a noite no mesmo acampamento."
+msgstr "O comboio passou a noite no mesmo acampamento."
+
+msgid "A chuva deu trégua: a água não subiu."
+msgstr "A chuva deu trégua: a água não subiu."
+
+msgid "A água chegou ao acampamento: %d sobreviventes se perderam."
+msgstr "A água chegou ao acampamento: %d sobreviventes se perderam."
+
+msgid "A água subiu e está a %.1f km do acampamento."
+msgstr "A água subiu e está a %.1f km do acampamento."
+
+msgid "O rádio avisa: subam, ou ela chega amanhã!"
+msgstr "O rádio avisa: subam, ou ela chega amanhã!"
+
+msgid "Sobreviventes no comboio: %d"
+msgstr "Sobreviventes no comboio: %d"
+
+msgid "Noite do dia %d"
+msgstr "Noite do dia %d"
+
 msgid "Próximo trecho: %s"
 msgstr "Próximo trecho: %s"
 
@@ -243,6 +285,12 @@ msgstr "Com 20 Arquivos Soviéticos, o rádio teria contado o resto."
 msgid "Arquivos Soviéticos: %d de %d"
 msgstr "Arquivos Soviéticos: %d de %d"
 
+msgid "Sobreviventes que chegaram: %d"
+msgstr "Sobreviventes que chegaram: %d"
+
+msgid "Dias: %d"
+msgstr "Dias: %d"
+
 msgid "Continua em DEAD PEAK: Rising Tide"
 msgstr "Continua em DEAD PEAK: Rising Tide"
 
@@ -254,6 +302,21 @@ msgstr "Todos os trechos ficam liberados na garagem para buscar os arquivos que 
 
 msgid "IGNF LAB"
 msgstr "IGNF LAB"
+
+msgid "Largando do posto a %d m"
+msgstr "Largando do posto a %d m"
+
+msgid "Posto liberado!"
+msgstr "Posto liberado!"
+
+msgid "Tanque cheio. O comboio chega aqui amanhã."
+msgstr "Tanque cheio. O comboio chega aqui amanhã."
+
+msgid "Posto"
+msgstr "Posto"
+
+msgid "Tanque cheio."
+msgstr "Tanque cheio."
 
 msgid "O portão cedeu!"
 msgstr "O portão cedeu!"
@@ -269,6 +332,9 @@ msgstr "Fim do trecho!"
 
 msgid "Você caiu!"
 msgstr "Você caiu!"
+
+msgid "A enchente levou o carro!"
+msgstr "A enchente levou o carro!"
 
 msgid "Sem combustível"
 msgstr "Sem combustível"
@@ -372,20 +438,56 @@ msgstr "Quase sempre no alto de um salto."
 msgid "comando (ajuda)"
 msgstr "comando (ajuda)"
 
-msgid "Correr!"
-msgstr "Correr!"
+msgid "Tranquila"
+msgstr "Tranquila"
+
+msgid "A água não sobe. Para subir no seu tempo e achar tudo."
+msgstr "A água não sobe. Para subir no seu tempo e achar tudo."
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "A água sobe 0,8 km de estrada por dia. Se alcançar o comboio, gente se perde, mas a subida continua."
+msgstr "A água sobe 0,8 km de estrada por dia. Se alcançar o comboio, gente se perde, mas a subida continua."
+
+msgid "Cruel"
+msgstr "Cruel"
+
+msgid "A água sobe 1,2 km por dia. Se alcançar o comboio, a subida recomeça da cidade."
+msgstr "A água sobe 1,2 km por dia. Se alcançar o comboio, a subida recomeça da cidade."
+
+msgid "As chuvas chegaram"
+msgstr "As chuvas chegaram"
+
+msgid "O comboio da Primeira Esperança só anda pela estrada que o seu carro abre. A cada dia a água sobe pela montanha."
+msgstr "O comboio da Primeira Esperança só anda pela estrada que o seu carro abre. A cada dia a água sobe pela montanha."
+
+msgid "Partir!"
+msgstr "Partir!"
 
 msgid "Menu"
 msgstr "Menu"
 
-msgid "Trecho %d de %d · %s"
-msgstr "Trecho %d de %d · %s"
+msgid "Mapa"
+msgstr "Mapa"
+
+msgid "Largada: %s"
+msgstr "Largada: %s"
 
 msgid "MÁX"
 msgstr "MÁX"
 
-msgid "GARAGEM"
-msgstr "GARAGEM"
+msgid "ACAMPAMENTO"
+msgstr "ACAMPAMENTO"
+
+msgid "Dia %d"
+msgstr "Dia %d"
+
+msgid "Sobreviventes %d"
+msgstr "Sobreviventes %d"
+
+msgid "Água a %.1f km"
+msgstr "Água a %.1f km"
 
 msgid "Arquivos %d/%d"
 msgstr "Arquivos %d/%d"
@@ -449,6 +551,60 @@ msgstr "Termine a subida para liberar"
 
 msgid "4625 kHz · Monte Kholodny"
 msgstr "4625 kHz · Monte Kholodny"
+
+msgid "Acampamento"
+msgstr "Acampamento"
+
+msgid "No chão, perto do meio do trecho"
+msgstr "No chão, perto do meio do trecho"
+
+msgid "No voo da %dª rampa"
+msgstr "No voo da %dª rampa"
+
+msgid "No alto da %dª rampa: precisa de velocidade"
+msgstr "No alto da %dª rampa: precisa de velocidade"
+
+msgid "Bem acima da %dª rampa: só com propulsor"
+msgstr "Bem acima da %dª rampa: só com propulsor"
+
+msgid "água amanhã"
+msgstr "água amanhã"
+
+msgid "MAPA DA MONTANHA"
+msgstr "MAPA DA MONTANHA"
+
+msgid "Monte Kholodny · carta 1:50 000"
+msgstr "Monte Kholodny · carta 1:50 000"
+
+msgid "Água a %.1f km do acampamento"
+msgstr "Água a %.1f km do acampamento"
+
+msgid "Sobe %.1f km por dia"
+msgstr "Sobe %.1f km por dia"
+
+msgid "O comboio está acampado aqui."
+msgstr "O comboio está acampado aqui."
+
+msgid "Liberado: toque em Partir! para largar daqui."
+msgstr "Liberado: toque em Partir! para largar daqui."
+
+msgid "Debaixo d'água."
+msgstr "Debaixo d'água."
+
+msgid "Acima do comboio: ele chega aqui amanhã."
+msgstr "Acima do comboio: ele chega aqui amanhã."
+
+msgid "Ainda não liberado: chegue até ele para reabastecer e trazer o comboio."
+msgstr "Ainda não liberado: chegue até ele para reabastecer e trazer o comboio."
+
+msgid "Arquivo que falta"
+msgstr "Arquivo que falta"
+
+msgid "Já está no Arquivo Soviético."
+msgstr "Já está no Arquivo Soviético."
+
+msgid "O fim da subida: arrombe o portão com o comboio inteiro."
+msgstr "O fim da subida: arrombe o portão com o comboio inteiro."
 
 msgid "Pausa"
 msgstr "Pausa"

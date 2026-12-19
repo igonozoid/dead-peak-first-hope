@@ -1,8 +1,9 @@
 extends Control
 ## Garagem (MAPA_TELAS.md §4): o carro em vista lateral à esquerda, 7 slots de
 ## upgrade à direita. Cada compra redesenha o carro na hora com as peças novas.
-## Em cima, o mapa da montanha com os trechos da subida; ‹ › escolhem em qual
-## trecho liberado correr.
+## É o acampamento do comboio: em cima, o dia, a água e os sobreviventes; o
+## mapinha da montanha abre o Mapa da Montanha; ‹ › escolhem de que posto
+## liberado largar.
 
 const P := preload("res://gfx/palette.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
@@ -23,6 +24,7 @@ var run_button: Button
 var prev_button: Button
 var next_button: Button
 var stretch_label: Label
+var map_button: Button
 var _focused: StringName = &"motor"
 var _flash := 0.0
 
@@ -65,12 +67,15 @@ func _ready() -> void:
 	stretch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stretch_label.add_theme_font_size_override("font_size", 10)
 	add_child(stretch_label)
-	run_button = UiTheme.button(tr("Correr!"), game.start_run, 140.0)
-	run_button.position = Vector2(486, 318)
+	run_button = UiTheme.button(tr("Partir!"), game.start_run, 130.0)
+	run_button.position = Vector2(496, 318)
 	add_child(run_button)
-	var back := UiTheme.button(tr("Menu"), game.goto_menu, 80.0)
+	var back := UiTheme.button(tr("Menu"), game.goto_menu, 70.0)
 	back.position = Vector2(330, 318)
 	add_child(back)
+	map_button = UiTheme.button(tr("Mapa"), game.goto_map, 80.0)
+	map_button.position = Vector2(408, 318)
+	add_child(map_button)
 	refresh()
 	slot_buttons[UpgradeDefs.SLOTS[0]].grab_focus()
 
@@ -84,18 +89,26 @@ func levels() -> Dictionary:
 
 
 func _cycle(step: int) -> void:
-	get_node("/root/Game").cycle_stretch(step)
+	get_node("/root/Game").cycle_start(step)
+	get_node("/root/Game").save()
 	refresh()
+
+
+func _gui_input(event: InputEvent) -> void:
+	# tocar no mapinha abre o Mapa da Montanha
+	if event is InputEventMouseButton and event.pressed and Rect2(96, 0, 210, 44).has_point(event.position):
+		get_node("/root/Game").goto_map()
+		accept_event()
 
 
 func refresh() -> void:
 	var st := state()
 	var game := get_node("/root/Game")
-	var id: String = game.selected_id()
-	var n := PhaseDefs.index_of(id)
-	stretch_label.text = tr("Trecho %d de %d · %s") % [n, PhaseDefs.count(), tr(PhaseDefs.get_phase(id)["title"])]
-	prev_button.disabled = n <= 1
-	next_button.disabled = n >= st.stretch
+	var options: Array = PhaseDefs.all_postos().filter(func(pid: String) -> bool: return st.can_start_from(pid))
+	var at := options.find(st.start_posto)
+	stretch_label.text = tr("Largada: %s") % game.posto_label(st.start_posto)
+	prev_button.disabled = at <= 0
+	next_button.disabled = at < 0 or at >= options.size() - 1
 	for slot in UpgradeDefs.SLOTS:
 		var lv: int = st.level_of(VEHICLE, slot)
 		var pips := ""
@@ -146,9 +159,19 @@ func _draw() -> void:
 		draw_line(Vector2(x, 0), Vector2(x, 270), Color("232831"), 1.0)
 	draw_rect(Rect2(0, 270, size.x, 90), Color("15181d"))
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(12, 24), tr("GARAGEM"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BONE)
-	draw_string(font, Vector2(0, 24), "$ %d" % state().scrap, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 14, P.SPORE_AMBER)
-	draw_string(font, Vector2(0, 24), tr("Arquivos %d/%d") % [state().archives.size(), Archives.LIST.size()],
+	var st := state()
+	draw_string(font, Vector2(12, 20), tr("ACAMPAMENTO"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.BONE)
+	draw_string(font, Vector2(12, 33), tr("Dia %d") % st.day, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, P.STEEL)
+	var line := tr("Sobreviventes %d") % st.survivors
+	var col := P.HUD_TEXT
+	if not st.campaign_done and st.difficulty != "tranquila":
+		var gap: float = st.water_gap_m()
+		line += "  ·  " + tr("Água a %.1f km") % (gap / 1000.0)
+		if gap < CampaignState.WATER_WARN_M:
+			col = P.DANGER
+	draw_string(font, Vector2(330, 34), line, HORIZONTAL_ALIGNMENT_LEFT, 296, 9, col)
+	draw_string(font, Vector2(0, 22), "$ %d" % state().scrap, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 14, P.SPORE_AMBER)
+	draw_string(font, Vector2(0, 22), tr("Arquivos %d/%d") % [state().archives.size(), Archives.LIST.size()],
 		HORIZONTAL_ALIGNMENT_RIGHT, size.x - 110, 9, P.SPORE_CYAN.darkened(0.1))
 	_draw_mountain(Rect2(104, 10, 190, 28))
 	var prof := RideProfiles.build(RideProfiles.CARRO, levels())
@@ -194,6 +217,11 @@ func _draw_mountain(r: Rect2) -> void:
 		var col := P.SPORE_AMBER if i + 1 == sel else (P.BONE.darkened(0.2) if i + 1 <= st.stretch else Color("444b55"))
 		draw_line(a, b, col, 3.0 if i + 1 == sel else 2.0)
 		draw_circle(a, 2.0, col)
+	if not st.campaign_done and st.difficulty != "tranquila" and st.water_m > 0.0:
+		var w: Vector2 = at.call(st.water_m)
+		draw_rect(Rect2(r.position.x, w.y, w.x - r.position.x + 2.0, r.end.y + 2.0 - w.y), Color(0.25, 0.45, 0.6, 0.6))
+	var cv: Vector2 = at.call(st.convoy_m())
+	draw_rect(Rect2(cv + Vector2(-3, -6), Vector2(6, 4)), P.BONE)
 	var peak: Vector2 = at.call(total)
 	draw_rect(Rect2(peak + Vector2(-6, -7), Vector2(10, 6)), P.SLATE_DARK)
 	draw_circle(peak + Vector2(2, -8), 1.4, P.DANGER if not st.campaign_done else P.SPORE_CYAN)

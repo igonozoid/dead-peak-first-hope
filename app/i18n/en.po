@@ -213,6 +213,48 @@ msgstr "The radio crackles: 4625 kHz... Mount Kholodny... Sector 4."
 msgid "Use a sucata para melhorar o carro e suba a serra."
 msgstr "Use scrap to upgrade the car and climb the ridge."
 
+msgid "começo"
+msgstr "start"
+
+msgid "posto a %d m"
+msgstr "station at %d m"
+
+msgid "A água levou o comboio"
+msgstr "The water took the convoy"
+
+msgid "Na noite do dia %d, a enchente alcançou o acampamento."
+msgstr "On the night of day %d, the flood reached the camp."
+
+msgid "Os caminhões não tinham para onde subir."
+msgstr "The trucks had nowhere left to climb."
+
+msgid "A Escalada recomeça da cidade."
+msgstr "The Climb starts again from the city."
+
+msgid "O comboio subiu até %s."
+msgstr "The convoy climbed to %s."
+
+msgid "O comboio passou a noite no mesmo acampamento."
+msgstr "The convoy spent the night at the same camp."
+
+msgid "A chuva deu trégua: a água não subiu."
+msgstr "The rain let up: the water did not rise."
+
+msgid "A água chegou ao acampamento: %d sobreviventes se perderam."
+msgstr "The water reached the camp: %d survivors were lost."
+
+msgid "A água subiu e está a %.1f km do acampamento."
+msgstr "The water rose and is %.1f km from the camp."
+
+msgid "O rádio avisa: subam, ou ela chega amanhã!"
+msgstr "The radio warns: climb, or it arrives tomorrow!"
+
+msgid "Sobreviventes no comboio: %d"
+msgstr "Survivors in the convoy: %d"
+
+msgid "Noite do dia %d"
+msgstr "Night of day %d"
+
 msgid "Próximo trecho: %s"
 msgstr "Next stretch: %s"
 
@@ -243,6 +285,12 @@ msgstr "With 20 Soviet Files, the radio would have told the rest."
 msgid "Arquivos Soviéticos: %d de %d"
 msgstr "Soviet Files: %d of %d"
 
+msgid "Sobreviventes que chegaram: %d"
+msgstr "Survivors who made it: %d"
+
+msgid "Dias: %d"
+msgstr "Days: %d"
+
 msgid "Continua em DEAD PEAK: Rising Tide"
 msgstr "To be continued in DEAD PEAK: Rising Tide"
 
@@ -254,6 +302,21 @@ msgstr "Every stretch stays unlocked in the garage so you can hunt the missing f
 
 msgid "IGNF LAB"
 msgstr "IGNF LAB"
+
+msgid "Largando do posto a %d m"
+msgstr "Starting from the station at %d m"
+
+msgid "Posto liberado!"
+msgstr "Station cleared!"
+
+msgid "Tanque cheio. O comboio chega aqui amanhã."
+msgstr "Tank full. The convoy gets here tomorrow."
+
+msgid "Posto"
+msgstr "Gas station"
+
+msgid "Tanque cheio."
+msgstr "Tank full."
 
 msgid "O portão cedeu!"
 msgstr "The gate gave way!"
@@ -269,6 +332,9 @@ msgstr "End of the stretch!"
 
 msgid "Você caiu!"
 msgstr "You crashed!"
+
+msgid "A enchente levou o carro!"
+msgstr "The flood took the car!"
 
 msgid "Sem combustível"
 msgstr "Out of fuel"
@@ -372,20 +438,56 @@ msgstr "Usually high up, at the top of a jump."
 msgid "comando (ajuda)"
 msgstr "command (ajuda = help)"
 
-msgid "Correr!"
-msgstr "Ride!"
+msgid "Tranquila"
+msgstr "Calm"
+
+msgid "A água não sobe. Para subir no seu tempo e achar tudo."
+msgstr "The water does not rise. Climb at your own pace and find everything."
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "A água sobe 0,8 km de estrada por dia. Se alcançar o comboio, gente se perde, mas a subida continua."
+msgstr "The water rises 0.8 km of road per day. If it reaches the convoy, people are lost, but the climb goes on."
+
+msgid "Cruel"
+msgstr "Cruel"
+
+msgid "A água sobe 1,2 km por dia. Se alcançar o comboio, a subida recomeça da cidade."
+msgstr "The water rises 1.2 km per day. If it reaches the convoy, the climb starts over from the city."
+
+msgid "As chuvas chegaram"
+msgstr "The rains have come"
+
+msgid "O comboio da Primeira Esperança só anda pela estrada que o seu carro abre. A cada dia a água sobe pela montanha."
+msgstr "The First Hope convoy only drives on the road your car opens. Every day the water climbs the mountain."
+
+msgid "Partir!"
+msgstr "Go!"
 
 msgid "Menu"
 msgstr "Menu"
 
-msgid "Trecho %d de %d · %s"
-msgstr "Stretch %d of %d · %s"
+msgid "Mapa"
+msgstr "Map"
+
+msgid "Largada: %s"
+msgstr "Start: %s"
 
 msgid "MÁX"
 msgstr "MAX"
 
-msgid "GARAGEM"
-msgstr "GARAGE"
+msgid "ACAMPAMENTO"
+msgstr "CAMP"
+
+msgid "Dia %d"
+msgstr "Day %d"
+
+msgid "Sobreviventes %d"
+msgstr "Survivors %d"
+
+msgid "Água a %.1f km"
+msgstr "Water %.1f km away"
 
 msgid "Arquivos %d/%d"
 msgstr "Files %d/%d"
@@ -449,6 +551,60 @@ msgstr "Finish the climb to unlock"
 
 msgid "4625 kHz · Monte Kholodny"
 msgstr "4625 kHz · Mount Kholodny"
+
+msgid "Acampamento"
+msgstr "Camp"
+
+msgid "No chão, perto do meio do trecho"
+msgstr "On the ground, near the middle of the stretch"
+
+msgid "No voo da %dª rampa"
+msgstr "In the flight off ramp %d"
+
+msgid "No alto da %dª rampa: precisa de velocidade"
+msgstr "High above ramp %d: needs speed"
+
+msgid "Bem acima da %dª rampa: só com propulsor"
+msgstr "Far above ramp %d: booster only"
+
+msgid "água amanhã"
+msgstr "water tomorrow"
+
+msgid "MAPA DA MONTANHA"
+msgstr "MOUNTAIN MAP"
+
+msgid "Monte Kholodny · carta 1:50 000"
+msgstr "Mount Kholodny · 1:50,000 chart"
+
+msgid "Água a %.1f km do acampamento"
+msgstr "Water %.1f km from the camp"
+
+msgid "Sobe %.1f km por dia"
+msgstr "Rises %.1f km per day"
+
+msgid "O comboio está acampado aqui."
+msgstr "The convoy is camped here."
+
+msgid "Liberado: toque em Partir! para largar daqui."
+msgstr "Cleared: tap Go! to start from here."
+
+msgid "Debaixo d'água."
+msgstr "Under water."
+
+msgid "Acima do comboio: ele chega aqui amanhã."
+msgstr "Above the convoy: it gets here tomorrow."
+
+msgid "Ainda não liberado: chegue até ele para reabastecer e trazer o comboio."
+msgstr "Not cleared yet: reach it to refuel and bring the convoy."
+
+msgid "Arquivo que falta"
+msgstr "Missing file"
+
+msgid "Já está no Arquivo Soviético."
+msgstr "Already in the Soviet Archive."
+
+msgid "O fim da subida: arrombe o portão com o comboio inteiro."
+msgstr "The end of the climb: break the gate with the whole convoy."
 
 msgid "Pausa"
 msgstr "Paused"
