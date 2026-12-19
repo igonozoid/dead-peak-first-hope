@@ -162,6 +162,8 @@ func _spawn_avatar() -> void:
 	var prof := RideProfiles.build(phase["mode"], levels)
 	var v := VehicleScript.new()
 	v.setup(prof)
+	v.ramp_lips = terrain.ramps
+	v.ramp_len = terrain.ramp_len
 	v.position = Vector2(START_X, y - float(prof["ride_height"]) - 2.0)
 	v.crashed.connect(_on_crashed)
 	v.landed.connect(_on_landed)

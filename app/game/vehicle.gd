@@ -35,6 +35,8 @@ const AIR_ASSIST_MAX := 1.5
 const AIR_FOLLOW := 0.35
 ## Quão rápido o giro é contido com um eixo só no chão (rad/s²).
 const ONE_AXLE_HOLD := 80.0
+## Depois disso no ar (s), qualquer voo vira salto (gravidade leve).
+const AIR_FLOAT_AFTER := 0.35
 const UPSIDE_DOWN := 2.0
 const UPSIDE_TIME := 0.6
 const BOOST_TOP := 1.3
@@ -47,6 +49,19 @@ const IMPACT_DV := 70.0
 const BODY_PARTS := [["parachoque_d", 0.8], ["capo", 0.6], ["porta", 0.45], ["parachoque_t", 0.3]]
 ## Peças de upgrade que podem ser arrancadas por batidas fortes.
 const UPGRADE_PARTS := ["grade", "arma", "propulsor", "tanque"]
+## Câmbio automático de 4 marchas e motor com inércia própria. O giro é do
+## motor, não das rodas: o acelerador sobe o giro na hora (conversor de torque
+## patina até ~2,7 mil), cada marcha leva o carro até GEAR_TOP × velocidade
+## máxima no corte, a troca derruba o giro e corta a força por SHIFT_TIME, a
+## roda patinando faz o giro disparar, e no ar o pé no fundo bate no corte.
+const IDLE_RPM := 850.0
+const REDLINE := 6400.0
+const UPSHIFT_RPM := 5900.0
+const DOWNSHIFT_RPM := 2500.0
+const STALL_RPM := 2700.0
+const GEAR_TOP := [0.4, 0.62, 0.82, 1.0]
+const GEAR_PULL := [1.3, 1.12, 0.95, 0.85]
+const SHIFT_TIME := 0.16
 const SMOKE_AT := 0.45
 const FIRE_AT := 0.25
 
@@ -75,9 +90,18 @@ var boost_max := 0.0
 var boosting := false
 var is_crashed := false
 var is_destroyed := false
-var rpm := 900.0
-var _air_time := 0.0
+var rpm := IDLE_RPM
 var gear := 1
+## > 0 durante uma troca de marcha (segundos)
+var shifting := 0.0
+## 0..1: quanto as rodas patinam (força pedida além da aderência)
+var wheel_slip := 0.0
+var _limiter := 0.0
+## x do lábio de cada rampa (a fase preenche): sair por ali é salto de verdade
+var ramp_lips := PackedFloat32Array()
+var ramp_len := 128.0
+## o voo atual saiu de uma rampa (ou já durou o bastante): gravidade leve
+var launched := false
 var integrity := 100.0
 var integrity_max := 100.0
 var lost_parts: Array = []
@@ -119,7 +143,7 @@ func setup(p: Dictionary) -> void:
 	kind = p["kind"]
 	mass = p["mass"]
 	# gravidade própria do carro: mais leve no ar, saltos longos (estilo Earn to Die)
-	gravity_scale = float(p.get("gravity_scale", 1.0))
+	gravity_scale = 1.0  # leve só nos saltos (ver `launched`)
 	can_sleep = false
 	contact_monitor = true
 	max_contacts_reported = 6
@@ -429,27 +453,8 @@ func _update_visual_state(delta: float) -> void:
 	var r: float = profile["wheel_radius"]
 	if is_grounded():
 		wheel_angle += speed_along / r * delta
-	elif throttle > 0.0 and can_drive():
-		wheel_angle += 18.0 * delta
-	# o giro segue a marcha e o acelerador, não o propulsor (que tem o próprio
-	# ronco) nem cada pulinho das rodas: no ar ele fica onde estava e só dispara
-	# depois de um tempo no ar com o pé no fundo (roda girando livre)
-	var ratio := clampf(absf(speed_along) / float(profile["max_speed"]), 0.0, 1.0)
-	gear = clampi(int(ratio * 4.0) + 1, 1, 4)
-	var in_gear := ratio * 4.0 - (gear - 1)
-	var target := 900.0 + 1600.0 * minf(ratio * 8.0, 1.0) + 3000.0 * clampf(in_gear, 0.0, 1.0) + 900.0 * absf(throttle)
-	var rate := 3.0
-	if is_grounded():
-		_air_time = 0.0
-	else:
-		_air_time += delta
-		target = rpm
-		rate = 1.5
-		if throttle > 0.0 and _air_time > 0.35:
-			target = 6400.0
-	if is_destroyed:
-		target = 0.0
-	rpm = lerpf(rpm, target, minf(delta * rate, 1.0))
+	elif can_drive():
+		wheel_angle += rpm / REDLINE * 30.0 * delta  # roda livre gira com o motor
 	var frac := integrity_frac()
 	_headlight.enabled = not is_destroyed and (frac > 0.15 or fmod(Time.get_ticks_msec() * 0.007, 1.0) > 0.3)
 	_headlight.energy = 1.6 if has_part("parachoque_d") else 1.2
@@ -544,10 +549,16 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		var max_speed: float = profile["max_speed"]
 		var traction := grip * (normal_force[0] + normal_force[1])  # 4x4
 		var impulse := 0.0
+		wheel_slip = 0.0
 		if throttle > 0.05 and can_drive():
-			var drive: float = profile["drive_force"] * mass * throttle
+			var drive: float = profile["drive_force"] * mass * throttle * float(GEAR_PULL[gear - 1]) * _torque_curve(rpm)
+			if shifting > 0.0:
+				drive *= 0.35  # embreagem aberta na troca
 			var fall := clampf(1.0 - pow(maxf(speed_along, 0.0) / max_speed, 2.0), 0.0, 1.0)
-			impulse = minf(drive * fall, traction) * dt
+			var want := drive * fall
+			if want > traction and want > 0.0:
+				wheel_slip = clampf((want - traction) / want, 0.0, 1.0)
+			impulse = minf(want, traction) * dt
 		elif throttle < -0.05:
 			if speed_along > 4.0 or (speed_along < -4.0 and not can_drive()):
 				var brake: float = profile["brake_force"] * mass * (-throttle)
@@ -595,6 +606,8 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		state.angular_velocity = move_toward(w, target_w, accel * dt)
 		state.angular_velocity = clampf(state.angular_velocity, -MAX_AIR_SPIN, MAX_AIR_SPIN)
 
+	_update_drivetrain(dt, grounded)
+
 	if boosting:
 		# o foguete empurra forte até ~1,3× a velocidade máxima e perde força
 		# acima disso, para o carro não decolar como avião
@@ -607,6 +620,17 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	if grounded and not _was_grounded and air_time > 0.15:
 		landed.emit(absf(_last_vy))
 	air_time = 0.0 if grounded else air_time + dt
+	# gravidade: inteira no chão e nos pulinhos de lombada (o carro gruda na
+	# estrada em vez de flutuar a cada ondulação); leve (perfil) só em salto de
+	# rampa, com propulsor no ar ou depois de AIR_FLOAT_AFTER no ar
+	if grounded:
+		# saindo do lábio da rampa (só a traseira ainda na tábua) já é o salto
+		launched = _leaving_edge and _on_ramp_lip(xf.origin.x)
+	elif _was_grounded and not launched:
+		launched = _on_ramp_lip(xf.origin.x)
+	if not grounded and (air_time > AIR_FLOAT_AFTER or boosting):
+		launched = true
+	gravity_scale = float(profile.get("gravity_scale", 1.0)) if launched else 1.0
 	_was_grounded = grounded
 	_was_both = wheel_contact[0] and wheel_contact[1]
 	_last_vy = state.linear_velocity.y
@@ -624,6 +648,67 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		else:
 			_upside_time = 0.0
 	_prev_vel = state.linear_velocity
+
+
+func _on_ramp_lip(x: float) -> bool:
+	for r in ramp_lips:
+		if x > r - ramp_len * 0.6 - 30.0 and x < r + 40.0:
+			return true
+	return false
+
+
+## Motor e câmbio (ver GEAR_TOP): giro com inércia, troca automática com
+## histerese (não fica trocando para cima e para baixo), corte de giro.
+func _update_drivetrain(dt: float, grounded: bool) -> void:
+	var max_speed: float = profile["max_speed"]
+	var v := absf(speed_along)
+	var coupled := REDLINE * v / (max_speed * float(GEAR_TOP[gear - 1]))
+	shifting = maxf(shifting - dt, 0.0)
+	_limiter = maxf(_limiter - dt, 0.0)
+	var thr := absf(throttle) if can_drive() else 0.0
+	if grounded and shifting <= 0.0:
+		if gear < GEAR_TOP.size() and coupled > UPSHIFT_RPM and throttle > 0.05:
+			gear += 1
+			shifting = SHIFT_TIME
+		elif gear > 1 and coupled < DOWNSHIFT_RPM * (0.8 if thr < 0.05 else 1.0):
+			var lower := REDLINE * v / (max_speed * float(GEAR_TOP[gear - 2]))
+			if lower < UPSHIFT_RPM - 600.0:
+				gear -= 1
+				shifting = SHIFT_TIME * 0.6
+		coupled = REDLINE * v / (max_speed * float(GEAR_TOP[gear - 1]))
+	var target: float
+	var rate: float
+	if is_destroyed or (not can_drive() and fuel <= 0.0):
+		target = 0.0 if is_destroyed else IDLE_RPM * 0.6
+		rate = 2500.0
+	elif grounded:
+		target = maxf(coupled, IDLE_RPM)
+		if thr > 0.05:
+			# conversor de torque: com o pé no fundo o motor sobe até o "stall"
+			# mesmo parado, e a roda patinando deixa o giro escapar
+			target = maxf(target, IDLE_RPM + (STALL_RPM - IDLE_RPM) * thr) + wheel_slip * 1800.0
+		rate = 9000.0 if target > rpm else 6000.0
+		if shifting > 0.0:
+			rate = 14000.0  # a troca derruba o giro rápido
+	else:
+		wheel_slip = 0.0
+		target = REDLINE + 300.0 if thr > 0.05 else IDLE_RPM
+		# um pulinho não dispara o motor: a roda só fica livre depois de um tempo
+		rate = (7000.0 if air_time > 0.25 else 2500.0) if target > rpm else 3500.0
+	if _limiter > 0.0:
+		target = REDLINE - 700.0
+		rate = 20000.0
+	rpm = move_toward(rpm, target, rate * dt)
+	if grounded and shifting <= 0.0 and not is_destroyed and can_drive():
+		rpm = maxf(rpm, minf(coupled, REDLINE))  # roda no chão arrasta o motor junto
+	if rpm >= REDLINE and thr > 0.05:
+		rpm = REDLINE
+		_limiter = 0.05  # corte de giro: o motor "bate" no limitador
+
+
+## Curva de torque 0..1 (cheia no meio do giro, cai no alto).
+static func _torque_curve(r: float) -> float:
+	return clampf(1.0 - 0.3 * pow((r - 3800.0) / 3200.0, 2.0), 0.6, 1.0)
 
 
 ## Ângulo que o carro "quer" no ar: a direção do voo, sem passar de

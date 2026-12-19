@@ -91,7 +91,7 @@ func sample(rpm: float, throttle: float, motorized: bool, roll_speed: float, boo
 	var roll := clampf(roll_speed / 200.0, 0.0, 1.0)
 	if roll > 0.01:
 		_road = lerpf(_road, _rng.randf_range(-1.0, 1.0), 0.05 + roll * 0.1)
-		out += _road * roll * 0.5
+		out += _road * roll * 0.25
 	return clampf(out * 0.45, -1.0, 1.0)
 
 
@@ -99,12 +99,16 @@ func _process(_delta: float) -> void:
 	if _playback == null or vehicle == null or not is_instance_valid(vehicle):
 		return
 	var motorized: bool = bool(vehicle.profile.get("motorized", true))
+	# carga do motor: o pé no acelerador; na troca de marcha a carga some um
+	# instante (o "respiro" entre as marchas)
 	var thr := clampf(float(vehicle.throttle), 0.0, 1.0)
+	if float(vehicle.get("shifting")) > 0.0:
+		thr *= 0.25
 	var roll: float = absf(vehicle.speed_along) if vehicle.is_grounded() else 0.0
 	var frames := _playback.get_frames_available()
 	var target: float = vehicle.rpm
 	var boost := 1.0 if bool(vehicle.get("boosting")) else 0.0
 	for i in frames:
-		_rpm = lerpf(_rpm, target, 0.0008)
+		_rpm = lerpf(_rpm, target, 0.003)
 		var s := sample(_rpm, thr, motorized, roll, boost)
 		_playback.push_frame(Vector2(s, s))
