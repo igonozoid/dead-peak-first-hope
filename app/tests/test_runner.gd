@@ -1196,6 +1196,8 @@ func _test_convoy() -> void:
 	d.add_mark(1234.0)
 	var back: RefCounted = CampaignState.from_dict(JSON.parse_string(JSON.stringify(d.to_dict())))
 	check(back.day == 2 and back.convoy_posto == "2-1" and back.postos.size() == d.postos.size() and back.marks == [1234.0] and is_equal_approx(back.water_m, d.water_m), "dia, comboio, postos, água e cruzes vão para o save")
+	d.gate_hp = 0.4
+	check(is_equal_approx(CampaignState.from_dict(JSON.parse_string(JSON.stringify(d.to_dict()))).gate_hp, 0.4), "o estrago do portão fica no save")
 	var old: RefCounted = CampaignState.from_dict({"stretch": 3, "runs": 4})
 	check(old.posto_free("3-0") and old.convoy_posto == "3-0", "save antigo: o comboio já está no trecho alcançado")
 	# na fase: posto reabastece e é liberado; largar de um posto

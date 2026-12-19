@@ -327,6 +327,9 @@ msgstr "Soviet File!"
 msgid "Portão: %d%%"
 msgstr "Gate: %d%%"
 
+msgid "Dê ré, tome distância e venha com tudo (com o propulsor a pancada é bem maior)."
+msgstr "Back up, build speed and come in hard (the booster hits much harder)."
+
 msgid "Fim do trecho!"
 msgstr "End of the stretch!"
 

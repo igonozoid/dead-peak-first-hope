@@ -204,6 +204,7 @@ func start_phase(id: String, from_m: float = 0.0) -> void:
 	var water: float = state.water_m if not state.campaign_done and state.difficulty != "tranquila" else -INF
 	lv.setup(id, state.levels_for(CampaignState.VEHICLE), state.settings, from_m, water)
 	lv.god = god_mode
+	lv.gate_hp_start = state.gate_hp
 	lv.finished.connect(_on_level_finished)
 	set_screen(lv)
 
@@ -262,6 +263,7 @@ func _on_level_finished(result: Dictionary) -> void:
 	state.record_best(id, float(result.get("end_m", result["distance_m"])))
 	for pid in result.get("postos", []):
 		state.free_posto(str(pid))
+	state.gate_hp = minf(state.gate_hp, float(result.get("gate_hp", 1.0)))
 	if result["outcome"] != "complete":
 		state.add_mark(PhaseDefs.start_m(id) + float(result.get("end_m", result["distance_m"])))
 	var found: Array = []

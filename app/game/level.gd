@@ -87,6 +87,9 @@ var _max_x := START_X
 var archive_items: Array = []
 var archives_got: Array = []
 var gate: StaticBody2D  # portão do Setor 4 (só no último trecho)
+## Resistência do portão ao largar (a estrada lembra das pancadas de ontem).
+var gate_hp_start := 1.0
+var _gate_tip := false
 ## de onde a tentativa larga (m desde o começo do trecho: um posto liberado)
 var start_m := 0.0
 var start_x := START_X
@@ -101,7 +104,7 @@ var _horde_next := 0
 var posto_layer: Node2D
 var horde_ahead := 900.0  # px à frente do carro em que um infectado nasce
 const HORDE_BEHIND := 1400.0
-const POSTO_FUEL := 0.25  # fração do tanque que um posto devolve  # px atrás do carro em que ele some
+const POSTO_FUEL := 0.4  # fração do tanque que um posto devolve  # px atrás do carro em que ele some
 
 
 func setup(id: String, upgrade_levels: Dictionary = {}, game_settings: Dictionary = {}, from_m: float = 0.0, water_abs_m: float = -INF) -> void:
@@ -390,6 +393,7 @@ func _spawn_gate() -> void:
 	gate = GateScript.new()
 	var x := goal_x - 30.0
 	gate.setup(Vector2(x, terrain.height_at(x)))
+	gate.hp = gate.HP * clampf(gate_hp_start, 0.05, 1.0)
 	add_child(gate)
 	gate.broken.connect(_on_gate_broken)
 
@@ -682,7 +686,11 @@ func _hit_gate(dv: float, at: Vector2) -> void:
 	add_shake(4.0 + 8.0 * strength)
 	gate.hit(dv * (1.6 if avatar.boosting else 1.0))
 	if not gate.is_broken():
-		hud.show_message(tr("Portão: %d%%") % int(gate.hp_frac() * 100.0), 1.0)
+		if not _gate_tip and dv < 220.0:
+			_gate_tip = true
+			hud.show_message(tr("Portão: %d%%") % int(gate.hp_frac() * 100.0) + "\n" + tr("Dê ré, tome distância e venha com tudo (com o propulsor a pancada é bem maior)."), 3.5)
+		else:
+			hud.show_message(tr("Portão: %d%%") % int(gate.hp_frac() * 100.0), 1.0)
 
 
 ## Pancada no chão (pouso pesado, fundo de suspensão): baque ou chassi metálico.
@@ -787,6 +795,7 @@ func _emit_finished() -> void:
 		"phase": phase_id, "outcome": _outcome, "reason": _reason, "distance_m": distance_m(),
 		"kills": kills, "crates": crates_broken, "archives": archives_got.duplicate(),
 		"postos": postos_got.duplicate(), "start_m": start_m,
+		"gate_hp": gate.hp_frac() if gate != null else 1.0,
 		"end_m": Balance.to_meters(clampf(avatar.global_position.x, START_X, goal_x) - START_X),
 	})
 

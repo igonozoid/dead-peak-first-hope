@@ -327,6 +327,9 @@ msgstr "Arquivo Soviético!"
 msgid "Portão: %d%%"
 msgstr "Portão: %d%%"
 
+msgid "Dê ré, tome distância e venha com tudo (com o propulsor a pancada é bem maior)."
+msgstr "Dê ré, tome distância e venha com tudo (com o propulsor a pancada é bem maior)."
+
 msgid "Fim do trecho!"
 msgstr "Fim do trecho!"
 

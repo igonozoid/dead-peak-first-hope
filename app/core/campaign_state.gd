@@ -21,7 +21,7 @@ const DIFFICULTIES := ["tranquila", "normal", "cruel"]
 const WATER_PER_DAY := {"tranquila": 0.0, "normal": 800.0, "cruel": 1100.0}
 ## A chuva aperta: a cada dia a água sobe tanto a mais (m), para o fim da subida
 ## também ter pressa.
-const WATER_ACCEL := {"tranquila": 0.0, "normal": 40.0, "cruel": 60.0}
+const WATER_ACCEL := {"tranquila": 0.0, "normal": 80.0, "cruel": 110.0}
 ## Onde a água está no dia 1 (m de estrada; negativo = ainda no vale, abaixo da cidade).
 const WATER_START_M := -7000.0
 ## Distância (m) em que o rádio começa a avisar que a água está perto.
@@ -61,6 +61,8 @@ var postos: Array = ["1-0"]
 var start_posto: String = "1-0"
 ## onde o carro parou nas últimas tentativas (m de estrada)
 var marks: Array = []
+## O que resta do portão do Setor 4 (as pancadas ficam de um dia para o outro).
+var gate_hp := 1.0
 ## a água pegou o comboio na dureza Cruel
 var campaign_lost: bool = false
 var upgrades: Dictionary = {}  # veículo (String) -> {slot: nível}
@@ -284,6 +286,7 @@ func to_dict() -> Dictionary:
 		"postos": postos.duplicate(),
 		"start_posto": start_posto,
 		"marks": marks.duplicate(),
+		"gate_hp": gate_hp,
 		"campaign_lost": campaign_lost,
 		"archives": archives.duplicate(),
 		"best_by_stretch": best_by_stretch.duplicate(),
@@ -321,6 +324,7 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	var cp := str(d.get("convoy_posto", ""))
 	s.convoy_posto = cp if s.posto_free(cp) else s.highest_posto()
 	s.water_m = float(d.get("water_m", WATER_START_M))
+	s.gate_hp = clampf(float(d.get("gate_hp", 1.0)), 0.0, 1.0)
 	var mk = d.get("marks", [])
 	if mk is Array:
 		for m in mk:
