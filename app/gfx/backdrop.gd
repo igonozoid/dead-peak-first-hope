@@ -127,7 +127,9 @@ class SkyRect extends Control:
 			var a: float = float(s[1]) * (0.55 + 0.45 * sin(_t * 1.7 + float(s[2]))) * night
 			draw_rect(Rect2(s[0], Vector2.ONE), Color(0.85, 0.9, 1.0, a))
 		# lua com halo e crateras
-		var moon := Vector2(470.0 - fposmod(cam_x * 0.01, 40.0), 58.0)
+		# parada no céu: está "no infinito". Antes andava com a câmera e voltava
+		# 40 px a cada 400 m, e o redesenho a 10 Hz a fazia andar aos trancos.
+		var moon := Vector2(470.0, 58.0)
 		for i in 5:
 			draw_circle(moon, 14.0 + i * 7.0, Color(0.75, 0.82, 0.95, 0.05 * night))
 		draw_circle(moon, 12.0, Color("d9dccf"))
