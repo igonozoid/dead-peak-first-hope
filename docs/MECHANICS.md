@@ -8,6 +8,7 @@
 - **Propulsor:** `Espaço` ou `Shift` · gamepad `X` (só faz efeito com o propulsor comprado e inteiro)
 - **No ar:** só os comandos de girar mexem no carro — giro de até 3,2 rad/s, sem trava de ângulo. Soltar o botão (ou inverter) freia o giro na hora, então um toque curto mexe pouco o carro e ele não continua rodando sozinho. Sem tecla de giro, uma assistência leve nivela o carro para o pouso. Acelerar e frear não giram o carro no ar.
 - **No chão:** a tração vai no centro de massa (o acelerador não empina); girar aplica um torque pequeno.
+- **Saindo de rampa ou beira:** quando a dianteira passa do lábio e só a traseira ainda toca o chão, o bico é segurado (não tomba sozinho) e os botões de giro já funcionam como no ar.
 - **Toque (celular):** 5 botões — ↺ e ↻ no canto inferior esquerdo; à direita o pedal de Freio e o Acelerador (mais à direita e maior), com o Propulsor acima do acelerador (apagado sem propulsor ou sem carga).
 - **Pausa:** `Esc` · gamepad `Start` · Voltar do Android
 - **Console de Debug:** `=` (`god`, `combustivel`, `sucata N`, `ato N`, `desbloquear_tudo`, `ajuda`)

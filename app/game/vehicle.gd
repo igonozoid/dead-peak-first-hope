@@ -31,6 +31,8 @@ const WORLD_MASK := 1 | 4  # terreno + obstáculos sólidos
 const MAX_AIR_SPIN := 6.5
 ## Velocidade de giro máxima da assistência de pouso (rad/s).
 const AIR_ASSIST_MAX := 1.5
+## Quão rápido o giro é contido com um eixo só no chão (rad/s²).
+const ONE_AXLE_HOLD := 80.0
 const UPSIDE_DOWN := 2.0
 const UPSIDE_TIME := 0.6
 const BOOST_TOP := 1.3
@@ -82,6 +84,8 @@ var max_dv := 0.0  # maior impacto medido (para testes e balanceamento)
 var _upside_time := 0.0
 var _roof_shape_idx := -1
 var _was_grounded := true
+var _was_both := true
+var _leaving_edge := false
 var _last_vy := 0.0
 var _prev_vel := Vector2.ZERO
 var _pending_damage := 0.0
@@ -523,7 +527,21 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		state.apply_impulse(tangent * impulse, center_of_mass.rotated(xf.get_rotation()))
 		# no chão o giro é só um empurrão pequeno (levantar o nariz numa rampa)
 		state.angular_velocity += tilt * float(profile.get("ground_tilt", 2.5)) * dt
+		if wheel_contact[0] and wheel_contact[1]:
+			_leaving_edge = false
+		elif wheel_contact[0] and _was_both:
+			_leaving_edge = true  # a dianteira acabou de passar do lábio/beira
+		elif wheel_contact[1]:
+			_leaving_edge = false
+		if _leaving_edge:
+			# só a traseira no chão saindo de uma rampa ou beira: a mola dela faria
+			# o carro tombar de bico. Segura o bico como no ar, e os botões de
+			# giro já valem aqui. (Pousar de traseira não entra: vem do ar.)
+			var target_one := tilt * float(profile["air_spin"]) if absf(tilt) > 0.1 else 0.0
+			if state.angular_velocity > target_one:
+				state.angular_velocity = move_toward(state.angular_velocity, target_one, ONE_AXLE_HOLD * dt)
 	else:
+		_leaving_edge = false
 		var rot := wrapf(xf.get_rotation(), -PI, PI)
 		var w := state.angular_velocity
 		var target_w: float
@@ -554,6 +572,7 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		landed.emit(absf(_last_vy))
 	air_time = 0.0 if grounded else air_time + dt
 	_was_grounded = grounded
+	_was_both = wheel_contact[0] and wheel_contact[1]
 	_last_vy = state.linear_velocity.y
 
 	# queda: teto no chão ou de cabeça para baixo apoiado

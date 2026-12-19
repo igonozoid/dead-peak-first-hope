@@ -582,12 +582,16 @@ func _test_ramps_holding_throttle() -> void:
 	check(ramps.size() == 2, "Ato I tem rampas (%s)" % str(ramps))
 	var goal: float = ramps[-1] + 400.0
 	var n := 0
+	var lip_dive := 0.0  # giro de bico para baixo com só a traseira no chão
 	Input.action_press("acelerar")
 	while v.global_position.x < goal and not v.is_crashed and not lv.ended and n < 60 * 60:
 		v.fuel = v.fuel_max
-		await frames(5)
-		n += 5
+		await frames(1)
+		n += 1
+		if v.wheel_contact[0] and not v.wheel_contact[1] and absf(v.global_position.x - ramps[0]) < 40.0:
+			lip_dive = maxf(lip_dive, v.angular_velocity)
 	Input.action_release("acelerar")
+	check(lip_dive < 0.5, "no lábio da rampa o bico não despenca sozinho (%.2f rad/s)" % lip_dive)
 	check(not v.is_crashed and v.global_position.x >= goal,
 		"segurando o acelerador passa as 2 primeiras rampas sem capotar (%d m em %.1f s)" % [int(lv.distance_m()), n / 60.0])
 	await clear_screen()
