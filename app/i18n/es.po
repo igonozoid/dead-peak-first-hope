@@ -99,6 +99,9 @@ msgstr "Pedales a la derecha · ↺ ↻ a la izquierda giran el auto en el aire 
 msgid "versão %s"
 msgstr "versión %s"
 
+msgid "Arte, som e música gerados por código · Godot 4.7"
+msgstr "Arte, sonido y música generados por código · Godot 4.7"
+
 msgid "Desenvolvido por"
 msgstr "Desarrollado por"
 

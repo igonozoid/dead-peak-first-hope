@@ -7,7 +7,7 @@
    - **Modo Missões:** Lista de desafios específicos por veículo.
    - **Modo Livre:** Seleção livre de trechos e veículos já desbloqueados.
    - **Arquivo Soviético:** Leitor das 24 fitas e relatórios coletados.
-   - **Configurações:** Idioma (automático/`PT`/`EN`/`ES`), controles na tela (automático/ligado/desligado), sons, volume dos efeitos, volume da música, vibração, `Efeitos de tela`, `Gore`, Resolução (`Leve`/`Nítida`) e Sobre. Remapeamento de teclas, quando vier, lista as 5 ações de jogo (Acelerar, Frear, Girar para trás, Girar para frente, Propulsor) e a Pausa.
+   - **Configurações:** Idioma (automático/`PT`/`EN`/`ES`), controles na tela (automático/ligado/desligado), sons, volume dos efeitos, volume da música, vibração, `Efeitos de tela`, `Gore`, Resolução (`Leve`/`Nítida`) e Sobre (ícone, versão e créditos do jogo; logo da IGNF Lab com contorno pulsando, CNPJ, cidade, e-mail, Suporte e contato e site do IGNF LAB). Remapeamento de teclas, quando vier, lista as 5 ações de jogo (Acelerar, Frear, Girar para trás, Girar para frente, Propulsor) e a Pausa.
 3. **Mapa da Montanha:** Perfil vertical mostrando a cidade na base e os 3 Atos da subida até o Bunker Soviético no topo.
 4. **Garagem (Atos I a III):** Visualização lateral do veículo com atualização visual imediata das peças compradas nos 7 slots de upgrade.
 5. **HUD de Gameplay:**

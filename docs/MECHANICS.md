@@ -58,6 +58,7 @@ Ao fim de cada corrida (combustível zerado, carro capotado ou destruído), o jo
 ## 8. Trilha e Efeitos de Tela
 
 - **Vozes e variações:** infectados gemem ao ver o carro (e de vez em quando andando) e gritam ao ser atingidos; no máximo uma voz a cada 0,35 s. Respingo, osso e baque têm várias versões sorteadas. O Master tem compressor e limitador.
-- **Motor:** V8 sintetizado por explosão de cilindro, com força levemente desigual (borbulhar), filtro ressonante que abre com o giro e estalos de escapamento ao tirar o pé em giro alto.
+- **Motor:** V8 sintetizado por explosão de cilindro, com um desenho fixo de força por cilindro (o galope do V8, sempre no mesmo compasso), filtro ressonante que abre com o giro e estalos de escapamento ao tirar o pé em giro alto. O giro acompanha marcha e acelerador; no ar ele fica parado e só dispara depois de 0,35 s com o pé no fundo, para não subir e descer a cada pulinho. O propulsor tem o próprio ronco (sopro grave com estalos de chama) e não mexe no giro.
+- **Vento:** loop de 8 s sem rajada periódica, com a emenda cruzada para não estalar.
 - **Trilha heavy metal procedural:** menu e garagem tocam um riff lento (92 BPM, 8 compassos, com trecho de breakdown); a corrida toca um thrash em Ré frígio (afinação baixa) a 184 BPM, ~37 s em loop com galope, estrofe, blast beat, refrão em meio tempo, breakdown e solo rápido, em 4 camadas (bateria, baixo, guitarra, "pesado" com bumbo duplo e solo). A intensidade sobe com a velocidade, com infectados por perto e com o propulsor.
 - **Efeitos de tela** (opção): tremor, pausa de impacto, vinheta, gradação de cor, granulação e borda vermelha ao apanhar. Desligado, nada disso roda.

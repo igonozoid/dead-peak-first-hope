@@ -19,6 +19,14 @@ var _cyl := 0
 var _fire_amp := 1.0
 var _pop := 0.0
 var _rpm := 900.0
+var _boost := 0.0
+var _jet_lo := 0.0
+var _jet_band := 0.0
+var _crackle := 0.0
+## força de cada explosão na ordem de ignição de um V8 de virabrequim cruzado:
+## o desenho se repete a cada volta, por isso o ronco "galopa" no compasso
+## certo em vez de soar aleatório
+const FIRING := [1.0, 0.78, 0.92, 0.7, 0.96, 0.74, 0.88, 0.8]
 var _rng := RandomNumberGenerator.new()
 
 
@@ -36,10 +44,11 @@ func _ready() -> void:
 
 
 ## Uma amostra do motor (exposta para testes): rpm, acelerador 0..1.
-## V8 velho: uma explosão por cilindro (4 por volta), cada uma com força um
-## pouco diferente (o "borbulhar" do escapamento), passando por um filtro
-## ressonante que abre com o giro. Tirar o pé em giro alto dá estalos.
-func sample(rpm: float, throttle: float, motorized: bool, roll_speed: float) -> float:
+## V8 velho: uma explosão por cilindro (4 por volta) com o desenho fixo de
+## FIRING (o "borbulhar" do escapamento), passando por um filtro ressonante que
+## abre com o giro. Tirar o pé em giro alto dá estalos. `boost` 0..1 soma o
+## ronco do propulsor: um sopro grave e contínuo com estalinhos de chama.
+func sample(rpm: float, throttle: float, motorized: bool, roll_speed: float, boost: float = 0.0) -> float:
 	var dt := 1.0 / RATE
 	var out := 0.0
 	if motorized:
@@ -48,7 +57,7 @@ func sample(rpm: float, throttle: float, motorized: bool, roll_speed: float) -> 
 		if _phase >= 1.0:
 			_phase -= 1.0
 			_cyl = (_cyl + 1) % 8
-			_fire_amp = 0.65 + 0.35 * _rng.randf() + (0.25 if _cyl == 3 else 0.0)
+			_fire_amp = float(FIRING[_cyl]) * (0.96 + 0.04 * _rng.randf())
 			if throttle < 0.1 and rpm > 3200.0 and _rng.randf() < 0.05:
 				_pop = 1.0  # estalo de escapamento
 		var pulse := _fire_amp * exp(-_phase * (5.0 - 2.5 * throttle))
@@ -68,6 +77,17 @@ func sample(rpm: float, throttle: float, motorized: bool, roll_speed: float) -> 
 		if _pop > 0.01:
 			out += _rng.randf_range(-1.0, 1.0) * _pop * 0.8
 			_pop *= 0.992
+	_boost = lerpf(_boost, boost, 0.0006)
+	if _boost > 0.005:
+		var n := _rng.randf_range(-1.0, 1.0)
+		var jg := 2.0 * sin(PI * 380.0 * dt)
+		var jh := n - _jet_lo - 0.7 * _jet_band
+		_jet_band += jg * jh
+		_jet_lo += jg * _jet_band
+		if _rng.randf() < 0.0015:
+			_crackle = 1.0
+		_crackle *= 0.985
+		out += (_jet_lo * 0.9 + _jet_band * 0.5 + n * _crackle * 0.5) * _boost
 	var roll := clampf(roll_speed / 200.0, 0.0, 1.0)
 	if roll > 0.01:
 		_road = lerpf(_road, _rng.randf_range(-1.0, 1.0), 0.05 + roll * 0.1)
@@ -83,7 +103,8 @@ func _process(_delta: float) -> void:
 	var roll: float = absf(vehicle.speed_along) if vehicle.is_grounded() else 0.0
 	var frames := _playback.get_frames_available()
 	var target: float = vehicle.rpm
+	var boost := 1.0 if bool(vehicle.get("boosting")) else 0.0
 	for i in frames:
 		_rpm = lerpf(_rpm, target, 0.0008)
-		var s := sample(_rpm, thr, motorized, roll)
+		var s := sample(_rpm, thr, motorized, roll, boost)
 		_playback.push_frame(Vector2(s, s))

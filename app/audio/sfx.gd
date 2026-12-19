@@ -33,7 +33,7 @@ func _ready() -> void:
 	_build_all()
 	wind = AudioStreamPlayer.new()
 	wind.stream = streams["vento"]
-	wind.volume_db = -20.0
+	wind.volume_db = -24.0
 	wind.bus = BUS
 	add_child(wind)
 
@@ -220,16 +220,28 @@ func _build_all() -> void:
 	for i in n:
 		buf[i] = sin(TAU * 1600.0 * i / RATE) * _env(i, n, 0.0005) * 0.5
 	streams["click"] = _to_stream(buf)
-	# vento em loop (ruído filtrado com rajadas lentas)
-	n = RATE * 4
+	# vento em loop: ruído bem filtrado, quase parado, com variação lenta e
+	# irregular. O fim é cruzado com o começo para a emenda não estalar, e não
+	# há rajada periódica (a antiga, a cada 2 s, soava como um bumerangue).
+	n = RATE * 8
+	var xf := int(RATE * 1.0)
+	var raw := PackedFloat32Array()
+	raw.resize(n + xf)
+	lp = 0.0
+	var lp2 := 0.0
+	for i in n + xf:
+		var t := float(i) / n
+		lp = lerpf(lp, _noise(), 0.012)
+		lp2 = lerpf(lp2, lp, 0.05)
+		raw[i] = lp2 * (0.85 + 0.1 * sin(TAU * t) + 0.05 * sin(TAU * t * 3.0 + 1.3))
 	buf = PackedFloat32Array()
 	buf.resize(n)
-	lp = 0.0
 	for i in n:
-		var t := float(i) / n
-		lp = lerpf(lp, _noise(), 0.02)
-		buf[i] = lp * (0.6 + 0.4 * sin(TAU * t * 2.0))
-	streams["vento"] = _to_stream(buf, true)
+		buf[i] = raw[i]
+		if i < xf:
+			var a := float(i) / xf
+			buf[i] = raw[i] * a + raw[n + i] * (1.0 - a)
+	streams["vento"] = _to_stream(_normalize(buf, 0.6), true)
 	_build_materials()
 
 

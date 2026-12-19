@@ -76,6 +76,7 @@ var boosting := false
 var is_crashed := false
 var is_destroyed := false
 var rpm := 900.0
+var _air_time := 0.0
 var gear := 1
 var integrity := 100.0
 var integrity_max := 100.0
@@ -150,13 +151,15 @@ func setup(p: Dictionary) -> void:
 		Vector2(half - 11, 5), Vector2(-half + 9, 5), Vector2(-half, -1)])
 	body.shape = hull
 	add_child(body)
-	# batentes de suspensão: tocam o chão só quando a mola comprime demais
+	# batentes de suspensão: pequenos e altos, só tocam o chão quando a mola passa
+	# do fim do curso (pouso pesado). Grandes e baixos raspavam no pé de cada
+	# subida e davam a "travada" da frente.
 	for sx: float in [-0.5, 0.5]:
 		var stop := CollisionShape2D.new()
 		var c := CircleShape2D.new()
-		c.radius = r * 0.55
+		c.radius = r * 0.4
 		stop.shape = c
-		stop.position = Vector2(sx * wb, rest)
+		stop.position = Vector2(sx * wb, rest * 0.45)
 		add_child(stop)
 	# cabine: o teto tocar o chão = queda
 	var roof := CollisionShape2D.new()
@@ -428,15 +431,25 @@ func _update_visual_state(delta: float) -> void:
 		wheel_angle += speed_along / r * delta
 	elif throttle > 0.0 and can_drive():
 		wheel_angle += 18.0 * delta
-	var ratio := clampf(absf(speed_along) / float(profile["max_speed"]), 0.0, 1.2)
+	# o giro segue a marcha e o acelerador, não o propulsor (que tem o próprio
+	# ronco) nem cada pulinho das rodas: no ar ele fica onde estava e só dispara
+	# depois de um tempo no ar com o pé no fundo (roda girando livre)
+	var ratio := clampf(absf(speed_along) / float(profile["max_speed"]), 0.0, 1.0)
 	gear = clampi(int(ratio * 4.0) + 1, 1, 4)
 	var in_gear := ratio * 4.0 - (gear - 1)
-	var target := 900.0 + 5200.0 * clampf(in_gear, 0.0, 1.0) + 900.0 * absf(throttle)
-	if not is_grounded() and throttle > 0.0:
-		target = 6800.0
+	var target := 900.0 + 1600.0 * minf(ratio * 8.0, 1.0) + 3000.0 * clampf(in_gear, 0.0, 1.0) + 900.0 * absf(throttle)
+	var rate := 3.0
+	if is_grounded():
+		_air_time = 0.0
+	else:
+		_air_time += delta
+		target = rpm
+		rate = 1.5
+		if throttle > 0.0 and _air_time > 0.35:
+			target = 6400.0
 	if is_destroyed:
 		target = 0.0
-	rpm = lerpf(rpm, target, minf(delta * 8.0, 1.0))
+	rpm = lerpf(rpm, target, minf(delta * rate, 1.0))
 	var frac := integrity_frac()
 	_headlight.enabled = not is_destroyed and (frac > 0.15 or fmod(Time.get_ticks_msec() * 0.007, 1.0) > 0.3)
 	_headlight.energy = 1.6 if has_part("parachoque_d") else 1.2
@@ -474,7 +487,10 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 			if state.get_contact_local_shape(ci) <= 2:
 				scraping = 0.15
 				break
-	var k: float = mass * g * 0.5 / (float(profile["sag"]) * rest)
+	# a mola usa a gravidade do mundo (não a do carro, que é mais leve): com a
+	# gravidade menor ela ficava mole demais e o batente da frente batia no chão
+	var g_world := float(ProjectSettings.get_setting("physics/2d/default_gravity", 980.0))
+	var k: float = mass * g_world * 0.5 / (float(profile["sag"]) * rest)
 	var c: float = 2.0 * float(profile["damping_ratio"]) * sqrt(k * mass * 0.5)
 	var grip: float = profile["grip"]
 	var normal_force: Array[float] = [0.0, 0.0]
@@ -511,7 +527,8 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		normals[i] = n
 		var rel := a - xf.origin
 		var pv := state.linear_velocity + Vector2(-state.angular_velocity * rel.y, state.angular_velocity * rel.x)
-		var f := maxf(k * comp - c * pv.dot(up), 0.0)
+		# fim de curso progressivo: perto do batente a mola endurece
+		var f := maxf(k * comp + k * 4.0 * maxf(comp - rest * 0.6, 0.0) - c * pv.dot(up), 0.0)
 		normal_force[i] = f
 		state.apply_impulse(up * f * dt, rel)
 
