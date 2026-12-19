@@ -47,7 +47,7 @@ static func build(kind: StringName = CARRO, levels: Dictionary = {}) -> Dictiona
 	p["ride_height"] = float(p["ride_height"]) + 0.8 * pneus
 	p["damping_ratio"] = float(p["damping_ratio"]) + 0.05 * pneus
 	p["air_assist"] = float(p["air_assist"]) + 0.3 * pneus
-	p["fuel"] = float(p["fuel"]) * (1.0 + 0.40 * tanque)
+	p["fuel"] = float(p["fuel"]) * (1.0 + 0.28 * tanque)
 	p["armor"] = [0.0, 0.35, 0.5, 0.62, 0.72][grade]
 	p["integrity"] = float(p["integrity"]) + 15.0 * grade  # chapas soldadas
 	p["boost"] = [0.0, 3.0, 4.5, 6.0, 8.0][prop]  # segundos de queima

@@ -66,6 +66,8 @@ var gore := true
 var decals: Array = []
 var pieces_spawned := 0
 var shake := 0.0
+var _shake_t := 0.0
+var _shake_last := 0
 var _scrape_cd := 0.0
 var _impact_cd := 0.0
 var goal_x := 0.0
@@ -98,7 +100,8 @@ var _horde_queue: Array = []
 var _horde_next := 0
 var posto_layer: Node2D
 var horde_ahead := 900.0  # px à frente do carro em que um infectado nasce
-const HORDE_BEHIND := 1400.0  # px atrás do carro em que ele some
+const HORDE_BEHIND := 1400.0
+const POSTO_FUEL := 0.25  # fração do tanque que um posto devolve  # px atrás do carro em que ele some
 
 
 func setup(id: String, upgrade_levels: Dictionary = {}, game_settings: Dictionary = {}, from_m: float = 0.0, water_abs_m: float = -INF) -> void:
@@ -282,12 +285,13 @@ func _check_postos() -> void:
 			continue
 		it["got"] = true
 		posto_layer.queue_redraw()
-		avatar.refill()
+		# posto abandonado: só o resto das bombas (o combustível continua sendo o limite)
+		avatar.fuel = minf(avatar.fuel + avatar.fuel_max * POSTO_FUEL, avatar.fuel_max)
 		if not it["free"]:
 			postos_got.append(it["id"])
-			hud.show_message(tr("Posto liberado!") + "\n" + tr("Tanque cheio. O comboio chega aqui amanhã."), 3.0)
+			hud.show_message(tr("Posto liberado!") + "\n" + tr("Um resto de gasolina. O comboio chega aqui amanhã."), 3.0)
 		else:
-			hud.show_message(tr("Posto") + "\n" + tr("Tanque cheio."), 2.0)
+			hud.show_message(tr("Posto") + "\n" + tr("Um resto de gasolina."), 2.0)
 		_play_sfx("buy")
 
 
@@ -520,8 +524,15 @@ func _update_camera() -> void:
 	_cam_track.x = lerpf(_cam_track.x, pos.x, 1.0 - exp(-9.0 * dt))
 	_cam_track.y = lerpf(_cam_track.y, pos.y, 1.0 - exp(-3.5 * dt))
 	camera.global_position = _cam_track + Vector2(60, -40) + _cam_look
-	shake = move_toward(shake, 0.0, get_physics_process_delta_time() * 30.0)
-	camera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake if effects else Vector2.ZERO
+	# tremor suave (senos somados, não ruído quadro a quadro) e que se apaga em
+	# tempo real, para não ficar torto parado durante a pausa de impacto
+	var now := Time.get_ticks_usec()
+	var real_dt := clampf((now - _shake_last) / 1_000_000.0, 0.0, 0.1)
+	_shake_last = now
+	shake = move_toward(shake, 0.0, real_dt * 30.0)
+	_shake_t += real_dt * 38.0
+	var k := shake * (0.55 + 0.45 * shake / 14.0)  # fraco some rápido, forte pesa
+	camera.offset = Vector2(sin(_shake_t * 1.7) + 0.5 * sin(_shake_t * 3.9), sin(_shake_t * 2.3) + 0.5 * sin(_shake_t * 4.7)) * 0.67 * k if effects else Vector2.ZERO
 
 
 ## Tremor de tela (px). Com efeitos desligados não treme.

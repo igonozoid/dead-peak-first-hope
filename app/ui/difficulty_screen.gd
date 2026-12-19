@@ -15,8 +15,8 @@ func _ready() -> void:
 	theme = UiTheme.get_theme()
 	OPTIONS = [
 		["tranquila", tr("Tranquila"), tr("A água não sobe. Para subir no seu tempo e achar tudo.")],
-		["normal", tr("Normal"), tr("A água sobe 0,8 km de estrada por dia. Se alcançar o comboio, gente se perde, mas a subida continua.")],
-		["cruel", tr("Cruel"), tr("A água sobe 1,2 km por dia. Se alcançar o comboio, a subida recomeça da cidade.")],
+		["normal", tr("Normal"), tr("A água sobe 0,8 km de estrada por dia, e mais a cada dia. Se alcançar o comboio, gente se perde, mas a subida continua.")],
+		["cruel", tr("Cruel"), tr("A água sobe 1,1 km por dia, e mais a cada dia. Se alcançar o comboio, a subida recomeça da cidade.")],
 	]
 	for i in OPTIONS.size():
 		var o: Array = OPTIONS[i]

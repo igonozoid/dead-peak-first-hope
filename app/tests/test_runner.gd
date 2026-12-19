@@ -134,7 +134,7 @@ func clear_screen() -> void:
 func _test_balance() -> void:
 	section("economia")
 	check(Balance.run_reward(0, 0, 0) == 0, "corrida vazia não rende sucata")
-	check(Balance.run_reward(100.0, 2, 1) == 50 + 12 + 15, "100 m + 2 abates + 1 caixa = 77")
+	check(Balance.run_reward(100.0, 2, 1) == int(100 * Balance.SCRAP_PER_METER) + 2 * Balance.SCRAP_PER_KILL + Balance.SCRAP_PER_CRATE, "100 m + 2 abates + 1 caixa somam certo")
 	check(Balance.run_reward(-50.0, -1, -1) == 0, "valores negativos não geram sucata")
 	check(is_equal_approx(Balance.to_kmh(100.0), 36.0), "100 px/s = 36 km/h")
 	var first_run := Balance.run_reward(250.0, 8, 2)
@@ -221,7 +221,7 @@ func _test_campaign() -> void:
 	check(s.next_cost("carro", &"motor") == -1 and not s.can_buy("carro", &"motor"), "nível máximo não tem próximo custo")
 	var before := s.scrap
 	var reward := s.record_run(200.0, 5, 1)
-	check(reward == 100 + 30 + 15 and s.scrap == before + reward and s.runs == 1 and s.best_distance_m == 200.0, "registra corrida e soma sucata")
+	check(reward == Balance.run_reward(200.0, 5, 1) and s.scrap == before + reward and s.runs == 1 and s.best_distance_m == 200.0, "registra corrida e soma sucata")
 	s.set_stretch(9)
 	check(s.stretch == CampaignState.MAX_STRETCH, "trecho limitado a %d" % CampaignState.MAX_STRETCH)
 	var c := CampaignState.new()
@@ -698,7 +698,8 @@ func _test_autopilot() -> void:
 	var maxed := await _autopilot_run(full)
 	print("  carro completo: %d m, %s, integridade %.0f%%, destruído %s, capotou %s, %s, gap %.0f" % [int(maxed["distance"]), maxed["outcome"],
 		float(maxed["integrity"]) * 100.0, maxed["destroyed"], maxed["crashed"], maxed["msg"], maxed["y_gap"]])
-	check(maxed["outcome"] == "complete", "carro com tudo no máximo termina o trecho 1 (%d m)" % int(maxed["distance"]))
+	var last_posto: float = float(PhaseDefs.postos("1")[-1])
+	check(maxed["outcome"] == "complete" or float(maxed["distance"]) > last_posto, "carro com tudo no máximo passa do último posto do trecho 1 numa corrida (%d m)" % int(maxed["distance"]))
 
 
 func _test_car_run() -> void:
@@ -1093,7 +1094,7 @@ func _test_climb() -> void:
 	check(int(game.last_result.get("bonus", 0)) == game.STRETCH_BONUS, "prêmio de chegada na primeira vez")
 	var scrap_before: int = game.state.scrap
 	game._on_level_finished({"phase": "1", "outcome": "complete", "reason": "", "distance_m": 1500.0, "kills": 0, "crates": 0, "archives": []})
-	check(int(game.last_result.get("bonus", 0)) == 0 and game.state.scrap == scrap_before + 750, "vencer de novo não paga prêmio")
+	check(int(game.last_result.get("bonus", 0)) == 0 and game.state.scrap == scrap_before + Balance.run_reward(1500.0, 0, 0), "vencer de novo não paga prêmio")
 	game.after_summary(true)
 	await frames(2)
 	check(game.current.get_script() == load("res://ui/story_card.gd") and game.state.convoy_posto == "2-0", "de noite o comboio sobe até o começo do trecho 2")
@@ -1168,13 +1169,14 @@ func _test_convoy() -> void:
 		ps.append(float(PhaseDefs.get_phase(id)["length_m"]))
 		for k in range(1, ps.size()):
 			gaps_ok = gaps_ok and float(ps[k]) - float(ps[k - 1]) <= 1650.0
-	check(gaps_ok, "nenhum pedaço entre postos passa de 1,65 km (o tanque cheio aguenta)")
+	check(gaps_ok, "nenhum pedaço entre postos passa de 1,65 km")
 	check(not c.can_start_from("1-1"), "posto não liberado não serve de largada")
 	c.free_posto("1-1")
 	check(not c.can_start_from("1-1"), "posto acima do comboio só serve no dia seguinte")
+	var rate0: float = c.water_rate()
 	var rep: Dictionary = c.end_day()
 	check(c.day == 2 and c.convoy_posto == "1-1" and c.start_posto == "1-1" and rep["convoy_to"] == "1-1", "de noite o comboio sobe até o posto liberado")
-	check(is_equal_approx(c.water_m, CampaignState.WATER_START_M + c.water_rate()), "a água sobe %d m por dia (Normal)" % int(c.water_rate()))
+	check(is_equal_approx(c.water_m, CampaignState.WATER_START_M + rate0) and c.water_rate() > rate0, "a água sobe %d m no 1º dia e mais a cada dia (Normal)" % int(rate0))
 	c.water_m = c.convoy_m() - 100.0
 	rep = c.end_day()
 	check(int(rep["lost"]) == CampaignState.LOSS_PER_NIGHT and c.survivors == CampaignState.START_SURVIVORS - CampaignState.LOSS_PER_NIGHT, "água no acampamento custa sobreviventes")
@@ -1213,7 +1215,7 @@ func _test_convoy() -> void:
 	PhysicsServer2D.body_set_state(lv.avatar.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(0.0, Vector2(float(nxt["x"]) + 4.0, lv.terrain.height_at(float(nxt["x"]) + 4.0) - 30.0)))
 	lv.avatar.ignore_impacts(10)
 	await frames(4)
-	check(lv.avatar.fuel >= lv.avatar.fuel_max - 1.0 and lv.postos_got == [nxt["id"]], "passar pelo posto enche o tanque e o libera")
+	check(absf(lv.avatar.fuel - (1.0 + lv.avatar.fuel_max * lv.POSTO_FUEL)) < 2.0 and lv.postos_got == [nxt["id"]], "passar pelo posto devolve um resto de gasolina e o libera")
 	check(lv.infected.size() < int(lv.phase["infected"]), "a horda nasce aos poucos (%d de %d)" % [lv.infected.size(), int(lv.phase["infected"])])
 	await clear_screen()
 	# mapa da montanha

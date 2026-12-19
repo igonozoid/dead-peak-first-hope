@@ -39,7 +39,7 @@ const BASE_COST := {
 	&"propulsor": 180,
 	&"arma": 220,
 }
-const COST_GROWTH := 1.85
+const COST_GROWTH := 2.6
 
 
 static func is_valid_slot(slot: StringName) -> bool:

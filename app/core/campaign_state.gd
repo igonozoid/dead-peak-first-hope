@@ -18,9 +18,12 @@ const PhaseDefs := preload("res://game/phase_defs.gd")
 ## chuvas sobe pela estrada. Dureza escolhida no começo da campanha.
 const DIFFICULTIES := ["tranquila", "normal", "cruel"]
 ## Quanto a água sobe por dia (m de estrada).
-const WATER_PER_DAY := {"tranquila": 0.0, "normal": 800.0, "cruel": 1200.0}
+const WATER_PER_DAY := {"tranquila": 0.0, "normal": 800.0, "cruel": 1100.0}
+## A chuva aperta: a cada dia a água sobe tanto a mais (m), para o fim da subida
+## também ter pressa.
+const WATER_ACCEL := {"tranquila": 0.0, "normal": 40.0, "cruel": 60.0}
 ## Onde a água está no dia 1 (m de estrada; negativo = ainda no vale, abaixo da cidade).
-const WATER_START_M := -6000.0
+const WATER_START_M := -7000.0
 ## Distância (m) em que o rádio começa a avisar que a água está perto.
 const WATER_WARN_M := 1000.0
 ## A água para a esta distância do acampamento quando não pode passar dele.
@@ -193,8 +196,9 @@ func set_start(pid: String) -> bool:
 	return true
 
 
+## Quanto a água sobe na noite de hoje.
 func water_rate() -> float:
-	return float(WATER_PER_DAY.get(difficulty, 900.0))
+	return float(WATER_PER_DAY.get(difficulty, 800.0)) + float(WATER_ACCEL.get(difficulty, 40.0)) * (day - 1)
 
 
 ## Água a quantos metros do acampamento (negativo = já chegou).

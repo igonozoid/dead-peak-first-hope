@@ -7,8 +7,8 @@ const KMH_PER_PXS := 3.6 / PX_PER_M
 
 ## Sucata ganha por metro, por infectado e por caixa destruída (estilo Earn to Die:
 ## a primeira corrida rende o bastante para um ou dois upgrades baratos).
-const SCRAP_PER_METER := 0.5
-const SCRAP_PER_KILL := 6
+const SCRAP_PER_METER := 0.35
+const SCRAP_PER_KILL := 5
 const SCRAP_PER_CRATE := 15
 
 ## Comprimento do trecho de Ato I no vertical slice, em metros, e intervalo entre

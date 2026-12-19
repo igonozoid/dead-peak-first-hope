@@ -309,14 +309,14 @@ msgstr "Saliendo de la gasolinera a %d m"
 msgid "Posto liberado!"
 msgstr "¡Gasolinera liberada!"
 
-msgid "Tanque cheio. O comboio chega aqui amanhã."
-msgstr "Tanque lleno. El convoy llega aquí mañana."
+msgid "Um resto de gasolina. O comboio chega aqui amanhã."
+msgstr "Un resto de gasolina. El convoy llega aquí mañana."
 
 msgid "Posto"
 msgstr "Gasolinera"
 
-msgid "Tanque cheio."
-msgstr "Tanque lleno."
+msgid "Um resto de gasolina."
+msgstr "Un resto de gasolina."
 
 msgid "O portão cedeu!"
 msgstr "¡El portón cedió!"
@@ -447,14 +447,14 @@ msgstr "El agua no sube. Para subir a tu ritmo y encontrarlo todo."
 msgid "Normal"
 msgstr "Normal"
 
-msgid "A água sobe 0,8 km de estrada por dia. Se alcançar o comboio, gente se perde, mas a subida continua."
-msgstr "El agua sube 0,8 km de carretera por día. Si alcanza el convoy, se pierde gente, pero la subida sigue."
+msgid "A água sobe 0,8 km de estrada por dia, e mais a cada dia. Se alcançar o comboio, gente se perde, mas a subida continua."
+msgstr "El agua sube 0,8 km de carretera por día, y más cada día. Si alcanza el convoy, se pierde gente, pero la subida sigue."
 
 msgid "Cruel"
 msgstr "Cruel"
 
-msgid "A água sobe 1,2 km por dia. Se alcançar o comboio, a subida recomeça da cidade."
-msgstr "El agua sube 1,2 km por día. Si alcanza el convoy, la subida vuelve a empezar desde la ciudad."
+msgid "A água sobe 1,1 km por dia, e mais a cada dia. Se alcançar o comboio, a subida recomeça da cidade."
+msgstr "El agua sube 1,1 km por día, y más cada día. Si alcanza el convoy, la subida vuelve a empezar desde la ciudad."
 
 msgid "As chuvas chegaram"
 msgstr "Llegaron las lluvias"

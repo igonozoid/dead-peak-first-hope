@@ -309,14 +309,14 @@ msgstr "Largando do posto a %d m"
 msgid "Posto liberado!"
 msgstr "Posto liberado!"
 
-msgid "Tanque cheio. O comboio chega aqui amanhã."
-msgstr "Tanque cheio. O comboio chega aqui amanhã."
+msgid "Um resto de gasolina. O comboio chega aqui amanhã."
+msgstr "Um resto de gasolina. O comboio chega aqui amanhã."
 
 msgid "Posto"
 msgstr "Posto"
 
-msgid "Tanque cheio."
-msgstr "Tanque cheio."
+msgid "Um resto de gasolina."
+msgstr "Um resto de gasolina."
 
 msgid "O portão cedeu!"
 msgstr "O portão cedeu!"
@@ -447,14 +447,14 @@ msgstr "A água não sobe. Para subir no seu tempo e achar tudo."
 msgid "Normal"
 msgstr "Normal"
 
-msgid "A água sobe 0,8 km de estrada por dia. Se alcançar o comboio, gente se perde, mas a subida continua."
-msgstr "A água sobe 0,8 km de estrada por dia. Se alcançar o comboio, gente se perde, mas a subida continua."
+msgid "A água sobe 0,8 km de estrada por dia, e mais a cada dia. Se alcançar o comboio, gente se perde, mas a subida continua."
+msgstr "A água sobe 0,8 km de estrada por dia, e mais a cada dia. Se alcançar o comboio, gente se perde, mas a subida continua."
 
 msgid "Cruel"
 msgstr "Cruel"
 
-msgid "A água sobe 1,2 km por dia. Se alcançar o comboio, a subida recomeça da cidade."
-msgstr "A água sobe 1,2 km por dia. Se alcançar o comboio, a subida recomeça da cidade."
+msgid "A água sobe 1,1 km por dia, e mais a cada dia. Se alcançar o comboio, a subida recomeça da cidade."
+msgstr "A água sobe 1,1 km por dia, e mais a cada dia. Se alcançar o comboio, a subida recomeça da cidade."
 
 msgid "As chuvas chegaram"
 msgstr "As chuvas chegaram"

@@ -179,7 +179,7 @@ func _draw() -> void:
 	# água: tudo abaixo do nível de hoje; tracejado = amanhã
 	var wet: bool = not st.campaign_done and st.difficulty != "tranquila"
 	if wet:
-		var wy: float = road_pos(maxf(st.water_m, 0.0)).y if st.water_m > 0.0 else 340.0 - clampf(st.water_m + 6000.0, 0.0, 6000.0) / 6000.0 * 18.0
+		var wy: float = road_pos(maxf(st.water_m, 0.0)).y if st.water_m > 0.0 else 340.0 - clampf(st.water_m + 7000.0, 0.0, 7000.0) / 7000.0 * 18.0
 		var wave := PackedVector2Array()
 		var x := sheet.position.x
 		while x <= sheet.end.x:
