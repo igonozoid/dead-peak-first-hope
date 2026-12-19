@@ -81,6 +81,9 @@ var integrity := 100.0
 var integrity_max := 100.0
 var lost_parts: Array = []
 var blood_spots: Array = []  # [pos local, raio]
+var _blood_ver := 0
+var _body: Node2D
+var _body_sig: Array = []
 var firing := 0.0  # clarão do cano, segundos
 var max_dv := 0.0  # maior impacto medido (para testes e balanceamento)
 var _upside_time := 0.0
@@ -97,7 +100,6 @@ var scraping := 0.0
 var _ignore_impacts := 0
 var _rng := RandomNumberGenerator.new()
 var _headlight: PointLight2D
-var _taillight: PointLight2D
 var _boost_light: PointLight2D
 var _fire_light: PointLight2D
 var _smoke: CPUParticles2D
@@ -185,20 +187,8 @@ func _add_lights() -> void:
 	_headlight.color = Color(1.0, 0.93, 0.75)
 	_headlight.position = Vector2(front, -3.0)
 	add_child(_headlight)
-	var glow := PointLight2D.new()  # brilho perto da lente
-	glow.texture = Textures.radial_light(64)
-	glow.texture_scale = 0.5
-	glow.energy = 0.9
-	glow.color = Color(1.0, 0.9, 0.7)
-	glow.position = Vector2(front + 2.0, -4.0)
-	add_child(glow)
-	_taillight = PointLight2D.new()
-	_taillight.texture = Textures.radial_light(64)
-	_taillight.texture_scale = 0.7
-	_taillight.energy = 0.55
-	_taillight.color = Color(1.0, 0.12, 0.08)
-	_taillight.position = Vector2(-front - 1.0, -6.0)
-	add_child(_taillight)
+	# o brilho da lente e a lanterna traseira são pintados na carroceria: como
+	# luzes de verdade, cada uma redesenhava a cena de novo (pesado no celular)
 	_boost_light = PointLight2D.new()
 	_boost_light.texture = Textures.radial_light(128)
 	_boost_light.texture_scale = 1.4
@@ -324,6 +314,7 @@ func add_blood(at: Vector2, radius: float = 2.0) -> void:
 	lp.x = clampf(lp.x, -30.0, 32.0)
 	lp.y = clampf(lp.y, -20.0, 4.0)
 	blood_spots.append([lp, radius])
+	_blood_ver += 1
 	if blood_spots.size() > 28:
 		blood_spots.pop_front()
 
@@ -428,12 +419,12 @@ func _update_visual_state(delta: float) -> void:
 	var frac := integrity_frac()
 	_headlight.enabled = not is_destroyed and (frac > 0.15 or fmod(Time.get_ticks_msec() * 0.007, 1.0) > 0.3)
 	_headlight.energy = 1.6 if has_part("parachoque_d") else 1.2
-	_taillight.enabled = not is_destroyed
-	_taillight.energy = 1.1 if throttle < -0.05 else 0.55
 	_boost_light.energy = (1.3 + randf() * 0.6) if boosting else 0.0
+	_boost_light.enabled = boosting  # luz apagada ainda custa uma passada de desenho
 	_smoke.emitting = frac < SMOKE_AT or is_destroyed
 	_fire.emitting = frac < FIRE_AT or is_destroyed
 	_fire_light.energy = (0.8 + randf() * 0.5) if _fire.emitting else 0.0
+	_fire_light.enabled = _fire.emitting
 
 
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
@@ -622,19 +613,45 @@ func _crash() -> void:
 	crashed.emit()
 
 
+## A carroceria é desenhada num filho que só refaz o desenho quando algo nela
+## muda (dano, peças, sangue, freio, tiro, propulsor): no celular, redesenhar o
+## carro inteiro a cada quadro custava ~18 ms. As rodas giram a cada quadro.
 func _draw() -> void:
-	Painter.draw_car(self, {
-		"wheels": [wheel_local[0], wheel_local[1]],
+	var pneus := int((profile.get("levels", {}) as Dictionary).get(&"pneus", 0))
+	var r: float = profile.get("wheel_radius", 9.0)
+	Painter.draw_wheel(self, wheel_local[0], r, wheel_angle, pneus)
+	Painter.draw_wheel(self, wheel_local[1], r, wheel_angle, pneus)
+	if _body == null:
+		_body = BodyLayer.new()
+		_body.car = self
+		_body.show_behind_parent = true
+		add_child(_body)
+	var sig := [boosting, firing > 0.0, throttle < -0.05, lost_parts.size(), _blood_ver,
+		snappedf(1.0 - integrity_frac(), 0.05), is_destroyed]
+	if sig != _body_sig:
+		_body_sig = sig
+		_body.queue_redraw()
+
+
+func body_paint() -> Dictionary:
+	return {
+		"skip_wheels": true,
 		"wheel_r": profile.get("wheel_radius", 9.0),
 		"rest": float(profile.get("ride_height", 19.0)) - float(profile.get("wheel_radius", 9.0)),
 		"wheelbase": profile.get("wheelbase", 46.0),
-		"wheel_angle": wheel_angle,
 		"levels": profile.get("levels", {}),
 		"boosting": boosting,
 		"lost": lost_parts,
-		"damage": 1.0 - integrity_frac(),
+		"damage": snappedf(1.0 - integrity_frac(), 0.05),
 		"blood": blood_spots,
 		"burnt": is_destroyed,
 		"firing": firing > 0.0,
 		"braking": throttle < -0.05,
-	})
+	}
+
+
+class BodyLayer extends Node2D:
+	var car: Node2D
+
+	func _draw() -> void:
+		Painter.draw_car(self, car.body_paint())

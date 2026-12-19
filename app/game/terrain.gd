@@ -26,6 +26,9 @@ func build(result: Dictionary, terrain_style: String) -> void:
 	mat.friction = 0.9
 	body.physics_material_override = mat
 	add_child(body)
+	# formas direto no corpo (sem um nó CollisionShape2D por segmento): ~1000 nós
+	# a menos na árvore, o que pesava no desenho do celular
+	var owner_id := body.create_shape_owner(body)
 	var i := 0
 	while i < points.size() - 1:
 		var end := mini(i + CHUNK, points.size() - 1)
@@ -36,9 +39,7 @@ func build(result: Dictionary, terrain_style: String) -> void:
 			var deep := maxf(a.y, b.y) + SOLID_DEPTH
 			var slab := ConvexPolygonShape2D.new()
 			slab.points = PackedVector2Array([a, b, Vector2(b.x, deep), Vector2(a.x, deep)])
-			var cs := CollisionShape2D.new()
-			cs.shape = slab
-			body.add_child(cs)
+			body.shape_owner_add_shape(owner_id, slab)
 		var chunk := Chunk.new()
 		chunk.pts = points.slice(i, end + 1)
 		if i == 0:
@@ -52,13 +53,11 @@ func build(result: Dictionary, terrain_style: String) -> void:
 		i = end
 	# paredes nas pontas
 	for x: float in [points[0].x - 2.0, points[points.size() - 1].x + 2.0]:
-		var wall := CollisionShape2D.new()
 		var seg := SegmentShape2D.new()
 		var y := height_at(x)
 		seg.a = Vector2(x, y + 50.0)
 		seg.b = Vector2(x, y - 600.0)
-		wall.shape = seg
-		body.add_child(wall)
+		body.shape_owner_add_shape(owner_id, seg)
 
 
 func height_at(x: float) -> float:

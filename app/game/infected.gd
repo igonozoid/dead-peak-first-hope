@@ -135,7 +135,8 @@ func _physics_process(delta: float) -> void:
 				pc[3] *= 0.5
 		if _fade <= 0.0:
 			queue_free()
-		queue_redraw()
+		if _on_screen():
+			queue_redraw()
 		return
 	if target != null and is_instance_valid(target):
 		var dx := target.global_position.x - global_position.x
@@ -149,7 +150,19 @@ func _physics_process(delta: float) -> void:
 		rate = 4.0
 	anim += delta * (rate if state == State.WALK else 1.6)
 	position.y = TerrainGen.height_at(terrain_points, position.x)
-	queue_redraw()
+	if _on_screen():
+		queue_redraw()
+
+
+## Só redesenha quem está perto da tela (no celular, desenhar os 40 infectados
+## a cada quadro custava mais que todo o resto do jogo).
+func _on_screen() -> bool:
+	var vp := get_viewport()
+	if vp == null:
+		return true
+	var left := -vp.get_canvas_transform().origin.x
+	var x := global_position.x
+	return x > left - 120.0 and x < left + vp.get_visible_rect().size.x + 120.0
 
 
 func _draw() -> void:

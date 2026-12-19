@@ -19,7 +19,7 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	var gen := AudioStreamGenerator.new()
 	gen.mix_rate = RATE
-	gen.buffer_length = 0.12
+	gen.buffer_length = 0.2  # folga: um quadro lento no celular não estala o som
 	player = AudioStreamPlayer.new()
 	player.stream = gen
 	player.volume_db = volume_db

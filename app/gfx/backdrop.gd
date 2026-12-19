@@ -89,6 +89,7 @@ class SkyRect extends Control:
 	var flash := 0.0
 	var cam_x := 0.0
 	var _t := 0.0
+	var _frame := 0
 	var _stars: Array = []
 	var _clouds: Array = []
 
@@ -106,7 +107,10 @@ class SkyRect extends Control:
 		flash = maxf(flash - delta * 2.5, 0.0)
 		if randf() < delta * 0.05:
 			flash = 1.0
-		queue_redraw()
+		# o céu muda devagar: redesenha a ~10 Hz (relâmpago, a cada quadro)
+		_frame += 1
+		if flash > 0.0 or _frame % 6 == 0:
+			queue_redraw()
 
 	func _draw() -> void:
 		var top := Color("0a0f1c").lerp(Color("2a3550"), 1.0 - night)

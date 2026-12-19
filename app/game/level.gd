@@ -52,6 +52,8 @@ var crates: Array = []  # caixas de madeira (sucata): itens de props
 var debris: Array = []
 var props: Node2D
 var ground_fx: Node2D
+var decal_layer: Node2D
+var _hud_tick := 0
 var post: CanvasLayer
 var effects := true
 var gore := true
@@ -108,6 +110,10 @@ func _ready() -> void:
 	ground_fx.level = self
 	ground_fx.z_index = 1
 	add_child(ground_fx)
+	decal_layer = DecalLayer.new()
+	decal_layer.level = self
+	decal_layer.z_index = 1
+	add_child(decal_layer)
 	_spawn_debris()
 	props = PropsScript.new()
 	props.terrain_points = terrain.points
@@ -296,7 +302,10 @@ func _physics_process(delta: float) -> void:
 	for t in _tracers:
 		t[2] -= delta
 	_tracers = _tracers.filter(func(t: Array) -> bool: return t[2] > 0.0)
-	_update_hud()
+	# o HUD não precisa de 60 Hz: redesenhar a cada 3 passos poupa o celular
+	_hud_tick += 1
+	if _hud_tick % 3 == 0 or ended:
+		_update_hud()
 	_update_music()
 
 
@@ -351,7 +360,7 @@ func add_decal(at: Vector2, radius: float, col: Color = Fx.BLOOD_DARK) -> void:
 	decals.append([Vector2(at.x, y), radius, col, _rng.randf() * TAU])
 	if decals.size() > MAX_DECALS:
 		decals.pop_front()
-	ground_fx.queue_redraw()
+	decal_layer.dirty = true
 
 
 func _avatar_speed() -> float:
@@ -679,8 +688,30 @@ class GroundFx extends Node2D:
 			draw_circle(Vector2.ZERO, w, Color(0, 0, 0, a * 0.6))
 			draw_circle(Vector2.ZERO, w * 0.7, Color(0, 0, 0, a))
 			draw_set_transform(Vector2.ZERO)
+
+
+## Manchas no chão: só redesenha quando surge uma mancha nova ou a câmera anda
+## bastante (desenha só as que estão perto da tela).
+class DecalLayer extends Node2D:
+	const SPAN := 900.0
+	var level: Node2D
+	var dirty := true
+	var _drawn_at := -INF
+
+	func _process(_d: float) -> void:
+		var cam_x := -get_viewport().get_canvas_transform().origin.x
+		if dirty or absf(cam_x - _drawn_at) > 250.0:
+			dirty = false
+			_drawn_at = cam_x
+			queue_redraw()
+
+	func _draw() -> void:
+		var lo := _drawn_at - SPAN * 0.5
+		var hi := _drawn_at + SPAN
 		for d: Array in level.decals:
 			var p: Vector2 = d[0]
+			if p.x < lo or p.x > hi:
+				continue
 			var r: float = d[1]
 			var col: Color = d[2]
 			var n2: Vector2 = level.terrain.normal_at(p.x)

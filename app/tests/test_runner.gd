@@ -1101,7 +1101,7 @@ func _test_touch() -> void:
 	check(not Input.is_action_pressed("acelerar"), "pausar solta os botões")
 	game.toggle_pause()
 	game.state.settings["touch"] = "off"
-	await frames(3)
+	await frames(6)
 	check(not touch.visible and not lv.hud.touch_layout, "opção desligada esconde os controles")
 	game.state.settings["touch"] = "on"
 	lv = await load_level("1", {&"propulsor": 1})

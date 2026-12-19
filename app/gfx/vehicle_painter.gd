@@ -364,8 +364,9 @@ static func draw_car(ci: CanvasItem, d: Dictionary) -> void:
 					ci.draw_polyline(PackedVector2Array([Vector2(-6, -25), Vector2(-3, -23.5), Vector2(0, -26)]), P.SPORE_AMBER.darkened(0.3), 1.0)
 				if d.get("firing", false):
 					ci.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -2.5), m + Vector2(7, 0), m + Vector2(0, 2.5), m + Vector2(2, 0)]), Color(1, 0.85, 0.4))
-	draw_wheel(ci, w[0], r, ang, pneus)
-	draw_wheel(ci, w[1], r, ang, pneus)
+	if not d.get("skip_wheels", false):
+		draw_wheel(ci, w[0], r, ang, pneus)
+		draw_wheel(ci, w[1], r, ang, pneus)
 
 
 static func _jerrycan(ci: CanvasItem, pos: Vector2, col: Color) -> void:

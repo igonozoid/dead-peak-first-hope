@@ -36,6 +36,30 @@ func _ready() -> void:
 	apply_settings()
 
 
+## Relatório de desempenho no logcat (só APK de depuração no Android):
+## a cada 2 s, FPS médio e pior quadro.
+var _perf_t := 0.0
+var _perf_n := 0
+var _perf_worst := 0.0
+
+
+func _process(delta: float) -> void:
+	if not (OS.is_debug_build() and OS.has_feature("android")):
+		return
+	_perf_t += delta
+	_perf_n += 1
+	_perf_worst = maxf(_perf_worst, delta)
+	if _perf_t >= 2.0:
+		print("PERF fps=%.1f worst=%.0fms draws=%d objs=%d nodes=%d" % [
+			_perf_n / _perf_t, _perf_worst * 1000.0,
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+			Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+		_perf_t = 0.0
+		_perf_n = 0
+		_perf_worst = 0.0
+
+
 ## Troca o estado por um novo (testes e "novo jogo").
 func reset_state(path: String = save_path) -> void:
 	save_path = path
