@@ -12,6 +12,13 @@ const VIA_W := 272.0
 const BUMP_BEFORE := 110.0  # lombada antes do viaduto: quem vem rápido demais decola
 const BUMP_H := 22.0
 const BUMP_LEN := 140.0
+## Túnel de mina: comprimento, lombadas de pedra no chão (quem passa rápido
+## salta e bate no teto) e o vão livre até o teto.
+const TUN_W := 900.0
+const TUN_BUMPS := [300.0, 620.0]
+const TUN_CLEAR := 70.0
+## Reta da manada (px): sem rampas, para a perseguição ser de velocidade.
+const MANADA_W := 7000.0
 
 const DEFAULTS := {
 	"length_px": 4000.0,
@@ -70,7 +77,8 @@ static func generate(seed_value: int, overrides: Dictionary = {}) -> Dictionary:
 		for f: Dictionary in feats:
 			var fx: float = f["x"]
 			# depois do perigo, chão livre para retomar a velocidade antes de outra rampa
-			var after: float = {"ponte": BRIDGE_W + 1300.0, "viaduto": VIA_W + 700.0}.get(f["kind"], 300.0)
+			var after: float = {"ponte": BRIDGE_W + 1300.0, "viaduto": VIA_W + 700.0, "tunel": TUN_W + 700.0,
+				"manada": MANADA_W + 300.0}.get(f["kind"], 300.0)
 			var before: float = 300.0 if f["kind"] == "parada" else 560.0
 			if r > fx - before and r < fx + after:
 				near = true
@@ -99,6 +107,13 @@ static func generate(seed_value: int, overrides: Dictionary = {}) -> Dictionary:
 		if f["kind"] == "parada":
 			_flatten(points, fx - 160.0, fx + 160.0)
 			continue
+		if f["kind"] == "manada":
+			continue
+		if f["kind"] == "tunel":
+			_flatten(points, fx - 300.0, fx + TUN_W + 300.0)
+			for bx: float in TUN_BUMPS:
+				_bump(points, fx + bx, BUMP_H, BUMP_LEN)
+			continue
 		var w := BRIDGE_W if f["kind"] == "ponte" else VIA_W
 		var a := fx - 360.0
 		var b := fx + w + 240.0
@@ -110,13 +125,16 @@ static func generate(seed_value: int, overrides: Dictionary = {}) -> Dictionary:
 					points[i].y += RAVINE_D
 			cuts.append(Vector2(fx, fx + w))
 		else:
-			var bx := fx - BUMP_BEFORE
-			for i in n:
-				var x := points[i].x
-				if x > bx - BUMP_LEN * 0.5 and x < bx + BUMP_LEN * 0.5:
-					var t := (x - (bx - BUMP_LEN * 0.5)) / BUMP_LEN
-					points[i].y -= BUMP_H * sin(PI * t)
+			_bump(points, fx - BUMP_BEFORE, BUMP_H, BUMP_LEN)
 	return {"points": points, "ramps": ramps, "cuts": cuts}
+
+
+## Lombada em seno centrada em cx.
+static func _bump(points: PackedVector2Array, cx: float, h: float, w: float) -> void:
+	for i in points.size():
+		var x := points[i].x
+		if x > cx - w * 0.5 and x < cx + w * 0.5:
+			points[i].y -= h * sin(PI * (x - (cx - w * 0.5)) / w)
 
 
 ## Deixa o chão entre a e b em linha reta (o perigo fica num trecho plano).

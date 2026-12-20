@@ -28,12 +28,24 @@ var _layers: Array = []  # [Node2D, scroll_x, scroll_y, top]
 var _cam0 := Vector2.INF
 
 
+var _dark_mod: CanvasModulate
+
+
+## Escurece o céu e as camadas (dentro do túnel o céu some).
+func set_dark(k: float) -> void:
+	if _dark_mod != null:
+		_dark_mod.color = Color.WHITE.lerp(Color(0.04, 0.04, 0.05), k)
+
+
 func build(terrain_style: String, night_amount: float, _base_y: float) -> void:
 	style = terrain_style
 	night = night_amount
 	canvas = CanvasLayer.new()
 	canvas.layer = -100
 	add_child(canvas)
+	_dark_mod = CanvasModulate.new()
+	_dark_mod.color = Color.WHITE
+	canvas.add_child(_dark_mod)
 	sky = SkyRect.new()
 	sky.night = night
 	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

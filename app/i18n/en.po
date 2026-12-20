@@ -369,6 +369,15 @@ msgstr "Collapsed overpass ahead"
 msgid "Tire o pé antes da lombada: quem salta bate o teto."
 msgstr "Ease off before the bump: jump it and you hit the roof."
 
+msgid "Túnel de mina adiante"
+msgstr "Mine tunnel ahead"
+
+msgid "Lá dentro não salte: o teto é baixo."
+msgstr "Don't jump inside: the roof is low."
+
+msgid "Desabou atrás de você!"
+msgstr "It caved in behind you!"
+
 msgid "Sobrevivente na estrada!"
 msgstr "Survivor on the road!"
 
@@ -383,6 +392,21 @@ msgstr "Rescued! %d on board"
 
 msgid "Leve até o próximo posto para ficar salvo."
 msgstr "Take them to the next station to keep them safe."
+
+msgid "A MANADA!"
+msgstr "THE HORDE!"
+
+msgid "Não pare: eles correm atrás do carro."
+msgstr "Don't stop: they run after the car."
+
+msgid "A manada ficou para trás."
+msgstr "The horde fell behind."
+
+msgid "A manada alcançou o carro!"
+msgstr "The horde caught the car!"
+
+msgid "Na reta da manada não pare nem capote: eles correm a %d km/h."
+msgstr "On the horde straight, don't stop or flip: they run at %d km/h."
 
 msgid "A ponte aguenta até %d km/h e você passou a %d."
 msgstr "The bridge holds up to %d km/h and you crossed at %d."
@@ -401,6 +425,12 @@ msgstr "Gate: %d%%"
 
 msgid "Dê ré, tome distância e venha com tudo (com o propulsor a pancada é bem maior)."
 msgstr "Back up, build speed and come in hard (the booster hits much harder)."
+
+msgid "No túnel, passe devagar pelas pedras para não bater no teto."
+msgstr "In the tunnel, go slow over the rocks so you don't hit the roof."
+
+msgid "Bateu no teto!"
+msgstr "Hit the roof!"
 
 msgid "Debaixo do viaduto, tire o pé antes da lombada para não saltar."
 msgstr "Under the overpass, ease off before the bump so you don't jump."

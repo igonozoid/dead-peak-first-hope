@@ -94,7 +94,13 @@ func _draw() -> void:
 			match str(m[1]):
 				"posto":
 					draw_rect(Rect2(mx - 1, 7, 3, 12), P.SPORE_AMBER)
-				"ponte", "viaduto":
+				"manada":
+					var mx1 := px + pw * minf(float(m[2]), 1.0)
+					draw_rect(Rect2(mx, 12, mx1 - mx, 2), Color(P.DANGER, 0.7))
+					draw_colored_polygon(PackedVector2Array([Vector2(mx, 7), Vector2(mx + 3.5, 13), Vector2(mx - 3.5, 13)]), P.DANGER)
+				"horda":
+					draw_circle(Vector2(mx, 13), 2.5, P.DANGER)
+				"ponte", "viaduto", "tunel":
 					draw_colored_polygon(PackedVector2Array([Vector2(mx, 7), Vector2(mx + 3.5, 13), Vector2(mx - 3.5, 13)]), P.DANGER)
 				"sobrevivente":
 					draw_circle(Vector2(mx, 17), 2.0, P.SPORE_CYAN)

@@ -369,6 +369,15 @@ msgstr "Viaduto caído adiante"
 msgid "Tire o pé antes da lombada: quem salta bate o teto."
 msgstr "Tire o pé antes da lombada: quem salta bate o teto."
 
+msgid "Túnel de mina adiante"
+msgstr "Túnel de mina adiante"
+
+msgid "Lá dentro não salte: o teto é baixo."
+msgstr "Lá dentro não salte: o teto é baixo."
+
+msgid "Desabou atrás de você!"
+msgstr "Desabou atrás de você!"
+
 msgid "Sobrevivente na estrada!"
 msgstr "Sobrevivente na estrada!"
 
@@ -383,6 +392,21 @@ msgstr "Resgatado! %d a bordo"
 
 msgid "Leve até o próximo posto para ficar salvo."
 msgstr "Leve até o próximo posto para ficar salvo."
+
+msgid "A MANADA!"
+msgstr "A MANADA!"
+
+msgid "Não pare: eles correm atrás do carro."
+msgstr "Não pare: eles correm atrás do carro."
+
+msgid "A manada ficou para trás."
+msgstr "A manada ficou para trás."
+
+msgid "A manada alcançou o carro!"
+msgstr "A manada alcançou o carro!"
+
+msgid "Na reta da manada não pare nem capote: eles correm a %d km/h."
+msgstr "Na reta da manada não pare nem capote: eles correm a %d km/h."
 
 msgid "A ponte aguenta até %d km/h e você passou a %d."
 msgstr "A ponte aguenta até %d km/h e você passou a %d."
@@ -401,6 +425,12 @@ msgstr "Portão: %d%%"
 
 msgid "Dê ré, tome distância e venha com tudo (com o propulsor a pancada é bem maior)."
 msgstr "Dê ré, tome distância e venha com tudo (com o propulsor a pancada é bem maior)."
+
+msgid "No túnel, passe devagar pelas pedras para não bater no teto."
+msgstr "No túnel, passe devagar pelas pedras para não bater no teto."
+
+msgid "Bateu no teto!"
+msgstr "Bateu no teto!"
 
 msgid "Debaixo do viaduto, tire o pé antes da lombada para não saltar."
 msgstr "Debaixo do viaduto, tire o pé antes da lombada para não saltar."

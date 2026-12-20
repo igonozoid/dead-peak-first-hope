@@ -15,6 +15,10 @@
   "en": "The Climb starts again from the city.",
   "es": "La Escalada vuelve a empezar desde la ciudad."
  },
+ "A MANADA!": {
+  "en": "THE HORDE!",
+  "es": "¡LA MANADA!"
+ },
  "A amostra G-0 voltou a crescer depois de 40 mil anos congelada. O professor Orlov chamou de Grib, cogumelo.": {
   "en": "Sample G-0 started growing again after 40,000 years frozen. Professor Orlov named it Grib: mushroom.",
   "es": "La muestra G-0 volvió a crecer tras 40 mil años congelada. El profesor Orlov la llamó Grib: hongo."
@@ -34,6 +38,14 @@
  "A estrada vira pedra e gelo. Lá embaixo, a cidade é só uma mancha escura. A primeira neve começa a cair.": {
   "en": "The road turns to rock and ice. Down below, the city is just a dark smudge. The first snow begins to fall.",
   "es": "La carretera se vuelve piedra y hielo. Allá abajo, la ciudad es solo una mancha oscura. Empieza a caer la primera nieve."
+ },
+ "A manada alcançou o carro!": {
+  "en": "The horde caught the car!",
+  "es": "¡La manada alcanzó el coche!"
+ },
+ "A manada ficou para trás.": {
+  "en": "The horde fell behind.",
+  "es": "La manada se quedó atrás."
  },
  "A mecânica do comboio consertou: %s. Já pode sair amanhã.": {
   "en": "The convoy's mechanic fixed it: %s. Ready to go tomorrow.",
@@ -179,6 +191,10 @@
   "en": "Automatic",
   "es": "Automático"
  },
+ "Bateu no teto!": {
+  "en": "Hit the roof!",
+  "es": "¡Golpeaste el techo!"
+ },
  "Bateu no viaduto!": {
   "en": "Hit the overpass!",
   "es": "¡Chocaste con el viaducto!"
@@ -282,6 +298,10 @@
  "Debaixo do viaduto, tire o pé antes da lombada para não saltar.": {
   "en": "Under the overpass, ease off before the bump so you don't jump.",
   "es": "Bajo el viaducto, suelta el acelerador antes del badén para no saltar."
+ },
+ "Desabou atrás de você!": {
+  "en": "It caved in behind you!",
+  "es": "¡Se derrumbó detrás de ti!"
  },
  "Desenvolvido por": {
   "en": "Developed by",
@@ -503,6 +523,10 @@
   "en": "Evacuation list",
   "es": "Lista de evacuación"
  },
+ "Lá dentro não salte: o teto é baixo.": {
+  "en": "Don't jump inside: the roof is low.",
+  "es": "No saltes dentro: el techo es bajo."
+ },
  "Lá fora, a primeira tempestade começa a encher o vale.": {
   "en": "Outside, the first storm begins to flood the valley.",
   "es": "Afuera, la primera tormenta empieza a inundar el valle."
@@ -567,6 +591,10 @@
   "en": "On the night of day %d, the flood reached the camp.",
   "es": "En la noche del día %d, la crecida alcanzó el campamento."
  },
+ "Na reta da manada não pare nem capote: eles correm a %d km/h.": {
+  "en": "On the horde straight, don't stop or flip: they run at %d km/h.",
+  "es": "En la recta de la manada no pares ni vuelques: corren a %d km/h."
+ },
  "Neve, pinheiros mortos e a horda que não dorme": {
   "en": "Snow, dead pines and a horde that never sleeps",
   "es": "Nieve, pinos muertos y una horda que no duerme"
@@ -578,6 +606,10 @@
  "No chão, perto do meio do trecho": {
   "en": "On the ground, near the middle of the stretch",
   "es": "En el suelo, cerca de la mitad del tramo"
+ },
+ "No túnel, passe devagar pelas pedras para não bater no teto.": {
+  "en": "In the tunnel, go slow over the rocks so you don't hit the roof.",
+  "es": "En el túnel, pasa despacio por las piedras para no golpear el techo."
  },
  "No vale, os esporos ficam no ar como poeira. Placas soviéticas enferrujadas apontam para o Monte Kholodny.": {
   "en": "In the valley the spores hang in the air like dust. Rusty Soviet signs point to Mount Kholodny.",
@@ -598,6 +630,10 @@
  "Novo trecho liberado!": {
   "en": "New stretch unlocked!",
   "es": "¡Nuevo tramo desbloqueado!"
+ },
+ "Não pare: eles correm atrás do carro.": {
+  "en": "Don't stop: they run after the car.",
+  "es": "No pares: corren detrás del coche."
  },
  "Nítida": {
   "en": "Sharp",
@@ -974,6 +1010,10 @@
  "Técnica Sokolova, exposta no Setor 2. 72 horas sem sintomas. Sangue enviado ao laboratório de Orlov.": {
   "en": "Technician Sokolova, exposed in Sector 2. 72 hours with no symptoms. Blood sent to Orlov's lab.",
   "es": "Técnica Sokolova, expuesta en el Sector 2. 72 horas sin síntomas. Sangre enviada al laboratorio de Orlov."
+ },
+ "Túnel de mina adiante": {
+  "en": "Mine tunnel ahead",
+  "es": "Túnel minero adelante"
  },
  "Um resto de gasolina.": {
   "en": "Some leftover fuel.",

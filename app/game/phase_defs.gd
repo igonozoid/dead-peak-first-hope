@@ -86,7 +86,20 @@ static func car_at(pid: String) -> StringName:
 const HAZARD_PLAN := {
 	"1": [["sobrevivente", 350.0], ["ponte", 800.0], ["viaduto", 1800.0], ["sobrevivente", 2200.0],
 		["ponte", 3100.0], ["sobrevivente", 3450.0], ["viaduto", 3700.0]],
+	# trecho 2: a manada corre atrás do carro numa reta longa, sem rampas
+	"2": [["sobrevivente", 350.0], ["ponte", 800.0], ["manada", 1700.0], ["viaduto", 3350.0],
+		["sobrevivente", 3700.0], ["ponte", 4100.0]],
+	# trecho 3: túneis de mina escuros, de teto baixo
+	"3": [["sobrevivente", 400.0], ["ponte", 900.0], ["tunel", 1600.0], ["sobrevivente", 2000.0],
+		["viaduto", 2900.0], ["tunel", 3300.0], ["ponte", 4200.0], ["sobrevivente", 4500.0]],
 }
+## Manada: comprimento da reta da perseguição (m), velocidade da manada
+## (px/s; 180 = 65 km/h) e a que distância atrás do carro ela aparece (px).
+const MANADA_LEN_M := 700.0
+const MANADA_SPEED := 180.0
+const MANADA_GAP := 560.0
+## De longe ela não fica mais atrás que isto (px): sempre à vista na câmera aberta.
+const MANADA_HOLD := 240.0
 const HAZARD_CYCLE := ["sobrevivente", "ponte", "viaduto", "sobrevivente", "viaduto", "ponte", "sobrevivente"]
 ## Velocidade máxima sobre a ponte fraca (px/s; 150 = 54 km/h).
 const BRIDGE_LIMIT := 150.0

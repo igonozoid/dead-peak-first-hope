@@ -70,6 +70,7 @@ func _run() -> void:
 	await _test_convoy()
 	await _test_cars()
 	await _test_hazards()
+	await _test_manada_tunnel()
 	await _test_touch()
 	await _test_settings_and_about()
 	SaveSystem.erase(TEST_SAVE)
@@ -491,10 +492,10 @@ func _test_audio() -> void:
 
 # ------------------------------------------------------------ cenas
 
-func load_level(id: String, levels: Dictionary = {}, settings: Dictionary = {"gore": true}) -> Node2D:
+func load_level(id: String, levels: Dictionary = {}, settings: Dictionary = {"gore": true}, from_m: float = 0.0) -> Node2D:
 	await clear_screen()
 	var lv: Node2D = load("res://game/level.gd").new()
-	lv.setup(id, levels, settings)
+	lv.setup(id, levels, settings, from_m)
 	lv.horde_ahead = 2500.0  # testes mexem nos primeiros infectados logo de cara
 	root.add_child(lv)
 	game.current = lv
@@ -648,16 +649,16 @@ func _test_ramps_holding_throttle() -> void:
 ## assistência nivelar. Sem modo god: combustível e capotagem valem.
 ## Com `careful`, pilota como quem lê a estrada: freia antes das pontes fracas e
 ## do viaduto e para nos sinalizadores enquanto houver lugar no carro.
-func _autopilot_run(levels: Dictionary, id: String = "1", careful: bool = false) -> Dictionary:
+func _autopilot_run(levels: Dictionary, id: String = "1", careful: bool = false, from_m: float = 0.0, max_s: float = 200.0) -> Dictionary:
 	# sem efeitos de tela: a pausa de impacto usa tempo real e deixaria a
 	# simulação diferente a cada rodada
-	var lv := await load_level(id, levels, {"gore": true, "effects": false})
+	var lv := await load_level(id, levels, {"gore": true, "effects": false}, from_m)
 	var result := [{}]
 	lv.finished.connect(func(r: Dictionary) -> void: result[0] = r)
 	var v: RigidBody2D = lv.avatar
 	var n := 0
 	var backing := 0
-	while result[0].is_empty() and n < 60 * 200:
+	while result[0].is_empty() and n < 60 * max_s:
 		await frames(3)
 		n += 3
 		var rot := wrapf(v.rotation, -PI, PI)
@@ -674,8 +675,11 @@ func _autopilot_run(levels: Dictionary, id: String = "1", careful: bool = false)
 					"viaduto":
 						if x > x0 - TerrainGen.BUMP_BEFORE - 300.0 and x < float(it["x1"]):
 							limit = minf(limit, 95.0)
+					"tunel":
+						if x > x0 - 300.0 and x < float(it["x1"]):
+							limit = minf(limit, 95.0)
 					"sobrevivente":
-						if not it["done"] and lv.aboard.size() < int(v.profile.get("seats", 2)) and x > x0 - 420.0 and x < x0 + 30.0:
+						if not lv.chasing and not it["done"] and lv.aboard.size() < int(v.profile.get("seats", 2)) and x > x0 - 420.0 and x < x0 + 30.0:
 							limit = minf(limit, maxf(0.0, (x0 - x) * 0.9))
 			if v.speed_along > limit + 8.0:
 				want = ["frear"]
@@ -709,7 +713,8 @@ func _autopilot_run(levels: Dictionary, id: String = "1", careful: bool = false)
 		"y_gap": v.global_position.y - lv.terrain.height_at(v.global_position.x),
 		"ramps": _first_ramps(lv, 6), "x": v.global_position.x, "time": n / 60.0,
 		"archives": lv.archives_got.size(), "gate": lv.gate.hp_frac() if lv.gate != null else -1.0,
-		"rescued": (result[0].get("rescued", []) as Array).size(), "tip": result[0].get("tip", "")}
+		"rescued": (result[0].get("rescued", []) as Array).size(), "tip": result[0].get("tip", ""),
+		"start": lv.start_x, "dist_abs": from_m + lv.distance_m()}
 	await clear_screen()
 	return out
 
@@ -1528,3 +1533,72 @@ func _test_hazards() -> void:
 	lv._break_bridge(bridge)
 	check(bridge["broken"] and str(lv._tip).contains("km/h"), "ponte que cede diz o limite no fim da corrida")
 	await clear_screen()
+
+
+func _first_of(lv: Node2D, kind: String) -> Dictionary:
+	for it: Dictionary in lv.hazard_items:
+		if it["kind"] == kind:
+			return it
+	return {}
+
+
+func _park(lv: Node2D, x: float) -> void:
+	var v: RigidBody2D = lv.avatar
+	v.global_position = Vector2(x, lv.terrain.height_at(x) - 14.0)
+	v.linear_velocity = Vector2.ZERO
+	v.angular_velocity = 0.0
+	v.rotation = 0.0
+	v.ignore_impacts(6)
+
+
+func _test_manada_tunnel() -> void:
+	section("manada e túnel de mina")
+	# a manada do trecho 2: quem para na reta é alcançado
+	var lv := await load_level("2")
+	var m := _first_of(lv, "manada")
+	check(not m.is_empty(), "trecho 2 tem a reta da manada")
+	_park(lv, float(m["x"]) + 20.0)
+	await frames(10)
+	check(int(m["state"]) == 1 and lv.chasing, "a manada aparece atrás do carro no começo da reta")
+	var before: float = lv.avatar.integrity
+	await frames(330)
+	check(lv.avatar.integrity < before - 40.0, "parado na reta, a manada alcança e destrói o carro (%.0f → %.0f)" % [before, lv.avatar.integrity])
+	check(str(lv._tip).contains("km/h"), "a dica do fim explica a manada")
+	# outra corrida: quem segue até o fim da reta se livra dela
+	lv = await load_level("2")
+	m = _first_of(lv, "manada")
+	_park(lv, float(m["x"]) + 20.0)
+	await frames(10)
+	_park(lv, float(m["x1"]) + 20.0)
+	await frames(10)
+	check(int(m["state"]) == 2 and not lv.chasing, "no fim da reta a manada fica para trás")
+	# túnel do trecho 3: escuro, desaba atrás e o teto machuca quem salta
+	lv = await load_level("3")
+	var tn := _first_of(lv, "tunel")
+	check(not tn.is_empty(), "trecho 3 tem túnel de mina")
+	_park(lv, float(tn["x"]) + 300.0)
+	await frames(80)
+	check(lv._dark > 0.9, "dentro do túnel fica escuro (%.2f)" % lv._dark)
+	check(tn["collapsed"], "a entrada desaba depois que o carro passa")
+	var hp: float = lv.avatar.integrity
+	lv.avatar.linear_velocity = Vector2(120, -520)
+	await frames(30)
+	check(lv.avatar.integrity < hp and str(lv._tip).contains("túnel"), "saltar no túnel bate no teto (%.0f → %.0f)" % [hp, lv.avatar.integrity])
+	lv = await load_level("3")
+	tn = _first_of(lv, "tunel")
+	_park(lv, float(tn["x"]) + 300.0)
+	await frames(80)
+	_park(lv, float(tn["x1"]) + 300.0)
+	await frames(80)
+	check(lv._dark < 0.1, "fora do túnel volta a claridade")
+	await clear_screen()
+	# só acelerando não passa do túnel; freando passa
+	var full := UpgradeDefs.empty_levels()
+	for s in UpgradeDefs.SLOTS:
+		full[s] = UpgradeDefs.MAX_LEVEL
+	var blind := await _autopilot_run(full, "3", false, 1450.0, 40.0)
+	print("  túnel só acelerando: %d m, %s" % [int(blind["dist_abs"]), blind["msg"]])
+	check(float(blind["dist_abs"]) < 1700.0, "só acelerando não passa do túnel (%d m, %s)" % [int(blind["dist_abs"]), blind["msg"]])
+	var careful := await _autopilot_run(full, "3", true, 1450.0, 40.0)
+	print("  túnel freando: %d m" % int(careful["dist_abs"]))
+	check(float(careful["dist_abs"]) > 1750.0 and not careful["crashed"], "freando, o carro passa pelo túnel (%d m)" % int(careful["dist_abs"]))

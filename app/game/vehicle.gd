@@ -136,6 +136,7 @@ var scraping := 0.0
 var _ignore_impacts := 0
 var _rng := RandomNumberGenerator.new()
 var _headlight: PointLight2D
+var light_boost := 0.0  # farol mais forte no escuro (túnel)
 var _boost_light: PointLight2D
 var _fire_light: PointLight2D
 var _smoke: CPUParticles2D
@@ -463,7 +464,7 @@ func _update_visual_state(delta: float) -> void:
 		wheel_angle += rpm / REDLINE * 30.0 * delta  # roda livre gira com o motor
 	var frac := integrity_frac()
 	_headlight.enabled = not is_destroyed and (frac > 0.15 or fmod(Time.get_ticks_msec() * 0.007, 1.0) > 0.3)
-	_headlight.energy = 1.6 if has_part("parachoque_d") else 1.2
+	_headlight.energy = (1.6 if has_part("parachoque_d") else 1.2) * (1.0 + light_boost)
 	_boost_light.energy = (1.3 + randf() * 0.6) if boosting else 0.0
 	_boost_light.enabled = boosting  # luz apagada ainda custa uma passada de desenho
 	_smoke.emitting = frac < SMOKE_AT or is_destroyed

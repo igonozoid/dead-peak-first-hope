@@ -108,7 +108,13 @@ var rescued_before: Array = []
 var show_controls := true
 const RESCUE_TIME := 2.0
 const RESCUE_REACH := 60.0
-const VIA_CLEAR := 64.0  # vão livre sob o viaduto (px)
+const VIA_CLEAR := 64.0
+var _cm: CanvasModulate
+var _cm_base := Color.WHITE
+var _dark := 0.0  # 0 = céu aberto, 1 = dentro do túnel
+var chasing := false  # manada correndo atrás do carro
+var _cam_back := 0.0
+var _backdrop: Node2D  # vão livre sob o viaduto (px)
 var _gate_tip := false
 ## de onde a tentativa larga (m desde o começo do trecho: um posto liberado)
 var start_m := 0.0
@@ -147,6 +153,7 @@ func _ready() -> void:
 	var result := TerrainGen.generate(int(phase["seed"]), PhaseDefs.terrain_config(phase_id))
 	var bd := Backdrop.new()
 	add_child(bd)
+	_backdrop = bd
 	bd.build(style, float(phase["night"]), result["points"][0].y + 40.0)
 	terrain = TerrainScript.new()
 	var tcfg := PhaseDefs.terrain_config(phase_id)
@@ -160,6 +167,8 @@ func _ready() -> void:
 	var night: float = phase["night"]
 	cm.color = Color(1, 1, 1).lerp(Color(0.32, 0.36, 0.48), night)
 	add_child(cm)
+	_cm = cm
+	_cm_base = cm.color
 	ground_fx = GroundFx.new()
 	ground_fx.level = self
 	ground_fx.z_index = 1
@@ -351,9 +360,10 @@ func _near_ramp(x: float, clear: float = RAMP_CLEAR) -> bool:
 			return true
 	# nada de entulho, caixa ou cerca em cima de um perigo
 	for h in PhaseDefs.hazards(phase_id):
-		if h["kind"] != "sobrevivente":
+		if h["kind"] != "sobrevivente" and h["kind"] != "manada":
 			var hx := START_X + float(h["m"]) * Balance.PX_PER_M
-			if x > hx - 420.0 and x < hx + 420.0:
+			var w: float = TerrainGen.TUN_W if h["kind"] == "tunel" else 0.0
+			if x > hx - 420.0 and x < hx + w + 420.0:
 				return true
 	return false
 
@@ -403,6 +413,33 @@ func _spawn_hazards() -> void:
 				b.add_child(cs)
 				b.set_meta("viaduto", true)
 				add_child(b)
+			"tunel":
+				x = snappedf(x, TerrainGen.STEP)
+				it["x"] = x
+				it["x1"] = x + TerrainGen.TUN_W
+				it["y"] = terrain.height_at(x)
+				it["y1"] = terrain.height_at(x + TerrainGen.TUN_W)
+				it["collapsed"] = false
+				var b := StaticBody2D.new()
+				b.collision_layer = 1
+				b.collision_mask = 0
+				var cs := CollisionShape2D.new()
+				var poly := ConvexPolygonShape2D.new()
+				var ry: float = float(it["y"]) - TerrainGen.TUN_CLEAR
+				var ry1: float = float(it["y1"]) - TerrainGen.TUN_CLEAR
+				poly.points = PackedVector2Array([Vector2(x, ry), Vector2(x + TerrainGen.TUN_W, ry1),
+					Vector2(x + TerrainGen.TUN_W, ry1 - 400.0), Vector2(x, ry - 400.0)])
+				cs.shape = poly
+				b.add_child(cs)
+				b.set_meta("teto", true)
+				add_child(b)
+			"manada":
+				if x < start_x + 200.0:
+					continue
+				it["x1"] = x + TerrainGen.MANADA_W
+				it["state"] = 0
+				it["mx"] = x
+				it["caught"] = 0.0
 			"sobrevivente":
 				if h["id"] in rescued_before or x < start_x + 60.0:
 					continue
@@ -413,6 +450,8 @@ func _spawn_hazards() -> void:
 func _update_hazards(delta: float) -> void:
 	var x := avatar.global_position.x
 	var spd := absf(avatar.speed_along)
+	dark_target = 0.0
+	chasing = false
 	for it: Dictionary in hazard_items:
 		var x0: float = it["x"]
 		match it["kind"]:
@@ -435,6 +474,21 @@ func _update_hazards(delta: float) -> void:
 				if not it["warned"] and x > x0 - 700.0 and x < x0:
 					it["warned"] = true
 					hud.show_message(tr("Viaduto caído adiante") + "\n" + tr("Tire o pé antes da lombada: quem salta bate o teto."), 3.5)
+			"tunel":
+				if not it["warned"] and x > x0 - 700.0 and x < x0:
+					it["warned"] = true
+					hud.show_message(tr("Túnel de mina adiante") + "\n" + tr("Lá dentro não salte: o teto é baixo."), 3.5)
+				if x > x0 + 20.0 and x < float(it["x1"]) - 20.0:
+					dark_target = 1.0
+				if not it["collapsed"] and x > x0 + 260.0:
+					it["collapsed"] = true
+					_play_sfx("concreto")
+					_play_sfx("crash")
+					add_shake(9.0)
+					Fx.dust(self, Vector2(x0 + 30.0, float(it["y"]) - 20.0), 1.2)
+					hud.show_message(tr("Desabou atrás de você!"), 1.8)
+			"manada":
+				_update_manada(it, x, delta)
 			"sobrevivente":
 				if it["done"]:
 					continue
@@ -454,7 +508,65 @@ func _update_hazards(delta: float) -> void:
 					_apply_weight()
 					_play_sfx("buy")
 					hud.show_message(tr("Resgatado! %d a bordo") % aboard.size() + "\n" + tr("Leve até o próximo posto para ficar salvo."), 2.5)
+	# escuridão do túnel: só o farol ilumina
+	_dark = move_toward(_dark, dark_target, delta * 1.6)
+	if _cm != null:
+		_cm.color = _cm_base.lerp(Color(0.05, 0.05, 0.07), _dark * 0.8)
+	avatar.light_boost = _dark * 0.8
+	if _backdrop != null:
+		_backdrop.set_dark(_dark)
 	hazard_layer.queue_redraw()
+
+
+var dark_target := 0.0
+
+
+## A manada aparece atrás do carro no começo da reta e corre a MANADA_SPEED;
+## de longe ela acompanha o carro (sempre à vista), então quem para ou capota
+## é alcançado em poucos segundos.
+func _update_manada(it: Dictionary, x: float, delta: float) -> void:
+	var x0: float = it["x"]
+	var st := int(it["state"])
+	if st == 0:
+		if x > x0 and not ended:
+			it["state"] = 1
+			it["mx"] = x - PhaseDefs.MANADA_GAP
+			_play_sfx("grito")
+			add_shake(4.0)
+			hud.show_message(tr("A MANADA!") + "\n" + tr("Não pare: eles correm atrás do carro."), 3.0)
+		return
+	if st != 1:
+		return
+	if ended or x > float(it["x1"]):
+		it["state"] = 2
+		if not ended:
+			hud.show_message(tr("A manada ficou para trás."), 2.0)
+		return
+	chasing = true
+	var gap := x - float(it["mx"])
+	var speed := PhaseDefs.MANADA_SPEED
+	if gap > PhaseDefs.MANADA_HOLD:
+		speed = maxf(speed, avatar.linear_velocity.x)
+	it["mx"] = float(it["mx"]) + speed * delta
+	gap = x - float(it["mx"])
+	if gap < 40.0:
+		it["mx"] = x - 40.0
+		it["caught"] = float(it["caught"]) + delta
+		avatar.take_damage(45.0 * delta, avatar.global_position)
+		add_shake(3.0)
+		if fmod(float(it["caught"]), 0.4) < delta:
+			var sfx := get_node_or_null("/root/Sfx")
+			if sfx != null:
+				sfx.play_voice("gemido", -4.0, randf_range(0.8, 1.1))
+			_play_sfx("splat")
+		if not it.get("caught_msg", false):
+			it["caught_msg"] = true
+			hud.show_message(tr("A manada alcançou o carro!"), 1.5)
+		_tip = tr("Na reta da manada não pare nem capote: eles correm a %d km/h.") % int(Balance.to_kmh(PhaseDefs.MANADA_SPEED))
+	elif fmod(Time.get_ticks_msec() / 1000.0, 1.3) < delta and gap < 700.0:
+		var sfx2 := get_node_or_null("/root/Sfx")
+		if sfx2 != null:
+			sfx2.play_voice("gemido", -10.0, randf_range(0.7, 1.0))
 
 
 ## Peso a bordo: menos força nas subidas e menos giro no ar por pessoa.
@@ -709,6 +821,11 @@ func _update_camera() -> void:
 	_cam_track.x = lerpf(_cam_track.x, pos.x, 1.0 - exp(-9.0 * dt))
 	_cam_track.y = lerpf(_cam_track.y, pos.y, 1.0 - exp(-3.5 * dt))
 	camera.global_position = _cam_track + Vector2(60, -40) + _cam_look
+	# na perseguição a câmera abre para a manada aparecer atrás
+	var z := 0.8 if chasing else 1.0
+	camera.zoom = camera.zoom.lerp(Vector2(z, z), 1.0 - exp(-1.5 * dt))
+	_cam_back = lerpf(_cam_back, 70.0 if chasing else 0.0, 1.0 - exp(-1.5 * dt))
+	camera.global_position.x -= _cam_back
 	# tremor suave (senos somados, não ruído quadro a quadro) e que se apaga em
 	# tempo real, para não ficar torto parado durante a pausa de impacto
 	var now := Time.get_ticks_usec()
@@ -880,13 +997,18 @@ func _on_impact(dv: float, at: Vector2, collider: Object) -> void:
 		_hit_gate(dv, at)
 		return
 	# bater no viaduto caído: a laje de concreto não cede
-	if collider is StaticBody2D and (collider as Node).has_meta("viaduto") and dv > 160.0 and not ended:
+	if collider is StaticBody2D and ((collider as Node).has_meta("viaduto") or (collider as Node).has_meta("teto")) and dv > 160.0 and not ended:
+		var roof := (collider as Node).has_meta("teto")
 		_play_sfx("concreto")
 		add_shake(8.0)
 		Fx.sparks(self, at, Vector2.LEFT, 1.0)
 		avatar.take_damage(dv * 0.45, at)
-		_tip = tr("Debaixo do viaduto, tire o pé antes da lombada para não saltar.")
-		hud.show_message(tr("Bateu no viaduto!"), 1.5)
+		if roof:
+			_tip = tr("No túnel, passe devagar pelas pedras para não bater no teto.")
+			hud.show_message(tr("Bateu no teto!"), 1.5)
+		else:
+			_tip = tr("Debaixo do viaduto, tire o pé antes da lombada para não saltar.")
+			hud.show_message(tr("Bateu no viaduto!"), 1.5)
 		if dv > 320.0 and not avatar.is_destroyed:
 			avatar._crash()
 		return
@@ -1002,6 +1124,8 @@ func _on_crashed() -> void:
 	for it: Dictionary in hazard_items:
 		if it["kind"] == "viaduto" and x > float(it["x"]) - 120.0 and x < float(it["x1"]) + 40.0:
 			_tip = tr("Debaixo do viaduto, tire o pé antes da lombada para não saltar.")
+		if it["kind"] == "tunel" and x > float(it["x"]) and x < float(it["x1"]) + 40.0:
+			_tip = tr("No túnel, passe devagar pelas pedras para não bater no teto.")
 	_play_sfx("crash")
 	var game := get_node_or_null("/root/Game")
 	if game != null:
@@ -1072,6 +1196,11 @@ func _update_hud() -> void:
 		var k: String = it["kind"]
 		if k == "sobrevivente" and bool(it["done"]):
 			k = "salvo"
+		if k == "manada":
+			marks.append([(float(it["x"]) - START_X) / span, k, (float(it["x1"]) - START_X) / span])
+			if int(it["state"]) == 1:
+				marks.append([(float(it["mx"]) - START_X) / span, "horda"])
+			continue
 		marks.append([(float(it["x"]) - START_X) / span, k])
 	hud.update_data({
 		"mode": "carro", "scrap": _scrap_now(), "kills": kills,
@@ -1099,6 +1228,8 @@ func _update_music() -> void:
 			near += 1
 	var k := clampf(v.linear_velocity.length() / float(v.profile["max_speed"]), 0.0, 1.0) * 0.55
 	k += minf(near / 4.0, 1.0) * 0.3 + (0.15 if v.boosting else 0.0)
+	if chasing:
+		k = maxf(k, 0.85)
 	if ended:
 		k = 0.0
 	music.set_intensity(k)
@@ -1300,9 +1431,16 @@ class HazardLayer extends Node2D:
 		var cam_x: float = level.avatar.global_position.x if level.avatar != null else 0.0
 		for it: Dictionary in level.hazard_items:
 			var x0: float = it["x"]
-			if absf(x0 - cam_x) > 900.0:
+			if it["kind"] == "manada":
+				if int(it["state"]) == 1 or (int(it["state"]) == 2 and absf(float(it["mx"]) - cam_x) < 900.0):
+					_draw_manada(it)
+				continue
+			var x1: float = it.get("x1", x0)
+			if x0 - cam_x > 900.0 or cam_x - x1 > 900.0:
 				continue
 			match it["kind"]:
+				"tunel":
+					_draw_tunnel(it, font)
 				"ponte":
 					_draw_bridge(it, font)
 				"viaduto":
@@ -1374,6 +1512,56 @@ class HazardLayer extends Node2D:
 			var f := float(i * 24.0) / (x1 - x0)
 			draw_line(Vector2(sx, lerpf(uy - 26, uy1 - 30, f)), Vector2(sx + 10, lerpf(uy - 26, uy1 - 30, f + 0.03)), P.SPORE_AMBER, 2.0)
 
+	func _draw_tunnel(it: Dictionary, font: Font) -> void:
+		var x0: float = it["x"]
+		var x1: float = it["x1"]
+		var ry: float = float(it["y"]) - TerrainGen.TUN_CLEAR
+		var ry1: float = float(it["y1"]) - TerrainGen.TUN_CLEAR
+		var rock := Color("3b3530")
+		_sign(x0 - 180.0, "MINA", font, P.SPORE_AMBER)
+		# a encosta por cima do túnel
+		var top := PackedVector2Array([Vector2(x0 - 60, ry - 10), Vector2(x0, ry - 4), Vector2(x0, ry),
+			Vector2(x1, ry1), Vector2(x1, ry1 - 4), Vector2(x1 + 60, ry1 - 10),
+			Vector2(x1 + 40, ry1 - 220), Vector2(x0 - 40, ry - 220)])
+		draw_colored_polygon(top, rock)
+		for i in 14:
+			var f := float(i) / 13.0
+			var px := lerpf(x0 + 10, x1 - 10, f)
+			var py := lerpf(ry, ry1, f) - 20.0 - float((i * 37) % 120)
+			draw_circle(Vector2(px, py), 6.0 + (i % 3) * 3.0, rock.lightened(0.08 * (i % 2)))
+		# vigas de madeira na boca e na saída
+		var wood := Color("6b4a2e")
+		for bx: float in [x0, x1]:
+			var g: float = level.terrain.height_at(bx)
+			var by: float = ry if bx == x0 else ry1
+			draw_rect(Rect2(bx - 6, by - 6, 8, g - by + 6), wood)
+			draw_rect(Rect2(bx - 14, by - 10, 24, 7), wood.darkened(0.2))
+		draw_line(Vector2(x0, ry), Vector2(x1, ry1), Color("1a1715"), 3.0)
+		# desabamento na entrada, depois que o carro passa
+		if it["collapsed"]:
+			var g0: float = level.terrain.height_at(x0 + 30.0)
+			for i in 16:
+				var cx := x0 - 30.0 + float((i * 53) % 110)
+				var cy := lerpf(g0 - 4.0, ry + 6.0, float((i * 29) % 16) / 16.0)
+				draw_circle(Vector2(cx, cy), 7.0 + (i % 4) * 2.5, rock.lightened(0.05 * (i % 3)))
+
+	func _draw_manada(it: Dictionary) -> void:
+		var mx: float = it["mx"]
+		var run := int(it["state"]) == 1
+		var dust := Color(0.55, 0.5, 0.42, 0.22)
+		for i in 18:
+			var rx := mx - i * 10.0 - float((i * 7) % 5) * 3.0
+			var g: float = level.terrain.height_at(rx) - float(i % 3) * 2.0
+			var ph := t * (14.0 if run else 3.0) + i * 1.7
+			var s := sin(ph)
+			var lean := 4.0 if run else 1.0
+			var pose := {"hip": Vector2(rx, g - 10), "shoulder": Vector2(rx + lean, g - 19), "head": Vector2(rx + lean + 1.5, g - 23),
+				"foot_a": Vector2(rx + s * 5.0, g - maxf(0.0, -s) * 3.0), "foot_b": Vector2(rx - s * 5.0, g - maxf(0.0, s) * 3.0),
+				"hand_a": Vector2(rx + lean + 6.0, g - 21 + s * 3.0), "hand_b": Vector2(rx + lean + 5.0, g - 17 - s * 3.0)}
+			Painter.draw_person(self, pose, true)
+			if run and i % 3 == 0:
+				draw_circle(Vector2(rx - 6, g - 3), 6.0 + 3.0 * absf(sin(ph * 0.5)), dust)
+
 	func _draw_survivor(it: Dictionary) -> void:
 		var x: float = it["x"]
 		var g: float = level.terrain.height_at(x)
@@ -1400,6 +1588,9 @@ class RavineLayer extends Node2D:
 
 	func _draw() -> void:
 		for it: Dictionary in level.hazard_items:
+			if it["kind"] == "tunel":
+				_draw_tunnel_back(it)
+				continue
 			if it["kind"] != "ponte":
 				continue
 			var x0: float = it["x"]
@@ -1415,3 +1606,22 @@ class RavineLayer extends Node2D:
 			for k in 6:
 				draw_circle(Vector2(x0 + 6 + (k % 2) * 6, y0 + 30 + k * 36), 7.0, Color("2c3644"))
 				draw_circle(Vector2(x1 - 6 - (k % 2) * 6, y0 + 50 + k * 34), 7.0, Color("2c3644"))
+
+	## Parede do fundo da mina com escoras de madeira (atrás do carro).
+	func _draw_tunnel_back(it: Dictionary) -> void:
+		var x0: float = it["x"]
+		var x1: float = it["x1"]
+		var ry: float = float(it["y"]) - TerrainGen.TUN_CLEAR
+		var ry1: float = float(it["y1"]) - TerrainGen.TUN_CLEAR
+		var g0: float = float(it["y"]) + 4.0
+		var g1: float = float(it["y1"]) + 4.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x0, ry), Vector2(x1, ry1), Vector2(x1, g1), Vector2(x0, g0)]), Color("1d1a18"))
+		var wood := Color("4a3422")
+		var n := int((x1 - x0) / 150.0)
+		for i in range(1, n + 1):
+			var px := x0 + i * 150.0
+			var f := (px - x0) / (x1 - x0)
+			var ty := lerpf(ry, ry1, f)
+			var gy := lerpf(g0, g1, f)
+			draw_rect(Rect2(px - 3, ty, 6, gy - ty), wood)
+			draw_rect(Rect2(px - 12, ty, 24, 5), wood.darkened(0.15))
