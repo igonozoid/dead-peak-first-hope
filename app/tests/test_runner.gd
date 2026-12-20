@@ -1439,6 +1439,24 @@ func _test_settings_and_about() -> void:
 	check(about != null, "Sobre abre por cima das configurações")
 	var mark: TextureRect = about.find_child("IgnfLab", true, false) if about != null else null
 	check(mark != null and mark.texture != null and mark.texture.get_width() > 0, "Sobre mostra a logo da IGNF Lab")
+	# ferramentas do estúdio: 10 toques no ícone do jogo
+	var dev := root.get_node("DevMenu")
+	var icon: Control = about.find_child("LogoJogo", true, false) if about != null else null
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	for i in 9:
+		icon.gui_input.emit(click)
+	check(not dev.active, "9 toques no ícone não abrem as ferramentas")
+	icon.gui_input.emit(click)
+	check(dev.active, "10 toques no ícone abrem as ferramentas")
+	var scrap_before: int = game.state.scrap
+	dev._add_scrap()
+	dev._set_all_upgrades(UpgradeDefs.MAX_LEVEL)
+	check(game.state.scrap == scrap_before + 1000 and game.state.level_of(game.state.vehicle, &"motor") == UpgradeDefs.MAX_LEVEL, "ferramentas dão sucata e upgrades")
+	dev._set_all_upgrades(0)
+	check(game.state.level_of(game.state.vehicle, &"motor") == 0, "ferramentas tiram upgrades")
+	game.state.scrap = scrap_before
 	game.go_back()
 	await frames(2)
 	check(about == null or not is_instance_valid(about), "Voltar fecha o Sobre")

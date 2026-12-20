@@ -48,7 +48,16 @@ func _ready() -> void:
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.custom_minimum_size = Vector2(96, 96)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icon.name = "LogoJogo"
 	game_col.add_child(icon)
+	var dev := get_node_or_null("/root/DevMenu")
+	if dev != null:
+		dev.reset_taps()
+		icon.mouse_filter = Control.MOUSE_FILTER_STOP
+		icon.gui_input.connect(func(e: InputEvent) -> void:
+			# toque vira clique de mouse (emulação padrão do Godot): conta uma vez só
+			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+				dev.tap(icon))
 	game_col.add_child(_label("DEAD PEAK", 30, P.BONE))
 	game_col.add_child(_label("First Hope", 13, P.SPORE_AMBER))
 	var version := str(ProjectSettings.get_setting("application/config/version", ""))

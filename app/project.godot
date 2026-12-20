@@ -25,6 +25,7 @@ Game="*res://game/game.gd"
 Sfx="*res://audio/sfx.gd"
 Music="*res://audio/music.gd"
 DebugConsole="*res://ui/debug_console.gd"
+DevMenu="*res://ui/dev_menu.gd"
 
 [display]
 

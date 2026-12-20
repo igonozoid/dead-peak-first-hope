@@ -102,8 +102,6 @@ e das caixas quebradas. Na Garagem, ela vira peça nova, e a próxima corrida va
   duplo em Mi frígio, que fica mais pesada com velocidade, horda e propulsor.
 - **Ronco do motor sintetizado em tempo real** conforme o RPM, e todos os efeitos gerados por código.
 - **Três idiomas**: Português, English e Español.
-- **Console de testes** na tecla `=`: `ajuda`, `god`, `combustivel`, `sucata N`, `ato N` e
-  `desbloquear_tudo`.
 
 ### Controles
 
