@@ -17,8 +17,8 @@
 </div>
 
 > [!WARNING]
-> **Protótipo em desenvolvimento.** Este é um vertical slice: só um trecho do Ato I
-> está jogável, e mecânicas, arte e balanceamento ainda vão mudar. Espere bugs e conteúdo
+> **Protótipo em desenvolvimento.** A subida inteira já está jogável, do começo ao portão
+> do Setor 4, e mecânicas, arte e balanceamento ainda vão mudar. Espere bugs e conteúdo
 > incompleto.
 
 ---
@@ -38,11 +38,16 @@ Monte Kholodny e fala de amostras de imunidade guardadas no **Setor 4**.
 **Kaelen Vance**, mecânico da zona metropolitana, sobreviveu ao colapso. Ele tira da oficina um
 carro soviético velho, que mal pega no tranco, e foge da cidade rumo à serra.
 
-| Etapa | Veículo | O caminho |
+A subida tem 6 trechos, da Estrada Vicinal ao portão do Setor 4. Cada corrida acaba quando o
+combustível acaba; à noite o comboio acampa, a mecânica gasta a sucata em upgrades e a enchente sobe
+um pouco mais pela estrada.
+
+| Veículo | Onde aparece | Como anda |
 |---|---|---|
-| **Ato I — Estrada Vicinal** | **Hatch velho da oficina** | Estável e fácil de guiar; ganha aríete, propulsor, arma de teto e pneus maiores |
-| **Ato II — Serra Esporulada** | **Sedan urbano** | Grade frontal, propulsor e tanque maior na serra tomada por esporos |
-| **Ato III — Perímetro Soviético** | **Picape 4x4** | Rochas, lobos e ursos infectados, e o portão do bunker |
+| **Hatch da oficina** | Na largada | Leve e fácil de guiar; ganha aríete, propulsor, arma de teto e pneus maiores |
+| **Picape 4x4** | Trecho 2, num posto | Mais tanque e mais lugar no banco de trás |
+| **Trator de neve** | Trecho 4, num posto | Esteiras que grudam no gelo, devagar e teimoso |
+| **Caminhão militar 6x6** | Trecho 5, num posto | Pesado, blindado e o melhor aríete para o portão |
 
 *First Hope* é o primeiro capítulo de uma trilogia, que segue em *Rising Tide* (o dilúvio) e
 *Zero Hour* (a corrida até a órbita).
@@ -131,16 +136,16 @@ da tela.
 
 ## 🗺️ Situação do projeto
 
-O jogo está no **Marco 1 (vertical slice)**: a cartela de abertura, o carro da oficina com 5
-controles, a Garagem com os 7 upgrades e um trecho de 1,5 km do Ato I para fechar o ciclo
-corrida → sucata → upgrade. O prólogo a pé, de skate, patinete e bicicleta foi abandonado em
-17/12/2026 ([ADR-003](docs/DECISOES.md#adr-003--só-carro-3-controles)).
+A campanha está completa de ponta a ponta: 6 trechos com postos, comboio, água que sobe a cada
+dia, Mapa da Montanha, 4 veículos, 7 upgrades, 24 Arquivos Soviéticos e o portão do Setor 4. Agora o
+trabalho é dar decisão a cada trecho (pontes fracas, viadutos caídos, sobreviventes para resgatar),
+porque segurar o acelerador ainda basta para chegar ao fim.
 
 | Marco | Conteúdo | |
 |---|---|---|
-| **M1 — Vertical slice** | Abertura, carro com 5 controles, dano e explosão, Garagem, trecho do Ato I, trilha metal | ✅ |
-| **M2 — Ciclo completo** | Física dos 3 veículos, 7 upgrades, desmonte dinâmico das peças, combustível | ⏳ |
-| **M3 — Conteúdo e lore** | Os 3 Atos com rotas altas e baixas, fauna infectada, chefões de portão, 24 Arquivos Soviéticos | ⏳ |
+| **M1 — Vertical slice** | Abertura, carro, dano e explosão, Garagem, trilha metal | ✅ |
+| **M2 — Ciclo completo** | 6 trechos, comboio, enchente, postos, 4 veículos, 7 upgrades | ✅ |
+| **M3 — Decisão e emoção** | Perigos por trecho, sobreviventes, rotas alta e baixa, chefão no portão | ⏳ |
 | **M4 — Polimento e release** | Áudio e luz completos, traduções, builds para desktop, Android e itch.io | ⏳ |
 
 O plano completo está em [`docs/`](docs/): [PRD](docs/PRD.md), [cânone](docs/CANON.md),
