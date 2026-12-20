@@ -56,6 +56,8 @@ var water_m: float = WATER_START_M
 var convoy_posto: String = "1-0"
 var survivors: int = START_SURVIVORS
 var lost_survivors: int = 0
+## sobreviventes resgatados na estrada (ids "trecho-k" de PhaseDefs.hazards)
+var rescued: Array = []
 ## postos liberados ("trecho-k"; o 0 de cada trecho é a largada dele)
 var postos: Array = ["1-0"]
 ## de onde sai a próxima tentativa
@@ -320,6 +322,7 @@ func to_dict() -> Dictionary:
 		"convoy_posto": convoy_posto,
 		"survivors": survivors,
 		"lost_survivors": lost_survivors,
+		"rescued": rescued.duplicate(),
 		"postos": postos.duplicate(),
 		"start_posto": start_posto,
 		"marks": marks.duplicate(),
@@ -353,6 +356,11 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	s.day = maxi(int(d.get("day", 1)), 1)
 	s.survivors = clampi(int(d.get("survivors", START_SURVIVORS)), 0, 999)
 	s.lost_survivors = maxi(int(d.get("lost_survivors", 0)), 0)
+	var rs = d.get("rescued", [])
+	if rs is Array:
+		for r in rs:
+			if not str(r) in s.rescued:
+				s.rescued.append(str(r))
 	s.campaign_lost = bool(d.get("campaign_lost", false))
 	var ps = d.get("postos", [])
 	if ps is Array:
@@ -418,3 +426,12 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	if not d.has("cars"):
 		s._grant_cars_before(s.stretch + (1 if s.campaign_done else 0))
 	return s
+
+
+## Um sobrevivente da estrada chegou ao comboio. Devolve false se já estava salvo.
+func add_rescued(id: String) -> bool:
+	if id in rescued:
+		return false
+	rescued.append(id)
+	survivors += 1
+	return true

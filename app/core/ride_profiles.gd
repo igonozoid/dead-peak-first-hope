@@ -35,7 +35,7 @@ const BASE := {
 		"air_torque": 14.0, "air_spin": 3.2, "air_brake": 30.0, "air_assist": 2.4, "ground_tilt": 2.5,
 		"sag": 0.25, "damping_ratio": 0.7, "integrity": 100.0,
 		"fuel": 100.0, "fuel_per_s": 3.2, "boost": 0.0, "armor": 0.0, "gun_rate": 0.0,
-		"gate_mult": 1.0, "base_armor": 0.0,
+		"gate_mult": 1.0, "base_armor": 0.0, "seats": 2,
 		"cab": [Vector2(-24, -11), Vector2(-20, -21), Vector2(5, -21), Vector2(13, -11)],
 	},
 	# cabine curta e caçamba aberta; mais alta, mais pesada e mais forte
@@ -46,7 +46,7 @@ const BASE := {
 		"air_torque": 11.0, "air_spin": 2.6, "air_brake": 26.0, "air_assist": 2.2, "ground_tilt": 2.2,
 		"sag": 0.25, "damping_ratio": 0.75, "integrity": 140.0,
 		"fuel": 125.0, "fuel_per_s": 3.7, "boost": 0.0, "armor": 0.0, "gun_rate": 0.0,
-		"gate_mult": 1.4, "base_armor": 0.1,
+		"gate_mult": 1.4, "base_armor": 0.1, "seats": 4,
 		"cab": [Vector2(-9, -11), Vector2(-6, -23), Vector2(11, -23), Vector2(20, -11)],
 	},
 	# esteiras: muita tração e força, pouca velocidade, quase não gira no ar
@@ -57,7 +57,7 @@ const BASE := {
 		"air_torque": 5.0, "air_spin": 1.1, "air_brake": 20.0, "air_assist": 3.0, "ground_tilt": 1.4,
 		"sag": 0.18, "damping_ratio": 0.9, "integrity": 170.0,
 		"fuel": 140.0, "fuel_per_s": 2.9, "boost": 0.0, "armor": 0.0, "gun_rate": 0.0,
-		"gate_mult": 1.6, "base_armor": 0.15, "tracks": true,
+		"gate_mult": 1.6, "base_armor": 0.15, "tracks": true, "seats": 1,
 		"cab": [Vector2(-15, -9), Vector2(-15, -30), Vector2(8, -30), Vector2(9, -9)],
 	},
 	# 6x6 do quartel: pesado, blindado, arromba portões; bebe muito
@@ -68,7 +68,7 @@ const BASE := {
 		"air_torque": 7.0, "air_spin": 1.7, "air_brake": 20.0, "air_assist": 2.6, "ground_tilt": 1.6,
 		"sag": 0.22, "damping_ratio": 0.8, "integrity": 230.0,
 		"fuel": 170.0, "fuel_per_s": 6.0, "boost": 0.0, "armor": 0.0, "gun_rate": 0.0,
-		"gate_mult": 2.4, "base_armor": 0.25, "six_wheels": true,
+		"gate_mult": 2.4, "base_armor": 0.25, "six_wheels": true, "seats": 6,
 		"cab": [Vector2(-37, -10), Vector2(-37, -29), Vector2(27, -27), Vector2(30, -10)],
 	},
 }

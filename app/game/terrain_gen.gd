@@ -5,6 +5,13 @@ extends RefCounted
 
 const STEP := 16.0
 const MAX_RAMP_RATIO := 3.75
+## Perigos da estrada (px): ponte fraca sobre uma ravina e viaduto caído baixo.
+const BRIDGE_W := 352.0
+const RAVINE_D := 260.0
+const VIA_W := 272.0
+const BUMP_BEFORE := 110.0  # lombada antes do viaduto: quem vem rápido demais decola
+const BUMP_H := 22.0
+const BUMP_LEN := 140.0
 
 const DEFAULTS := {
 	"length_px": 4000.0,
@@ -17,6 +24,7 @@ const DEFAULTS := {
 	"ramp_len": 112.0,
 	"flat_start_px": 240.0,
 	"flat_end_px": 240.0,
+	"features": [],        # [{"kind": "ponte"|"viaduto", "x": px}]
 }
 
 
@@ -54,6 +62,21 @@ static func generate(seed_value: int, overrides: Dictionary = {}) -> Dictionary:
 			var slot := usable / ramp_count
 			var x := flat_s + ramp_len * 1.5 + slot * (i + 0.5) + rng.randf_range(-0.2, 0.2) * slot
 			ramps.append(snappedf(x, STEP))
+	# rampa nenhuma perto de um perigo: ele tem de ser lido com calma
+	var feats: Array = c["features"]
+	var keep := PackedFloat32Array()
+	for r in ramps:
+		var near := false
+		for f: Dictionary in feats:
+			var fx: float = f["x"]
+			# depois do perigo, chão livre para retomar a velocidade antes de outra rampa
+			var after: float = {"ponte": BRIDGE_W + 1300.0, "viaduto": VIA_W + 700.0}.get(f["kind"], 300.0)
+			var before: float = 300.0 if f["kind"] == "parada" else 560.0
+			if r > fx - before and r < fx + after:
+				near = true
+		if not near:
+			keep.append(r)
+	ramps = keep
 
 	var end_x := length - flat_e
 	var points := PackedVector2Array()
@@ -70,7 +93,40 @@ static func generate(seed_value: int, overrides: Dictionary = {}) -> Dictionary:
 				var t := (x - (r - ramp_len)) / ramp_len
 				y -= ramp_h * pow(t, 1.5)
 		points[i] = Vector2(x, y)
-	return {"points": points, "ramps": ramps}
+	var cuts := PackedVector2Array()
+	for f: Dictionary in feats:
+		var fx: float = snappedf(float(f["x"]), STEP)
+		if f["kind"] == "parada":
+			_flatten(points, fx - 160.0, fx + 160.0)
+			continue
+		var w := BRIDGE_W if f["kind"] == "ponte" else VIA_W
+		var a := fx - 360.0
+		var b := fx + w + 240.0
+		_flatten(points, a, b)
+		if f["kind"] == "ponte":
+			for i in n:
+				var x := points[i].x
+				if x > fx and x < fx + w:
+					points[i].y += RAVINE_D
+			cuts.append(Vector2(fx, fx + w))
+		else:
+			var bx := fx - BUMP_BEFORE
+			for i in n:
+				var x := points[i].x
+				if x > bx - BUMP_LEN * 0.5 and x < bx + BUMP_LEN * 0.5:
+					var t := (x - (bx - BUMP_LEN * 0.5)) / BUMP_LEN
+					points[i].y -= BUMP_H * sin(PI * t)
+	return {"points": points, "ramps": ramps, "cuts": cuts}
+
+
+## Deixa o chão entre a e b em linha reta (o perigo fica num trecho plano).
+static func _flatten(points: PackedVector2Array, a: float, b: float) -> void:
+	var ya := height_at(points, a)
+	var yb := height_at(points, b)
+	for i in points.size():
+		var x := points[i].x
+		if x > a and x < b:
+			points[i].y = lerpf(ya, yb, (x - a) / (b - a))
 
 
 ## Altura do terreno em x (interpolação linear; fora do intervalo usa as bordas).
@@ -97,11 +153,15 @@ static func normal_at(points: PackedVector2Array, x: float) -> Vector2:
 static func max_step_delta(result: Dictionary) -> float:
 	var points: PackedVector2Array = result["points"]
 	var ramps: PackedFloat32Array = result["ramps"]
+	var cuts: PackedVector2Array = result.get("cuts", PackedVector2Array())
 	var worst := 0.0
 	for i in range(1, points.size()):
 		var is_lip := false
 		for r in ramps:
 			if absf(points[i - 1].x - r) < 0.5:
+				is_lip = true
+		for cut in cuts:
+			if points[i].x >= cut.x - 0.5 and points[i - 1].x <= cut.y + 0.5 and (absf(points[i - 1].x - cut.x) < STEP + 0.5 or absf(points[i].x - cut.y) < STEP + 0.5):
 				is_lip = true
 		if not is_lip:
 			worst = maxf(worst, absf(points[i].y - points[i - 1].y))

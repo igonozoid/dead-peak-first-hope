@@ -333,6 +333,9 @@ msgstr "IGNF LAB"
 msgid "Largando do posto a %d m"
 msgstr "Saliendo de la gasolinera a %d m"
 
+msgid "%d deixados no posto: estão salvos."
+msgstr "%d dejados en la gasolinera: están a salvo."
+
 msgid "Achado: %s!"
 msgstr "¡Encontrado: %s!"
 
@@ -351,6 +354,42 @@ msgstr "Gasolinera"
 msgid "Um resto de gasolina."
 msgstr "Un resto de gasolina."
 
+msgid "Ponte fraca adiante"
+msgstr "Puente débil adelante"
+
+msgid "Passe devagar: acima de %d km/h ela cede."
+msgstr "Cruza despacio: a más de %d km/h se viene abajo."
+
+msgid "A ponte range! Devagar!"
+msgstr "¡El puente cruje! ¡Despacio!"
+
+msgid "Viaduto caído adiante"
+msgstr "Viaducto caído adelante"
+
+msgid "Tire o pé antes da lombada: quem salta bate o teto."
+msgstr "Suelta el acelerador antes del badén: si saltas, chocas con el techo."
+
+msgid "Sobrevivente na estrada!"
+msgstr "¡Superviviente en la carretera!"
+
+msgid "Pare junto do sinalizador por 2 segundos."
+msgstr "Detente junto a la bengala 2 segundos."
+
+msgid "Carro lotado: deixe alguém no próximo posto."
+msgstr "Coche lleno: deja a alguien en la próxima gasolinera."
+
+msgid "Resgatado! %d a bordo"
+msgstr "¡Rescatado! %d a bordo"
+
+msgid "Leve até o próximo posto para ficar salvo."
+msgstr "Llévalos a la próxima gasolinera para que estén a salvo."
+
+msgid "A ponte aguenta até %d km/h e você passou a %d."
+msgstr "El puente aguanta hasta %d km/h y pasaste a %d."
+
+msgid "A ponte cedeu!"
+msgstr "¡El puente cedió!"
+
 msgid "O portão cedeu!"
 msgstr "¡El portón cedió!"
 
@@ -363,11 +402,20 @@ msgstr "Portón: %d%%"
 msgid "Dê ré, tome distância e venha com tudo (com o propulsor a pancada é bem maior)."
 msgstr "Da marcha atrás, toma distancia y ven con todo (con el propulsor el golpe es mucho mayor)."
 
+msgid "Debaixo do viaduto, tire o pé antes da lombada para não saltar."
+msgstr "Bajo el viaducto, suelta el acelerador antes del badén para no saltar."
+
+msgid "Bateu no viaduto!"
+msgstr "¡Chocaste con el viaducto!"
+
 msgid "Fim do trecho!"
 msgstr "¡Fin del tramo!"
 
 msgid "REBOCAR"
 msgstr "REMOLCAR"
+
+msgid "O carro caiu na ravina!"
+msgstr "¡El coche cayó al barranco!"
 
 msgid "Você caiu!"
 msgstr "¡Te caíste!"
@@ -674,6 +722,12 @@ msgstr "Chatarra obtenida"
 
 msgid "Sucata de chegada"
 msgstr "Chatarra de llegada"
+
+msgid "Sobreviventes resgatados"
+msgstr "Supervivientes rescatados"
+
+msgid "Perdidos no acidente"
+msgstr "Perdidos en el accidente"
 
 msgid "Arquivos Soviéticos"
 msgstr "Archivos Soviéticos"

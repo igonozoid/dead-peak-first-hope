@@ -78,21 +78,32 @@ func _draw() -> void:
 		row += 13.0
 		if float(data.get("boost_max", 0.0)) > 0.0:
 			_bar(Vector2(6, row), tr("PROP"), data.get("boost", 0.0), data.get("boost_max", 1.0), P.BOOST)
-	# topo centro: progresso até o próximo checkpoint
-	if data.has("progress"):
-		var pw := 180.0
+	# topo centro: o trecho inteiro, com postos, perigos, sobreviventes e a água atrás
+	if data.has("trip"):
+		var pw := 200.0
 		var px := (size.x - pw) * 0.5
-		draw_rect(Rect2(px - 4, 5, pw + 8, 13), P.HUD_BG)
-		draw_rect(Rect2(px, 9, pw, 5), Color(0, 0, 0, 0.5))
-		draw_rect(Rect2(px, 9, pw * float(data["progress"]), 5), P.SPORE_CYAN.darkened(0.15))
-		var marker := px + pw * float(data["progress"])
-		draw_colored_polygon(PackedVector2Array([Vector2(marker, 7), Vector2(marker + 3, 4), Vector2(marker - 3, 4)]), P.HUD_TEXT)
-		draw_string(font, Vector2(px + pw + 8, 15), str(data.get("progress_label", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, P.HUD_TEXT)
-		# o trecho inteiro, fino, embaixo: até o fim do trecho (ou o portão)
-		if data.has("trip"):
-			draw_rect(Rect2(px, 20, pw, 2), Color(0, 0, 0, 0.5))
-			draw_rect(Rect2(px, 20, pw * float(data["trip"]), 2), P.SPORE_AMBER.darkened(0.1))
-			draw_string(font, Vector2(px, 31), str(data.get("stretch", "")), HORIZONTAL_ALIGNMENT_CENTER, pw, 7, Color(P.HUD_TEXT, 0.7))
+		draw_rect(Rect2(px - 4, 4, pw + 8, 17), P.HUD_BG)
+		draw_rect(Rect2(px, 11, pw, 4), Color(0, 0, 0, 0.5))
+		var trip := float(data["trip"])
+		draw_rect(Rect2(px, 11, pw * trip, 4), P.SPORE_CYAN.darkened(0.15))
+		var water := float(data.get("water", -1.0))
+		if water > 0.0:
+			draw_rect(Rect2(px, 11, pw * minf(water, 1.0), 4), Color(0.25, 0.45, 0.7, 0.85))
+		for m: Array in data.get("marks", []):
+			var mx := px + pw * float(m[0])
+			match str(m[1]):
+				"posto":
+					draw_rect(Rect2(mx - 1, 7, 3, 12), P.SPORE_AMBER)
+				"ponte", "viaduto":
+					draw_colored_polygon(PackedVector2Array([Vector2(mx, 7), Vector2(mx + 3.5, 13), Vector2(mx - 3.5, 13)]), P.DANGER)
+				"sobrevivente":
+					draw_circle(Vector2(mx, 17), 2.0, P.SPORE_CYAN)
+				"salvo":
+					draw_arc(Vector2(mx, 17), 2.0, 0, TAU, 8, Color(P.SPORE_CYAN, 0.5), 1.0)
+		var marker := px + pw * trip
+		draw_colored_polygon(PackedVector2Array([Vector2(marker, 10), Vector2(marker + 3, 5), Vector2(marker - 3, 5)]), P.HUD_TEXT)
+		draw_string(font, Vector2(px + pw + 8, 16), str(data.get("progress_label", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, P.HUD_TEXT)
+		draw_string(font, Vector2(px, 31), str(data.get("stretch", "")), HORIZONTAL_ALIGNMENT_CENTER, pw, 7, Color(P.HUD_TEXT, 0.7))
 	# topo direito: sucata e pausa
 	var scrap_text := "$ %d" % int(data.get("scrap", 0))
 	draw_rect(Rect2(size.x - 92, 6, 70, 16), P.HUD_BG)

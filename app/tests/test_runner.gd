@@ -69,6 +69,7 @@ func _run() -> void:
 	await _test_climb()
 	await _test_convoy()
 	await _test_cars()
+	await _test_hazards()
 	await _test_touch()
 	await _test_settings_and_about()
 	SaveSystem.erase(TEST_SAVE)
@@ -272,11 +273,21 @@ func _test_save() -> void:
 		"upgrades da moto passam para o carro")
 	var fresh_v1: RefCounted = CampaignState.from_dict({"version": 1, "prologue_phase": 0, "runs": 0})
 	check(not fresh_v1.intro_seen, "save antigo sem progresso ainda mostra a cartela")
+	# save corrompido com cópia de segurança: volta a cópia
+	SaveSystem.erase(TEST_SAVE)
+	var good := CampaignState.new()
+	good.scrap = 321
+	SaveSystem.save(good, TEST_SAVE)
+	good.scrap = 400
+	SaveSystem.save(good, TEST_SAVE)
+	check(FileAccess.file_exists(TEST_SAVE + ".bak") and not FileAccess.file_exists(TEST_SAVE + ".tmp"), "save grava pelo temporário e guarda o anterior")
 	f = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
 	f.store_string("{isto não é json")
 	f.close()
+	check(SaveSystem.load_state(TEST_SAVE).scrap == 321, "save corrompido volta para a cópia de segurança")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE + ".bak"))
 	var fresh: RefCounted = SaveSystem.load_state(TEST_SAVE)
-	check(fresh.scrap == 0 and not fresh.intro_seen, "save corrompido vira jogo novo")
+	check(fresh.scrap == 0 and not fresh.intro_seen, "save corrompido sem cópia vira jogo novo")
 	var hacked: RefCounted = CampaignState.from_dict({"scrap": -50, "upgrades": {"carro": {"motor": 99}, "moto": 3}})
 	check(hacked.scrap == 0 and hacked.level_of("carro", &"motor") == 4, "valores absurdos são limitados")
 	SaveSystem.erase(TEST_SAVE)
@@ -635,7 +646,9 @@ func _test_ramps_holding_throttle() -> void:
 ## Pilota o trecho 1 como um jogador simples: segura frente; no ar, se o nariz
 ## sobe demais aperta trás, se desce demais aperta frente, senão solta e deixa a
 ## assistência nivelar. Sem modo god: combustível e capotagem valem.
-func _autopilot_run(levels: Dictionary, id: String = "1") -> Dictionary:
+## Com `careful`, pilota como quem lê a estrada: freia antes das pontes fracas e
+## do viaduto e para nos sinalizadores enquanto houver lugar no carro.
+func _autopilot_run(levels: Dictionary, id: String = "1", careful: bool = false) -> Dictionary:
 	# sem efeitos de tela: a pausa de impacto usa tempo real e deixaria a
 	# simulação diferente a cada rodada
 	var lv := await load_level(id, levels, {"gore": true, "effects": false})
@@ -649,6 +662,25 @@ func _autopilot_run(levels: Dictionary, id: String = "1") -> Dictionary:
 		n += 3
 		var rot := wrapf(v.rotation, -PI, PI)
 		var want := ["acelerar"]
+		var limit := 1e9
+		if careful:
+			var x := v.global_position.x
+			for it: Dictionary in lv.hazard_items:
+				var x0: float = it["x"]
+				match it["kind"]:
+					"ponte":
+						if not it["broken"] and x > x0 - 900.0 and x < float(it["x1"]):
+							limit = minf(limit, 115.0)
+					"viaduto":
+						if x > x0 - TerrainGen.BUMP_BEFORE - 300.0 and x < float(it["x1"]):
+							limit = minf(limit, 95.0)
+					"sobrevivente":
+						if not it["done"] and lv.aboard.size() < int(v.profile.get("seats", 2)) and x > x0 - 420.0 and x < x0 + 30.0:
+							limit = minf(limit, maxf(0.0, (x0 - x) * 0.9))
+			if v.speed_along > limit + 8.0:
+				want = ["frear"]
+			elif v.speed_along > limit - 8.0:
+				want = []
 		# parado no portão do Setor 4: dá ré e toma distância para outra pancada
 		if lv.gate != null and not lv.gate.is_broken() and absf(v.global_position.x - lv.gate.global_position.x) < 60.0 and v.speed_along < 25.0 and backing <= 0:
 			backing = 50
@@ -667,7 +699,7 @@ func _autopilot_run(levels: Dictionary, id: String = "1") -> Dictionary:
 				Input.action_press(a)
 			else:
 				Input.action_release(a)
-		if backing <= 0 and v.boost_max > 0.0 and v.is_grounded() and absf(rot) < 0.5 and v.speed_along < float(v.profile["max_speed"]) * 0.9:
+		if backing <= 0 and limit > 1e8 and v.boost_max > 0.0 and v.is_grounded() and absf(rot) < 0.5 and v.speed_along < float(v.profile["max_speed"]) * 0.9:
 			Input.action_press("propulsor")
 		else:
 			Input.action_release("propulsor")
@@ -676,14 +708,23 @@ func _autopilot_run(levels: Dictionary, id: String = "1") -> Dictionary:
 		"destroyed": v.is_destroyed, "integrity": v.integrity_frac(), "msg": result[0].get("reason", ""),
 		"y_gap": v.global_position.y - lv.terrain.height_at(v.global_position.x),
 		"ramps": _first_ramps(lv, 6), "x": v.global_position.x, "time": n / 60.0,
-		"archives": lv.archives_got.size(), "gate": lv.gate.hp_frac() if lv.gate != null else -1.0}
+		"archives": lv.archives_got.size(), "gate": lv.gate.hp_frac() if lv.gate != null else -1.0,
+		"rescued": (result[0].get("rescued", []) as Array).size(), "tip": result[0].get("tip", "")}
 	await clear_screen()
 	return out
 
 
 func _test_autopilot() -> void:
 	section("piloto automático no trecho 1")
-	var factory := await _autopilot_run({})
+	# quem só segura o acelerador não passa da primeira ponte fraca, nem com tudo no máximo
+	var all_max := UpgradeDefs.empty_levels()
+	for s in UpgradeDefs.SLOTS:
+		all_max[s] = UpgradeDefs.MAX_LEVEL
+	var blind := await _autopilot_run(all_max)
+	print("  só acelerando, carro no máximo: %d m, %s" % [int(blind["distance"]), blind["msg"]])
+	check(blind["outcome"] != "complete" and float(blind["distance"]) < 1000.0, "só acelerando não termina o trecho 1 (%d m, %s)" % [int(blind["distance"]), blind["msg"]])
+	check(str(blind["tip"]) != "", "o fim da corrida diz o que fazer melhor (%s)" % blind["tip"])
+	var factory := await _autopilot_run({}, "1", true)
 	var ramps: Array = factory["ramps"]
 	var passed := 0
 	for r in ramps:
@@ -697,18 +738,19 @@ func _test_autopilot() -> void:
 	check(float(factory["distance"]) >= 300.0 and float(factory["distance"]) < Balance.ACT1_LENGTH_M,
 		"carro de fábrica vai longe mas não termina o trecho 1 na primeira (%d m)" % int(factory["distance"]))
 	var mid := {&"motor": 2, &"transmissao": 2, &"pneus": 2, &"tanque": 2}
-	var upgraded := await _autopilot_run(mid)
+	var upgraded := await _autopilot_run(mid, "1", true)
 	print("  carro com upgrades nível 2: %d m, %s" % [int(upgraded["distance"]), upgraded["outcome"]])
 	check(float(upgraded["distance"]) > float(factory["distance"]) * 1.3,
 		"upgrades levam mais longe (%d m > %d m)" % [int(upgraded["distance"]), int(factory["distance"])])
 	var full := UpgradeDefs.empty_levels()
 	for s in UpgradeDefs.SLOTS:
 		full[s] = UpgradeDefs.MAX_LEVEL
-	var maxed := await _autopilot_run(full)
+	var maxed := await _autopilot_run(full, "1", true)
 	print("  carro completo: %d m, %s, integridade %.0f%%, destruído %s, capotou %s, %s, gap %.0f" % [int(maxed["distance"]), maxed["outcome"],
 		float(maxed["integrity"]) * 100.0, maxed["destroyed"], maxed["crashed"], maxed["msg"], maxed["y_gap"]])
 	var last_posto: float = float(PhaseDefs.postos("1")[-1])
 	check(maxed["outcome"] == "complete" or float(maxed["distance"]) > last_posto, "carro com tudo no máximo passa do último posto do trecho 1 numa corrida (%d m)" % int(maxed["distance"]))
+	check(int(maxed["rescued"]) >= 1, "quem para nos sinalizadores resgata sobreviventes (%d)" % int(maxed["rescued"]))
 
 
 func _test_car_run() -> void:
@@ -1013,9 +1055,9 @@ func _test_hud_and_console_ui() -> void:
 		lv = await load_level("1")
 	await frames(5)
 	var d: Dictionary = lv.hud.data
-	for key in ["fuel", "fuel_max", "boost", "progress", "scrap", "speed_kmh", "rpm", "gear"]:
+	for key in ["fuel", "fuel_max", "boost", "trip", "scrap", "speed_kmh", "rpm", "gear"]:
 		check(d.has(key), "HUD recebe " + key)
-	check(float(d["progress"]) >= 0.0 and float(d["progress"]) <= 1.0, "progresso entre 0 e 1")
+	check(float(d["trip"]) >= 0.0 and float(d["trip"]) <= 1.0 and d["marks"] is Array, "progresso entre 0 e 1, com marcas")
 	game.toggle_pause()
 	await process_frame
 	check(paused, "pausa congela o jogo")
@@ -1417,4 +1459,54 @@ func _test_settings_and_about() -> void:
 	game.go_back()
 	await process_frame
 	check(not paused and lv.is_inside_tree(), "Voltar de novo despausa")
+	await clear_screen()
+
+
+func _test_hazards() -> void:
+	section("perigos e sobreviventes na estrada")
+	var ids := {}
+	var total := 0
+	for id in PhaseDefs.ORDER:
+		var hs: Array = PhaseDefs.hazards(id)
+		var kinds := {}
+		for h: Dictionary in hs:
+			kinds[h["kind"]] = true
+			ids[h["id"]] = true
+			total += 1
+			for p in PhaseDefs.postos(id):
+				check(absf(float(h["m"]) - float(p)) >= 200.0, "trecho %s: %s a %d m fica longe do posto de %d m" % [id, h["kind"], int(h["m"]), int(p)])
+			check(float(h["m"]) < float(PhaseDefs.get_phase(id)["length_m"]) - 250.0, "trecho %s: %s antes do fim" % [id, h["kind"]])
+		check(kinds.has("ponte") and kinds.has("viaduto") and kinds.has("sobrevivente"), "trecho %s tem ponte, viaduto e sobrevivente" % id)
+	check(ids.size() == total, "ids dos perigos não se repetem")
+	# resgatados ficam no save e somam ao comboio uma vez só
+	var st := CampaignState.new()
+	var before := st.survivors
+	check(st.add_rescued("1-0") and not st.add_rescued("1-0") and st.survivors == before + 1, "sobrevivente resgatado soma uma vez")
+	var back: RefCounted = CampaignState.from_dict(st.to_dict())
+	check("1-0" in back.rescued and back.survivors == st.survivors, "resgatados voltam do save")
+	# na fase: parar 2 s no sinalizador embarca; passar no posto deixa salvo
+	var lv := await load_level("1")
+	lv.god = true
+	var v: RigidBody2D = lv.avatar
+	var sv: Dictionary = {}
+	for it: Dictionary in lv.hazard_items:
+		if it["kind"] == "sobrevivente":
+			sv = it
+			break
+	check(not sv.is_empty(), "trecho 1 tem sobrevivente na fase")
+	# o carro parado junto dele
+	var x0: float = sv["x"]
+	v.global_position = Vector2(x0, lv.terrain.height_at(x0) - 14.0)
+	v.linear_velocity = Vector2.ZERO
+	v.ignore_impacts(6)
+	await frames(200)
+	check(lv.aboard.size() == 1 and sv["done"], "parado 2 s no sinalizador, o sobrevivente embarca")
+	check(float(v.profile["drive_force"]) < float(RideProfiles.build(&"carro", {})["drive_force"]), "peso a bordo tira força")
+	var bridge: Dictionary = {}
+	for it: Dictionary in lv.hazard_items:
+		if it["kind"] == "ponte":
+			bridge = it
+			break
+	lv._break_bridge(bridge)
+	check(bridge["broken"] and str(lv._tip).contains("km/h"), "ponte que cede diz o limite no fim da corrida")
 	await clear_screen()

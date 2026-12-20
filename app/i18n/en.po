@@ -333,6 +333,9 @@ msgstr "IGNF LAB"
 msgid "Largando do posto a %d m"
 msgstr "Starting from the station at %d m"
 
+msgid "%d deixados no posto: estão salvos."
+msgstr "%d dropped at the station: they're safe."
+
 msgid "Achado: %s!"
 msgstr "Found: %s!"
 
@@ -351,6 +354,42 @@ msgstr "Gas station"
 msgid "Um resto de gasolina."
 msgstr "Some leftover fuel."
 
+msgid "Ponte fraca adiante"
+msgstr "Weak bridge ahead"
+
+msgid "Passe devagar: acima de %d km/h ela cede."
+msgstr "Cross slowly: above %d km/h it gives way."
+
+msgid "A ponte range! Devagar!"
+msgstr "The bridge creaks! Slow down!"
+
+msgid "Viaduto caído adiante"
+msgstr "Collapsed overpass ahead"
+
+msgid "Tire o pé antes da lombada: quem salta bate o teto."
+msgstr "Ease off before the bump: jump it and you hit the roof."
+
+msgid "Sobrevivente na estrada!"
+msgstr "Survivor on the road!"
+
+msgid "Pare junto do sinalizador por 2 segundos."
+msgstr "Stop by the flare for 2 seconds."
+
+msgid "Carro lotado: deixe alguém no próximo posto."
+msgstr "Car is full: drop someone at the next station."
+
+msgid "Resgatado! %d a bordo"
+msgstr "Rescued! %d on board"
+
+msgid "Leve até o próximo posto para ficar salvo."
+msgstr "Take them to the next station to keep them safe."
+
+msgid "A ponte aguenta até %d km/h e você passou a %d."
+msgstr "The bridge holds up to %d km/h and you crossed at %d."
+
+msgid "A ponte cedeu!"
+msgstr "The bridge gave way!"
+
 msgid "O portão cedeu!"
 msgstr "The gate gave way!"
 
@@ -363,11 +402,20 @@ msgstr "Gate: %d%%"
 msgid "Dê ré, tome distância e venha com tudo (com o propulsor a pancada é bem maior)."
 msgstr "Back up, build speed and come in hard (the booster hits much harder)."
 
+msgid "Debaixo do viaduto, tire o pé antes da lombada para não saltar."
+msgstr "Under the overpass, ease off before the bump so you don't jump."
+
+msgid "Bateu no viaduto!"
+msgstr "Hit the overpass!"
+
 msgid "Fim do trecho!"
 msgstr "End of the stretch!"
 
 msgid "REBOCAR"
 msgstr "TOW"
+
+msgid "O carro caiu na ravina!"
+msgstr "The car fell into the ravine!"
 
 msgid "Você caiu!"
 msgstr "You crashed!"
@@ -674,6 +722,12 @@ msgstr "Scrap earned"
 
 msgid "Sucata de chegada"
 msgstr "Arrival bonus"
+
+msgid "Sobreviventes resgatados"
+msgstr "Survivors rescued"
+
+msgid "Perdidos no acidente"
+msgstr "Lost in the crash"
 
 msgid "Arquivos Soviéticos"
 msgstr "Soviet Files"

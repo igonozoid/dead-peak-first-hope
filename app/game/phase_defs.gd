@@ -80,6 +80,54 @@ static func car_at(pid: String) -> StringName:
 	return CAR_SPOTS.get(pid, &"")
 
 
+## Perigos e sobreviventes de cada trecho, em m locais. No trecho 1 cada coisa
+## aparece primeiro onde errar custa pouco; nos outros eles se alternam.
+## Um perigo nunca fica a menos de 200 m de um posto.
+const HAZARD_PLAN := {
+	"1": [["sobrevivente", 350.0], ["ponte", 800.0], ["viaduto", 1800.0], ["sobrevivente", 2200.0],
+		["ponte", 3100.0], ["sobrevivente", 3450.0], ["viaduto", 3700.0]],
+}
+const HAZARD_CYCLE := ["sobrevivente", "ponte", "viaduto", "sobrevivente", "viaduto", "ponte", "sobrevivente"]
+## Velocidade máxima sobre a ponte fraca (px/s; 150 = 54 km/h).
+const BRIDGE_LIMIT := 150.0
+
+
+static func hazards(id: String) -> Array:
+	var out: Array = []
+	if HAZARD_PLAN.has(id):
+		for h: Array in HAZARD_PLAN[id]:
+			out.append({"kind": h[0], "m": float(h[1])})
+	else:
+		var length: float = float(get_phase(id)["length_m"])
+		var ps: Array = postos(id)
+		var n := int(length / 560.0)
+		var m := 380.0
+		var k := index_of(id)
+		for i in n:
+			var mm := m
+			for p in ps:
+				if absf(mm - float(p)) < 220.0:
+					mm = float(p) + 240.0
+			if mm > length - 300.0:
+				break
+			out.append({"kind": HAZARD_CYCLE[(i + k) % HAZARD_CYCLE.size()], "m": mm})
+			m = mm + length / float(n + 1)
+	var si := 0
+	for h: Dictionary in out:
+		h["id"] = "%s-%d" % [id, si]
+		si += 1
+	return out
+
+
+static func survivor_ids() -> Array:
+	var out: Array = []
+	for id in ORDER:
+		for h: Dictionary in hazards(id):
+			if h["kind"] == "sobrevivente":
+				out.append(h["id"])
+	return out
+
+
 static func postos(id: String) -> Array:
 	var length: float = float(get_phase(id).get("length_m", 0.0))
 	var n := maxi(int(ceil(length / POSTO_SPACING_M)) - 1, 0)
@@ -175,4 +223,9 @@ static func terrain_config(id: String) -> Dictionary:
 	var p: Dictionary = PHASES[id]
 	var t: Dictionary = (p["terrain"] as Dictionary).duplicate()
 	t["length_px"] = float(p["length_m"]) * Balance.PX_PER_M + 600.0
+	var feats: Array = []
+	for h: Dictionary in hazards(id):
+		var k: String = "parada" if h["kind"] == "sobrevivente" else h["kind"]
+		feats.append({"kind": k, "x": 80.0 + float(h["m"]) * Balance.PX_PER_M})
+	t["features"] = feats
 	return t

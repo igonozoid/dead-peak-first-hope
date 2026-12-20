@@ -101,7 +101,8 @@ func apply_settings() -> void:
 	for pair in [["Efeitos", "volume", 0.8], ["Musica", "music", 0.6]]:
 		var idx := AudioServer.get_bus_index(pair[0])
 		var vol := clampf(float(s.get(pair[1], pair[2])), 0.0, 1.0)
-		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(vol, 0.0001)))
+		# controle ao quadrado antes dos dB: 50% soa como metade, não quase igual a 100%
+		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(vol * vol, 0.0001)))
 		AudioServer.set_bus_mute(idx, vol <= 0.001)
 
 
@@ -208,6 +209,8 @@ func start_phase(id: String, from_m: float = 0.0) -> void:
 	lv.gate_hp_start = state.gate_hp
 	lv.vehicle_kind = StringName(state.vehicle)
 	lv.owned_cars = state.cars + state.cars_towed
+	lv.rescued_before = state.rescued.duplicate()
+	lv.show_controls = state.day <= 1
 	lv.finished.connect(_on_level_finished)
 	set_screen(lv)
 
@@ -269,6 +272,11 @@ func _on_level_finished(result: Dictionary) -> void:
 	state.gate_hp = minf(state.gate_hp, float(result.get("gate_hp", 1.0)))
 	for k in result.get("cars", []):
 		state.find_car(str(k))
+	var saved := 0
+	for r in result.get("rescued", []):
+		if state.add_rescued(str(r)):
+			saved += 1
+	result["saved"] = saved
 	if result["outcome"] != "complete":
 		state.add_mark(PhaseDefs.start_m(id) + float(result.get("end_m", result["distance_m"])))
 	var found: Array = []

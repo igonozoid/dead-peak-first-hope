@@ -3,6 +3,10 @@
   "en": "%d of %d found",
   "es": "%d de %d encontrados"
  },
+ "%d deixados no posto: estão salvos.": {
+  "en": "%d dropped at the station: they're safe.",
+  "es": "%d dejados en la gasolinera: están a salvo."
+ },
  "4625 kHz · Monte Kholodny": {
   "en": "4625 kHz · Mount Kholodny",
   "es": "4625 kHz · Monte Kholodny"
@@ -42,6 +46,18 @@
  "A névoa cor de âmbar desce do pinheiral": {
   "en": "Amber mist rolls down from the pines",
   "es": "La niebla ámbar baja del pinar"
+ },
+ "A ponte aguenta até %d km/h e você passou a %d.": {
+  "en": "The bridge holds up to %d km/h and you crossed at %d.",
+  "es": "El puente aguanta hasta %d km/h y pasaste a %d."
+ },
+ "A ponte cedeu!": {
+  "en": "The bridge gave way!",
+  "es": "¡El puente cedió!"
+ },
+ "A ponte range! Devagar!": {
+  "en": "The bridge creaks! Slow down!",
+  "es": "¡El puente cruje! ¡Despacio!"
  },
  "A saída da cidade, no carro da oficina": {
   "en": "Leaving the city in the workshop car",
@@ -163,6 +179,10 @@
   "en": "Automatic",
   "es": "Automático"
  },
+ "Bateu no viaduto!": {
+  "en": "Hit the overpass!",
+  "es": "¡Chocaste con el viaducto!"
+ },
  "Bem acima da %dª rampa: só com propulsor": {
   "en": "Far above ramp %d: booster only",
   "es": "Muy por encima de la rampa %d: solo con propulsor"
@@ -202,6 +222,10 @@
  "Carro destruído": {
   "en": "Car destroyed",
   "es": "Auto destruido"
+ },
+ "Carro lotado: deixe alguém no próximo posto.": {
+  "en": "Car is full: drop someone at the next station.",
+  "es": "Coche lleno: deja a alguien en la próxima gasolinera."
  },
  "Cidade": {
   "en": "City",
@@ -254,6 +278,10 @@
  "Debaixo d'água.": {
   "en": "Under water.",
   "es": "Bajo el agua."
+ },
+ "Debaixo do viaduto, tire o pé antes da lombada para não saltar.": {
+  "en": "Under the overpass, ease off before the bump so you don't jump.",
+  "es": "Bajo el viaducto, suelta el acelerador antes del badén para no saltar."
  },
  "Desenvolvido por": {
   "en": "Developed by",
@@ -455,6 +483,10 @@
   "en": "Light",
   "es": "Ligera"
  },
+ "Leve até o próximo posto para ficar salvo.": {
+  "en": "Take them to the next station to keep them safe.",
+  "es": "Llévalos a la próxima gasolinera para que estén a salvo."
+ },
  "Leve e ágil, gira bem no ar.": {
   "en": "Light and nimble, spins well in the air.",
   "es": "Ligero y ágil, gira bien en el aire."
@@ -575,6 +607,10 @@
   "en": "The Project Grib bunker",
   "es": "El búnker del Proyecto Grib"
  },
+ "O carro caiu na ravina!": {
+  "en": "The car fell into the ravine!",
+  "es": "¡El coche cayó al barranco!"
+ },
  "O comboio da Primeira Esperança só anda pela estrada que o seu carro abre. A cada dia a água sobe pela montanha.": {
   "en": "The First Hope convoy only drives on the road your car opens. Every day the water climbs the mountain.",
   "es": "El convoy de la Primera Esperanza solo avanza por la carretera que abre tu coche. Cada día el agua sube por la montaña."
@@ -671,9 +707,17 @@
   "en": "BOOST",
   "es": "PROP"
  },
+ "Pare junto do sinalizador por 2 segundos.": {
+  "en": "Stop by the flare for 2 seconds.",
+  "es": "Detente junto a la bengala 2 segundos."
+ },
  "Partir!": {
   "en": "Go!",
   "es": "¡Salir!"
+ },
+ "Passe devagar: acima de %d km/h ela cede.": {
+  "en": "Cross slowly: above %d km/h it gives way.",
+  "es": "Cruza despacio: a más de %d km/h se viene abajo."
  },
  "Pausa": {
   "en": "Paused",
@@ -686,6 +730,10 @@
  "Perde menos velocidade ao atropelar infectados": {
   "en": "Loses less speed when ramming infected",
   "es": "Pierde menos velocidad al atropellar infectados"
+ },
+ "Perdidos no acidente": {
+  "en": "Lost in the crash",
+  "es": "Perdidos en el accidente"
  },
  "Perímetro Soviético": {
   "en": "Soviet Perimeter",
@@ -702,6 +750,10 @@
  "Pneus / Suspensão": {
   "en": "Tires / Suspension",
   "es": "Neumáticos / Suspensión"
+ },
+ "Ponte fraca adiante": {
+  "en": "Weak bridge ahead",
+  "es": "Puente débil adelante"
  },
  "Portão do Setor 4": {
   "en": "Sector 4 Gate",
@@ -787,6 +839,10 @@
   "en": "Classified report",
   "es": "Informe confidencial"
  },
+ "Resgatado! %d a bordo": {
+  "en": "Rescued! %d on board",
+  "es": "¡Rescatado! %d a bordo"
+ },
  "Resolução": {
   "en": "Resolution",
   "es": "Resolución"
@@ -831,6 +887,10 @@
   "en": "About",
   "es": "Acerca de"
  },
+ "Sobrevivente na estrada!": {
+  "en": "Survivor on the road!",
+  "es": "¡Superviviente en la carretera!"
+ },
  "Sobreviventes %d": {
   "en": "Survivors %d",
   "es": "Supervivientes %d"
@@ -842,6 +902,10 @@
  "Sobreviventes que chegaram: %d": {
   "en": "Survivors who made it: %d",
   "es": "Supervivientes que llegaron: %d"
+ },
+ "Sobreviventes resgatados": {
+  "en": "Survivors rescued",
+  "es": "Supervivientes rescatados"
  },
  "Sokolova é imune. O marcador K existe. A imunidade é rara, recessiva, talvez 1 em cada 40 mil.": {
   "en": "Sokolova is immune. The K marker exists. Immunity is rare, recessive, maybe 1 in 40,000.",
@@ -870,6 +934,10 @@
  "Termine a subida para liberar": {
   "en": "Finish the climb to unlock",
   "es": "Termina la subida para desbloquear"
+ },
+ "Tire o pé antes da lombada: quem salta bate o teto.": {
+  "en": "Ease off before the bump: jump it and you hit the roof.",
+  "es": "Suelta el acelerador antes del badén: si saltas, chocas con el techo."
  },
  "Todos os trechos ficam liberados na garagem para buscar os arquivos que faltam.": {
   "en": "Every stretch stays unlocked in the garage so you can hunt the missing files.",
@@ -926,6 +994,10 @@
  "Velocidade": {
   "en": "Speed",
   "es": "Velocidad"
+ },
+ "Viaduto caído adiante": {
+  "en": "Collapsed overpass ahead",
+  "es": "Viaducto caído adelante"
  },
  "Vibração": {
   "en": "Vibration",

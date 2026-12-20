@@ -333,6 +333,9 @@ msgstr "IGNF LAB"
 msgid "Largando do posto a %d m"
 msgstr "Largando do posto a %d m"
 
+msgid "%d deixados no posto: estão salvos."
+msgstr "%d deixados no posto: estão salvos."
+
 msgid "Achado: %s!"
 msgstr "Achado: %s!"
 
@@ -351,6 +354,42 @@ msgstr "Posto"
 msgid "Um resto de gasolina."
 msgstr "Um resto de gasolina."
 
+msgid "Ponte fraca adiante"
+msgstr "Ponte fraca adiante"
+
+msgid "Passe devagar: acima de %d km/h ela cede."
+msgstr "Passe devagar: acima de %d km/h ela cede."
+
+msgid "A ponte range! Devagar!"
+msgstr "A ponte range! Devagar!"
+
+msgid "Viaduto caído adiante"
+msgstr "Viaduto caído adiante"
+
+msgid "Tire o pé antes da lombada: quem salta bate o teto."
+msgstr "Tire o pé antes da lombada: quem salta bate o teto."
+
+msgid "Sobrevivente na estrada!"
+msgstr "Sobrevivente na estrada!"
+
+msgid "Pare junto do sinalizador por 2 segundos."
+msgstr "Pare junto do sinalizador por 2 segundos."
+
+msgid "Carro lotado: deixe alguém no próximo posto."
+msgstr "Carro lotado: deixe alguém no próximo posto."
+
+msgid "Resgatado! %d a bordo"
+msgstr "Resgatado! %d a bordo"
+
+msgid "Leve até o próximo posto para ficar salvo."
+msgstr "Leve até o próximo posto para ficar salvo."
+
+msgid "A ponte aguenta até %d km/h e você passou a %d."
+msgstr "A ponte aguenta até %d km/h e você passou a %d."
+
+msgid "A ponte cedeu!"
+msgstr "A ponte cedeu!"
+
 msgid "O portão cedeu!"
 msgstr "O portão cedeu!"
 
@@ -363,11 +402,20 @@ msgstr "Portão: %d%%"
 msgid "Dê ré, tome distância e venha com tudo (com o propulsor a pancada é bem maior)."
 msgstr "Dê ré, tome distância e venha com tudo (com o propulsor a pancada é bem maior)."
 
+msgid "Debaixo do viaduto, tire o pé antes da lombada para não saltar."
+msgstr "Debaixo do viaduto, tire o pé antes da lombada para não saltar."
+
+msgid "Bateu no viaduto!"
+msgstr "Bateu no viaduto!"
+
 msgid "Fim do trecho!"
 msgstr "Fim do trecho!"
 
 msgid "REBOCAR"
 msgstr "REBOCAR"
+
+msgid "O carro caiu na ravina!"
+msgstr "O carro caiu na ravina!"
 
 msgid "Você caiu!"
 msgstr "Você caiu!"
@@ -674,6 +722,12 @@ msgstr "Sucata convertida"
 
 msgid "Sucata de chegada"
 msgstr "Sucata de chegada"
+
+msgid "Sobreviventes resgatados"
+msgstr "Sobreviventes resgatados"
+
+msgid "Perdidos no acidente"
+msgstr "Perdidos no acidente"
 
 msgid "Arquivos Soviéticos"
 msgstr "Arquivos Soviéticos"

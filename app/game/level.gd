@@ -78,6 +78,8 @@ var ended := false
 var _end_timer := -1.0
 var _outcome := ""
 var _reason := ""
+## dica do que daria para fazer melhor, mostrada no resumo
+var _tip := ""
 var _stall := 0.0
 var _stall_x := 0.0
 var _gun_cd := 0.0
@@ -94,6 +96,19 @@ var gate_hp_start := 1.0
 var vehicle_kind: StringName = RideProfiles.CARRO
 var owned_cars: Array = []
 var cars_got: Array = []
+## Perigos e sobreviventes do trecho: {id, kind, x, x1, y, warned, broken, t, done}
+var hazard_items: Array = []
+var hazard_layer: Node2D
+## sobreviventes a bordo nesta tentativa (ids) e os já salvos antes
+var aboard: Array = []
+## deixados num posto nesta tentativa: ficam salvos mesmo se o carro capotar depois
+var delivered: Array = []
+var rescued_before: Array = []
+## mostra a dica de controles na largada (só no começo da campanha)
+var show_controls := true
+const RESCUE_TIME := 2.0
+const RESCUE_REACH := 60.0
+const VIA_CLEAR := 64.0  # vão livre sob o viaduto (px)
 var _gate_tip := false
 ## de onde a tentativa larga (m desde o começo do trecho: um posto liberado)
 var start_m := 0.0
@@ -160,6 +175,16 @@ func _ready() -> void:
 	add_child(props)
 	props.hit.connect(_on_prop_hit)
 	_spawn_postos()
+	_spawn_hazards()
+	var rv := RavineLayer.new()
+	rv.level = self
+	rv.z_index = -1
+	add_child(rv)
+	var hl := HazardLayer.new()
+	hl.level = self
+	hl.z_index = 3
+	add_child(hl)
+	hazard_layer = hl
 	var pl := PostoLayer.new()
 	posto_layer = pl
 	pl.level = self
@@ -205,10 +230,13 @@ func _ready() -> void:
 	hud_layer.add_child(touch)
 	touch.visible = game != null and game.touch_controls_enabled()
 	hud.touch_layout = touch.visible
-	var hint: String = phase["touch_hint"] if touch.visible and phase.has("touch_hint") else phase.get("hint", phase.get("subtitle", ""))
+	# os controles só no primeiro dia; depois, o subtítulo do trecho e por menos tempo
+	var hint: String = phase.get("subtitle", "")
+	if show_controls:
+		hint = phase["touch_hint"] if touch.visible and phase.has("touch_hint") else phase.get("hint", hint)
 	if start_m > 1.0:
 		hint = tr("Largando do posto a %d m") % int(start_m)
-	hud.show_message(tr(phase["title"]) + "\n" + tr(hint), 5.0)
+	hud.show_message(tr(phase["title"]) + "\n" + tr(hint), 5.0 if show_controls else 2.5)
 
 
 func _spawn_avatar() -> void:
@@ -296,6 +324,11 @@ func _check_postos() -> void:
 			continue
 		it["got"] = true
 		posto_layer.queue_redraw()
+		if not aboard.is_empty():
+			delivered.append_array(aboard)
+			hud.show_message(tr("%d deixados no posto: estão salvos.") % aboard.size(), 2.5)
+			aboard.clear()
+			_apply_weight()
 		# posto abandonado: só o resto das bombas (o combustível continua sendo o limite)
 		avatar.fuel = minf(avatar.fuel + avatar.fuel_max * POSTO_FUEL, avatar.fuel_max)
 		if it["car"] != "":
@@ -316,7 +349,140 @@ func _near_ramp(x: float, clear: float = RAMP_CLEAR) -> bool:
 	for r in terrain.ramps:
 		if x > r - clear and x < r + clear * 1.6:
 			return true
+	# nada de entulho, caixa ou cerca em cima de um perigo
+	for h in PhaseDefs.hazards(phase_id):
+		if h["kind"] != "sobrevivente":
+			var hx := START_X + float(h["m"]) * Balance.PX_PER_M
+			if x > hx - 420.0 and x < hx + 420.0:
+				return true
 	return false
+
+
+## Pontes fracas, viadutos caídos e sobreviventes (PhaseDefs.hazards).
+func _spawn_hazards() -> void:
+	for h: Dictionary in PhaseDefs.hazards(phase_id):
+		var x := START_X + float(h["m"]) * Balance.PX_PER_M
+		var it := {"id": h["id"], "kind": h["kind"], "x": x, "warned": false, "broken": false, "t": 0.0, "done": false}
+		match h["kind"]:
+			"ponte":
+				x = snappedf(x, TerrainGen.STEP)
+				it["x"] = x
+				it["x1"] = x + TerrainGen.BRIDGE_W
+				it["y"] = terrain.height_at(x)
+				var y1 := terrain.height_at(x + TerrainGen.BRIDGE_W)
+				var b := StaticBody2D.new()
+				b.collision_layer = 1
+				b.collision_mask = 0
+				var mat := PhysicsMaterial.new()
+				mat.friction = 0.9
+				b.physics_material_override = mat
+				var cs := CollisionShape2D.new()
+				var poly := ConvexPolygonShape2D.new()
+				poly.points = PackedVector2Array([Vector2(x - 2, it["y"]), Vector2(x + TerrainGen.BRIDGE_W + 2, y1),
+					Vector2(x + TerrainGen.BRIDGE_W + 2, y1 + 8), Vector2(x - 2, it["y"] + 8)])
+				cs.shape = poly
+				b.add_child(cs)
+				add_child(b)
+				it["body"] = b
+			"viaduto":
+				it["x1"] = x + TerrainGen.VIA_W
+				# vão livre: baixo na frente (laje caída) e mais alto no pilar do fundo
+				it["y"] = terrain.height_at(x) - VIA_CLEAR
+				it["y1"] = terrain.height_at(x + TerrainGen.VIA_W) - VIA_CLEAR - 14.0
+				var b := StaticBody2D.new()
+				b.collision_layer = 1
+				b.collision_mask = 0
+				var cs := CollisionShape2D.new()
+				var poly := ConvexPolygonShape2D.new()
+				# laje inclinada, apoiada num pilar só: a frente é a parte mais baixa
+				var uy: float = it["y"]
+				var uy1: float = it["y1"]
+				poly.points = PackedVector2Array([Vector2(x, uy - 30), Vector2(x + TerrainGen.VIA_W, uy1 - 34),
+					Vector2(x + TerrainGen.VIA_W, uy1), Vector2(x, uy)])
+				cs.shape = poly
+				b.add_child(cs)
+				b.set_meta("viaduto", true)
+				add_child(b)
+			"sobrevivente":
+				if h["id"] in rescued_before or x < start_x + 60.0:
+					continue
+				it["y"] = terrain.height_at(x)
+		hazard_items.append(it)
+
+
+func _update_hazards(delta: float) -> void:
+	var x := avatar.global_position.x
+	var spd := absf(avatar.speed_along)
+	for it: Dictionary in hazard_items:
+		var x0: float = it["x"]
+		match it["kind"]:
+			"ponte":
+				if not it["warned"] and x > x0 - 620.0 and x < x0:
+					it["warned"] = true
+					hud.show_message(tr("Ponte fraca adiante") + "\n" + tr("Passe devagar: acima de %d km/h ela cede.") % int(Balance.to_kmh(PhaseDefs.BRIDGE_LIMIT)), 3.5)
+				if not it["broken"] and x > x0 and x < float(it["x1"]) and avatar.is_grounded():
+					# um tranco rápido acima do limite não derruba; ficar acima dele, sim
+					it["over"] = float(it.get("over", 0.0)) + delta if spd > PhaseDefs.BRIDGE_LIMIT else 0.0
+					if float(it["over"]) > 0.3 or spd > PhaseDefs.BRIDGE_LIMIT * 1.6:
+						_break_bridge(it)
+					elif spd > PhaseDefs.BRIDGE_LIMIT * 0.8 and not it.get("creaked", false):
+						it["creaked"] = true
+						_play_sfx("madeira")
+						hud.show_message(tr("A ponte range! Devagar!"), 1.2)
+				if x > x0 + 10.0 and x < float(it["x1"]) - 10.0 and avatar.global_position.y > float(it["y"]) + TerrainGen.RAVINE_D * 0.55:
+					_run_over("O carro caiu na ravina!")
+			"viaduto":
+				if not it["warned"] and x > x0 - 700.0 and x < x0:
+					it["warned"] = true
+					hud.show_message(tr("Viaduto caído adiante") + "\n" + tr("Tire o pé antes da lombada: quem salta bate o teto."), 3.5)
+			"sobrevivente":
+				if it["done"]:
+					continue
+				if not it["warned"] and x > x0 - 650.0 and x < x0:
+					it["warned"] = true
+					hud.show_message(tr("Sobrevivente na estrada!") + "\n" + tr("Pare junto do sinalizador por 2 segundos."), 3.0)
+				var near: bool = absf(x - x0) < RESCUE_REACH and spd < 40.0 and avatar.is_grounded()
+				if near and aboard.size() >= int(avatar.profile.get("seats", 2)):
+					if not it.get("full", false):
+						it["full"] = true
+						hud.show_message(tr("Carro lotado: deixe alguém no próximo posto."), 2.0)
+					continue
+				it["t"] = clampf(float(it["t"]) + (delta if near else -delta), 0.0, RESCUE_TIME)
+				if float(it["t"]) >= RESCUE_TIME:
+					it["done"] = true
+					aboard.append(it["id"])
+					_apply_weight()
+					_play_sfx("buy")
+					hud.show_message(tr("Resgatado! %d a bordo") % aboard.size() + "\n" + tr("Leve até o próximo posto para ficar salvo."), 2.5)
+	hazard_layer.queue_redraw()
+
+
+## Peso a bordo: menos força nas subidas e menos giro no ar por pessoa.
+var _base_weight := {}
+
+
+func _apply_weight() -> void:
+	if _base_weight.is_empty():
+		for k in ["drive_force", "air_spin", "air_torque"]:
+			_base_weight[k] = float(avatar.profile[k])
+	var n := aboard.size()
+	avatar.profile["drive_force"] = _base_weight["drive_force"] * pow(0.93, n)
+	avatar.profile["air_spin"] = _base_weight["air_spin"] * pow(0.9, n)
+	avatar.profile["air_torque"] = _base_weight["air_torque"] * pow(0.9, n)
+
+
+func _break_bridge(it: Dictionary) -> void:
+	it["broken"] = true
+	_tip = tr("A ponte aguenta até %d km/h e você passou a %d.") % [int(Balance.to_kmh(PhaseDefs.BRIDGE_LIMIT)), int(Balance.to_kmh(absf(avatar.speed_along)))]
+	var b: Node = it.get("body")
+	if b != null:
+		b.queue_free()
+	it["fall"] = 0.0
+	_play_sfx("madeira")
+	_play_sfx("crash")
+	add_shake(10.0)
+	Fx.dust(self, avatar.global_position + Vector2(0, 10), 1.0)
+	hud.show_message(tr("A ponte cedeu!"), 2.0)
 
 
 ## Empurra x para frente até sair da zona de uma rampa.
@@ -515,6 +681,7 @@ func _physics_process(delta: float) -> void:
 		_update_scrape(delta)
 		_pick_archives()
 		_check_postos()
+		_update_hazards(delta)
 		_update_horde()
 		_check_goal_and_fail(delta)
 	elif _end_timer > 0.0:
@@ -712,6 +879,17 @@ func _on_impact(dv: float, at: Vector2, collider: Object) -> void:
 	if gate != null and collider == gate:
 		_hit_gate(dv, at)
 		return
+	# bater no viaduto caído: a laje de concreto não cede
+	if collider is StaticBody2D and (collider as Node).has_meta("viaduto") and dv > 160.0 and not ended:
+		_play_sfx("concreto")
+		add_shake(8.0)
+		Fx.sparks(self, at, Vector2.LEFT, 1.0)
+		avatar.take_damage(dv * 0.45, at)
+		_tip = tr("Debaixo do viaduto, tire o pé antes da lombada para não saltar.")
+		hud.show_message(tr("Bateu no viaduto!"), 1.5)
+		if dv > 320.0 and not avatar.is_destroyed:
+			avatar._crash()
+		return
 	if _impact_cd > 0.0 or (ended and avatar.is_destroyed) or collider is DebrisScript:
 		return
 	_impact_cd = 0.12
@@ -811,11 +989,19 @@ func _emit_finished() -> void:
 		"postos": postos_got.duplicate(), "start_m": start_m,
 		"gate_hp": gate.hp_frac() if gate != null else 1.0,
 		"cars": cars_got.duplicate(),
+		"tip": _tip,
+		# capotou, explodiu ou caiu: quem estava a bordo se perde
+		"rescued": delivered + (aboard.duplicate() if not (avatar.is_crashed or avatar.is_destroyed or _reason in ["O carro caiu na ravina!", "A enchente levou o carro!", "Você caiu!"]) else []),
+		"lost_aboard": aboard.size() if (avatar.is_crashed or avatar.is_destroyed or _reason in ["O carro caiu na ravina!", "A enchente levou o carro!", "Você caiu!"]) else 0,
 		"end_m": Balance.to_meters(clampf(avatar.global_position.x, START_X, goal_x) - START_X),
 	})
 
 
 func _on_crashed() -> void:
+	var x := avatar.global_position.x
+	for it: Dictionary in hazard_items:
+		if it["kind"] == "viaduto" and x > float(it["x"]) - 120.0 and x < float(it["x1"]) + 40.0:
+			_tip = tr("Debaixo do viaduto, tire o pé antes da lombada para não saltar.")
 	_play_sfx("crash")
 	var game := get_node_or_null("/root/Game")
 	if game != null:
@@ -878,13 +1064,20 @@ func _play_sfx(name: String) -> void:
 func _update_hud() -> void:
 	var v := avatar
 	var x := v.global_position.x - START_X
-	var cp := Balance.CHECKPOINT_EVERY_M * Balance.PX_PER_M
-	var idx := floorf(maxf(x, 0.0) / cp)
+	var span := goal_x - START_X
+	var marks: Array = []
+	for it: Dictionary in posto_items:
+		marks.append([(float(it["x"]) - START_X) / span, "posto"])
+	for it: Dictionary in hazard_items:
+		var k: String = it["kind"]
+		if k == "sobrevivente" and bool(it["done"]):
+			k = "salvo"
+		marks.append([(float(it["x"]) - START_X) / span, k])
 	hud.update_data({
 		"mode": "carro", "scrap": _scrap_now(), "kills": kills,
-		"progress": clampf((x - idx * cp) / cp, 0.0, 1.0),
-		"progress_label": "%d m" % int(minf((idx + 1.0) * Balance.CHECKPOINT_EVERY_M, float(phase["length_m"]))),
-		"trip": clampf(x / (goal_x - START_X), 0.0, 1.0), "stretch": tr(phase["title"]),
+		"progress_label": "%d m" % int(Balance.to_meters(maxf(x, 0.0))),
+		"marks": marks, "water": (water_x - START_X) / span if water_x > -1e8 else -1.0,
+		"trip": clampf(x / span, 0.0, 1.0), "stretch": tr(phase["title"]),
 		"integrity": v.integrity_frac(), "fuel": v.fuel, "fuel_max": v.fuel_max, "boost": v.boost_left, "boost_max": v.boost_max,
 		"speed_kmh": Balance.to_kmh(v.linear_velocity.length()), "rpm": v.rpm, "gear": v.gear,
 	})
@@ -1092,3 +1285,133 @@ class DecalLayer extends Node2D:
 			draw_circle(Vector2(r * 0.6, 0).rotated(d[3]), r * 0.45, col)
 			draw_circle(Vector2(r * 1.3, 0).rotated(d[3] + 1.7), r * 0.22, col)
 			draw_set_transform(Vector2.ZERO)
+
+
+## Pontes fracas, viadutos caídos e sobreviventes com sinalizador.
+class HazardLayer extends Node2D:
+	var level: Node2D
+	var t := 0.0
+
+	func _process(delta: float) -> void:
+		t += delta
+
+	func _draw() -> void:
+		var font := ThemeDB.fallback_font
+		var cam_x: float = level.avatar.global_position.x if level.avatar != null else 0.0
+		for it: Dictionary in level.hazard_items:
+			var x0: float = it["x"]
+			if absf(x0 - cam_x) > 900.0:
+				continue
+			match it["kind"]:
+				"ponte":
+					_draw_bridge(it, font)
+				"viaduto":
+					_draw_viaduct(it, font)
+				"sobrevivente":
+					if not it["done"]:
+						_draw_survivor(it)
+
+	func _sign(x: float, text: String, font: Font, col: Color) -> void:
+		var g: float = level.terrain.height_at(x)
+		draw_rect(Rect2(x - 1, g - 40, 3, 40), Color("5a5f66"))
+		draw_rect(Rect2(x - 16, g - 58, 34, 20), Color("e6e0d2"))
+		draw_rect(Rect2(x - 16, g - 58, 34, 20), col, false, 2.0)
+		draw_string(font, Vector2(x - 16, g - 44), text, HORIZONTAL_ALIGNMENT_CENTER, 34, 9, Color("1b222c"))
+
+	func _draw_bridge(it: Dictionary, font: Font) -> void:
+		var x0: float = it["x"]
+		var x1: float = it["x1"]
+		var y0: float = it["y"]
+		var y1: float = level.terrain.height_at(x1)
+		var wood := Color("6b4a2e")
+		var dark := Color("3a2a1c")
+		_sign(x0 - 260.0, "%d" % int(Balance.to_kmh(PhaseDefs.BRIDGE_LIMIT)), font, P.DANGER)
+		# pilares dentro da ravina
+		for k in [0.33, 0.66]:
+			var px := lerpf(x0, x1, k)
+			var py := lerpf(y0, y1, k)
+			draw_line(Vector2(px, py + 6), Vector2(px - 10, py + TerrainGen.RAVINE_D), dark, 4.0)
+			draw_line(Vector2(px, py + 6), Vector2(px + 10, py + TerrainGen.RAVINE_D), dark, 4.0)
+		if not it["broken"]:
+			var n := int((x1 - x0) / 12.0)
+			for i in n:
+				var a := Vector2(lerpf(x0, x1, float(i) / n), lerpf(y0, y1, float(i) / n))
+				draw_rect(Rect2(a + Vector2(0, -1), Vector2(10, 6)), wood if i % 3 else wood.darkened(0.2))
+			draw_line(Vector2(x0, y0 - 14), Vector2(x1, y1 - 14), wood.darkened(0.3), 1.5)
+			for i in range(0, n + 1, 4):
+				var a := Vector2(lerpf(x0, x1, float(i) / n), lerpf(y0, y1, float(i) / n))
+				draw_line(a, a + Vector2(0, -14), wood.darkened(0.3), 1.5)
+		else:
+			# tocos nas pontas e tábuas no fundo
+			draw_rect(Rect2(Vector2(x0, y0 - 1), Vector2(26, 6)), wood)
+			draw_rect(Rect2(Vector2(x1 - 22, y1 - 1), Vector2(22, 6)), wood)
+			var bottom := y0 + TerrainGen.RAVINE_D
+			for i in 9:
+				var bx := lerpf(x0 + 30, x1 - 30, i / 8.0)
+				draw_set_transform(Vector2(bx, bottom - 4 - (i % 3) * 3), (i - 4) * 0.35, Vector2.ONE)
+				draw_rect(Rect2(-6, -2, 12, 4), wood.darkened(0.15 * (i % 2)))
+			draw_set_transform(Vector2.ZERO)
+
+	func _draw_viaduct(it: Dictionary, font: Font) -> void:
+		var x0: float = it["x"]
+		var x1: float = it["x1"]
+		var uy: float = it["y"]
+		var uy1: float = it["y1"]
+		var g1: float = level.terrain.height_at(x1)
+		var con := Color("6f747b")
+		_sign(x0 - TerrainGen.BUMP_BEFORE - 140.0, "2,2m", font, P.SPORE_AMBER)
+		# pilar do fundo e a laje inclinada que desabou da frente
+		draw_rect(Rect2(x1 - 28, uy1 - 30, 22, g1 - uy1 + 30), con.darkened(0.25))
+		var slab := PackedVector2Array([Vector2(x0, uy - 30), Vector2(x1, uy1 - 34), Vector2(x1, uy1), Vector2(x0, uy)])
+		draw_colored_polygon(slab, con)
+		draw_polyline(PackedVector2Array([Vector2(x0, uy), Vector2(x1, uy1)]), con.darkened(0.4), 2.0)
+		# vergalhões pendurados e faixa de alerta
+		for i in 5:
+			var rx := x0 + 6.0 + i * 5.0
+			draw_line(Vector2(rx, uy - 2), Vector2(rx + 2, uy + 8 + (i % 2) * 4), Color("8c4a27"), 1.0)
+		for i in int((x1 - x0) / 24.0):
+			var sx := x0 + i * 24.0
+			var f := float(i * 24.0) / (x1 - x0)
+			draw_line(Vector2(sx, lerpf(uy - 26, uy1 - 30, f)), Vector2(sx + 10, lerpf(uy - 26, uy1 - 30, f + 0.03)), P.SPORE_AMBER, 2.0)
+
+	func _draw_survivor(it: Dictionary) -> void:
+		var x: float = it["x"]
+		var g: float = level.terrain.height_at(x)
+		var wave := sin(t * 6.0 + x) * 4.0
+		var pose := {"hip": Vector2(x, g - 10), "shoulder": Vector2(x, g - 19), "head": Vector2(x, g - 23),
+			"foot_a": Vector2(x - 2, g), "foot_b": Vector2(x + 2, g),
+			"hand_a": Vector2(x + 5, g - 30 + wave), "hand_b": Vector2(x - 4, g - 12),
+			"top": Color("8a3b2a"), "legs": P.DENIM}
+		Painter.draw_person(self, pose)
+		# sinalizador vermelho na mão e o brilho pulsando
+		var fl := Vector2(x + 5, g - 32 + wave)
+		var pulse := 0.6 + 0.4 * sin(t * 11.0)
+		draw_circle(fl, 10.0 * pulse, Color(1.0, 0.25, 0.15, 0.18))
+		draw_circle(fl, 2.2, Color(1.0, 0.45, 0.3))
+		# anel de resgate enchendo enquanto o carro espera parado
+		var k: float = float(it["t"]) / level.RESCUE_TIME
+		if k > 0.0:
+			draw_arc(Vector2(x, g - 44), 7.0, -PI * 0.5, -PI * 0.5 + TAU * k, 24, P.SPORE_CYAN, 2.0)
+
+
+## Fundo escuro das ravinas (atrás do carro e do chão), com névoa no fundo.
+class RavineLayer extends Node2D:
+	var level: Node2D
+
+	func _draw() -> void:
+		for it: Dictionary in level.hazard_items:
+			if it["kind"] != "ponte":
+				continue
+			var x0: float = it["x"]
+			var x1: float = it["x1"]
+			var y0: float = it["y"]
+			var deep := y0 + TerrainGen.RAVINE_D + 40.0
+			var n := 8
+			for i in n:
+				var a := float(i) / n
+				var col := Color("10151b").lerp(Color("1b222c"), a)
+				draw_rect(Rect2(x0 - 2, lerpf(y0 - 30, deep, a), x1 - x0 + 4, (deep - y0 + 30) / n + 1), col)
+			# rochas nas paredes
+			for k in 6:
+				draw_circle(Vector2(x0 + 6 + (k % 2) * 6, y0 + 30 + k * 36), 7.0, Color("2c3644"))
+				draw_circle(Vector2(x1 - 6 - (k % 2) * 6, y0 + 50 + k * 34), 7.0, Color("2c3644"))
