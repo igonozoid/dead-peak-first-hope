@@ -19,6 +19,7 @@ const ArchiveScreen := preload("res://ui/archive_screen.gd")
 const MountainMap := preload("res://ui/mountain_map.gd")
 const DifficultyScreen := preload("res://ui/difficulty_screen.gd")
 const PhaseDefs := preload("res://game/phase_defs.gd")
+const RideProfiles := preload("res://core/ride_profiles.gd")
 const Archives := preload("res://core/archives.gd")
 
 const LOCALES := ["pt_BR", "en", "es"]
@@ -202,9 +203,11 @@ func choose_difficulty(d: String) -> void:
 func start_phase(id: String, from_m: float = 0.0) -> void:
 	var lv := LevelScript.new()
 	var water: float = state.water_m if not state.campaign_done and state.difficulty != "tranquila" else -INF
-	lv.setup(id, state.levels_for(CampaignState.VEHICLE), state.settings, from_m, water)
+	lv.setup(id, state.levels_for(state.vehicle), state.settings, from_m, water)
 	lv.god = god_mode
 	lv.gate_hp_start = state.gate_hp
+	lv.vehicle_kind = StringName(state.vehicle)
+	lv.owned_cars = state.cars + state.cars_towed
 	lv.finished.connect(_on_level_finished)
 	set_screen(lv)
 
@@ -264,6 +267,8 @@ func _on_level_finished(result: Dictionary) -> void:
 	for pid in result.get("postos", []):
 		state.free_posto(str(pid))
 	state.gate_hp = minf(state.gate_hp, float(result.get("gate_hp", 1.0)))
+	for k in result.get("cars", []):
+		state.find_car(str(k))
 	if result["outcome"] != "complete":
 		state.add_mark(PhaseDefs.start_m(id) + float(result.get("end_m", result["distance_m"])))
 	var found: Array = []
@@ -323,6 +328,8 @@ func show_night(next: Callable) -> void:
 		if gap < CampaignState.WATER_WARN_M:
 			line += "\n" + tr("O rádio avisa: subam, ou ela chega amanhã!")
 		lines.append(line)
+	for k in r.get("cars_ready", []):
+		lines.append(tr("A mecânica do comboio consertou: %s. Já pode sair amanhã.") % tr(RideProfiles.NAMES.get(StringName(str(k)), "")))
 	lines.append("")
 	lines.append(tr("Sobreviventes no comboio: %d") % state.survivors)
 	show_card(tr("Noite do dia %d") % int(r["day"]), "\n".join(lines), next)

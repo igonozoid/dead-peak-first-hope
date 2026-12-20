@@ -18,7 +18,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TR = re.compile(r'tr\("((?:[^"\\]|\\.)*)"\)')
 MSG = re.compile(r'_(?:fail|run_over)\("((?:[^"\\]|\\.)*)"\)')
-DATA_FILES = {"game/phase_defs.gd", "core/upgrade_defs.gd"}
+DATA_FILES = {"game/phase_defs.gd", "core/upgrade_defs.gd", "core/ride_profiles.gd"}
 DATA_VALUE = re.compile(r'(?:"(?:title|subtitle|hint|touch_hint|story)"|&"\w+"):\s*"((?:[^"\\]|\\.)*)"')
 # Arquivos Soviéticos: ["id", "tipo", "título", "texto"]
 ARCHIVE = re.compile(r'\["\d-\d", "((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\]')

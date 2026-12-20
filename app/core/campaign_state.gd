@@ -5,12 +5,13 @@ extends RefCounted
 
 const UpgradeDefs := preload("res://core/upgrade_defs.gd")
 const Balance := preload("res://core/balance.gd")
+const RideProfiles := preload("res://core/ride_profiles.gd")
 
 const Archives := preload("res://core/archives.gd")
 
 ## Trechos da subida (PhaseDefs.ORDER tem o mesmo tamanho).
 const MAX_STRETCH := 6
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const PhaseDefs := preload("res://game/phase_defs.gd")
 
 ## A Escalada é uma corrida contra a água: cada tentativa é um dia; de noite o
@@ -33,7 +34,7 @@ const LOSS_PER_NIGHT := 2
 const START_SURVIVORS := 12
 ## Quantas cruzes (onde o carro parou) o mapa guarda.
 const MAX_MARKS := 12
-## O único veículo do vertical slice (chave dos upgrades).
+## O veículo do começo (o hatch da oficina).
 const VEHICLE := "carro"
 
 var scrap: int = 0
@@ -66,6 +67,11 @@ var gate_hp := 1.0
 ## a água pegou o comboio na dureza Cruel
 var campaign_lost: bool = false
 var upgrades: Dictionary = {}  # veículo (String) -> {slot: nível}
+## veículos prontos no acampamento e o que sai amanhã
+var cars: Array = [VEHICLE]
+## achados hoje: a mecânica põe para andar durante a noite
+var cars_towed: Array = []
+var vehicle: String = VEHICLE
 var best_distance_m: float = 0.0
 var total_kills: int = 0
 var runs: int = 0
@@ -128,8 +134,33 @@ func record_run(distance_m: float, kills: int, crates: int) -> int:
 	return reward
 
 
+## Achou um veículo abandonado: vai rebocado e fica pronto amanhã.
+func find_car(kind: String) -> bool:
+	if kind == "" or kind in cars or kind in cars_towed:
+		return false
+	cars_towed.append(kind)
+	return true
+
+
+func has_car(kind: String) -> bool:
+	return kind in cars
+
+
+func set_vehicle(kind: String) -> void:
+	if kind in cars:
+		vehicle = kind
+
+
+## Os veículos de trechos já passados (saves antigos, console).
+func _grant_cars_before(n: int) -> void:
+	for pid: String in PhaseDefs.CAR_SPOTS:
+		if PhaseDefs.index_of(PhaseDefs.split_posto(pid)[0]) < n and not String(PhaseDefs.CAR_SPOTS[pid]) in cars:
+			cars.append(String(PhaseDefs.CAR_SPOTS[pid]))
+
+
 func unlock_all() -> void:
 	unlocked_all = true
+	_grant_cars_before(MAX_STRETCH + 1)
 	intro_seen = true
 	for pid in PhaseDefs.all_postos():
 		free_posto(pid)
@@ -144,6 +175,7 @@ func set_stretch(n: int) -> void:
 		if PhaseDefs.index_of(PhaseDefs.split_posto(pid)[0]) <= n and PhaseDefs.split_posto(pid)[1] == 0:
 			free_posto(pid)
 	stretch = n
+	_grant_cars_before(n)
 	convoy_posto = PhaseDefs.posto_id(PhaseDefs.id_at(n), 0)
 	start_posto = convoy_posto
 
@@ -223,7 +255,12 @@ func add_mark(abs_m: float) -> void:
 ## alto, a água sobe e, se alcançar o acampamento, custa gente (ou, no Cruel,
 ## a campanha). Devolve o relatório para a cartela da noite.
 func end_day() -> Dictionary:
-	var rep := {"day": day, "convoy_from": convoy_posto, "water_from": water_m, "lost": 0, "game_over": false}
+	var rep := {"day": day, "convoy_from": convoy_posto, "water_from": water_m, "lost": 0, "game_over": false,
+		"cars_ready": cars_towed.duplicate()}
+	for k in cars_towed:
+		if not k in cars:
+			cars.append(k)
+	cars_towed.clear()
 	var top := highest_posto()
 	if PhaseDefs.posto_abs_m(top) > convoy_m():
 		convoy_posto = top
@@ -287,6 +324,9 @@ func to_dict() -> Dictionary:
 		"start_posto": start_posto,
 		"marks": marks.duplicate(),
 		"gate_hp": gate_hp,
+		"cars": cars.duplicate(),
+		"cars_towed": cars_towed.duplicate(),
+		"vehicle": vehicle,
 		"campaign_lost": campaign_lost,
 		"archives": archives.duplicate(),
 		"best_by_stretch": best_by_stretch.duplicate(),
@@ -325,6 +365,20 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	s.convoy_posto = cp if s.posto_free(cp) else s.highest_posto()
 	s.water_m = float(d.get("water_m", WATER_START_M))
 	s.gate_hp = clampf(float(d.get("gate_hp", 1.0)), 0.0, 1.0)
+	var cs = d.get("cars", null)
+	if cs is Array:
+		s.cars = [VEHICLE]
+		for k in cs:
+			if RideProfiles.has_kind(StringName(str(k))) and not str(k) in s.cars:
+				s.cars.append(str(k))
+	var ct = d.get("cars_towed", [])
+	if ct is Array:
+		for k in ct:
+			if RideProfiles.has_kind(StringName(str(k))):
+				s.find_car(str(k))
+	s.vehicle = str(d.get("vehicle", VEHICLE))
+	if not s.vehicle in s.cars:
+		s.vehicle = VEHICLE
 	var mk = d.get("marks", [])
 	if mk is Array:
 		for m in mk:
@@ -360,4 +414,7 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	for k in st:
 		if s.settings.has(k):
 			s.settings[k] = st[k]
+	# save de antes dos veículos: o que ficou para trás na estrada já foi rebocado
+	if not d.has("cars"):
+		s._grant_cars_before(s.stretch + (1 if s.campaign_done else 0))
 	return s

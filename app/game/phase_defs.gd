@@ -72,6 +72,12 @@ const PHASES := {
 ## ali). Chegar a um posto reabastece o carro e o libera: na manhã seguinte o
 ## comboio anda até ele e as tentativas podem largar dali.
 const POSTO_SPACING_M := 1600.0
+## Veículos abandonados num posto (achar = rebocar para o acampamento).
+const CAR_SPOTS := {"2-1": &"picape", "4-1": &"trator", "5-1": &"caminhao"}
+
+
+static func car_at(pid: String) -> StringName:
+	return CAR_SPOTS.get(pid, &"")
 
 
 static func postos(id: String) -> Array:

@@ -194,7 +194,7 @@ func setup(p: Dictionary) -> void:
 	# cabine: o teto tocar o chão = queda
 	var roof := CollisionShape2D.new()
 	var cab := ConvexPolygonShape2D.new()
-	cab.points = PackedVector2Array([Vector2(-24, -11), Vector2(-20, -21), Vector2(5, -21), Vector2(13, -11)])
+	cab.points = PackedVector2Array(p.get("cab", [Vector2(-24, -11), Vector2(-20, -21), Vector2(5, -21), Vector2(13, -11)]))
 	roof.shape = cab
 	add_child(roof)
 	_roof_shape_idx = roof.get_index()
@@ -340,7 +340,7 @@ func refill() -> void:
 
 ## Ponta do cano da arma de teto, em coordenadas locais.
 func muzzle_local() -> Vector2:
-	return Painter.gun_muzzle(int((profile.get("levels", {}) as Dictionary).get(&"arma", 1)))
+	return Painter.gun_muzzle(int((profile.get("levels", {}) as Dictionary).get(&"arma", 1)), kind)
 
 
 ## Depois de mover o carro "na mão" (testes, console), não conta como batida.
@@ -754,8 +754,7 @@ func _crash() -> void:
 func _draw() -> void:
 	var pneus := int((profile.get("levels", {}) as Dictionary).get(&"pneus", 0))
 	var r: float = profile.get("wheel_radius", 9.0)
-	Painter.draw_wheel(self, wheel_local[0], r, wheel_angle, pneus)
-	Painter.draw_wheel(self, wheel_local[1], r, wheel_angle, pneus)
+	Painter.draw_wheels(self, kind, [wheel_local[0], wheel_local[1]], r, wheel_angle, pneus)
 	if _body == null:
 		_antenna = AntennaLayer.new()
 		_antenna.car = self
@@ -776,6 +775,7 @@ func _draw() -> void:
 func body_paint() -> Dictionary:
 	return {
 		"skip_wheels": true,
+		"kind": kind,
 		"skip_antenna": true,
 		"wheel_r": profile.get("wheel_radius", 9.0),
 		"rest": float(profile.get("ride_height", 19.0)) - float(profile.get("wheel_radius", 9.0)),
@@ -795,7 +795,7 @@ class AntennaLayer extends Node2D:
 	var car: Node2D
 
 	func _draw() -> void:
-		Painter.draw_antenna(self, car.antenna_bend, car.is_destroyed)
+		Painter.draw_antenna(self, car.antenna_bend, car.is_destroyed, Painter.geom(car.kind)["antenna"])
 
 
 class BodyLayer extends Node2D:

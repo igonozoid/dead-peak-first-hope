@@ -68,6 +68,7 @@ func _run() -> void:
 	await _test_flow()
 	await _test_climb()
 	await _test_convoy()
+	await _test_cars()
 	await _test_touch()
 	await _test_settings_and_about()
 	SaveSystem.erase(TEST_SAVE)
@@ -162,7 +163,15 @@ func _test_upgrades() -> void:
 
 func _test_profiles() -> void:
 	section("perfil do carro")
-	check(RideProfiles.KINDS == [RideProfiles.CARRO], "o carro é o único veículo")
+	check(RideProfiles.KINDS[0] == RideProfiles.CARRO and RideProfiles.KINDS.size() == 4, "o hatch é o primeiro de 4 veículos")
+	for k: StringName in RideProfiles.KINDS:
+		var pk := RideProfiles.build(k, {})
+		check(pk["kind"] == k and float(pk["ride_height"]) > float(pk["wheel_radius"]) and (pk["cab"] as Array).size() >= 3 and RideProfiles.NAMES.has(k) and RideProfiles.BLURBS.has(k), "perfil válido: %s" % k)
+	var tr_p := RideProfiles.build(RideProfiles.TRATOR, {})
+	var tk_p := RideProfiles.build(RideProfiles.CAMINHAO, {})
+	var pc_p := RideProfiles.build(RideProfiles.PICAPE, {})
+	check(float(tr_p["grip"]) > float(pc_p["grip"]) and float(tr_p["max_speed"]) < float(pc_p["max_speed"]) and float(tr_p["air_spin"]) < 1.5, "trator: mais tração, menos velocidade, quase não gira no ar")
+	check(float(tk_p["gate_mult"]) > 2.0 and float(tk_p["armor"]) > 0.0 and float(tk_p["fuel_per_s"]) > 5.0, "caminhão: arromba portão, blindado de fábrica, bebe muito")
 	var lv := UpgradeDefs.empty_levels()
 	var base := RideProfiles.build(RideProfiles.CARRO, lv)
 	check(base["kind"] == RideProfiles.CARRO and float(base["ride_height"]) > float(base["wheel_radius"]), "perfil do carro válido")
@@ -1233,6 +1242,58 @@ func _test_convoy() -> void:
 	game.current.back_button.emit_signal("pressed")
 	await frames(3)
 	check(game.current.get_script() == load("res://ui/garage.gd"), "do mapa volta ao acampamento")
+	await clear_screen()
+
+
+func _test_cars() -> void:
+	section("veículos achados na estrada")
+	var c := CampaignState.new()
+	check(c.cars == ["carro"] and c.vehicle == "carro", "começa só com o hatch")
+	check(String(PhaseDefs.car_at("2-1")) == "picape" and String(PhaseDefs.car_at("1-1")) == "", "a picape espera num posto do trecho 2")
+	c.set_vehicle("picape")
+	check(c.vehicle == "carro", "não sai com veículo que não tem")
+	check(c.find_car("picape") and not c.find_car("picape") and not c.has_car("picape"), "achar reboca a picape (fica pronta amanhã)")
+	var rep: Dictionary = c.end_day()
+	check(c.has_car("picape") and rep["cars_ready"] == ["picape"], "de noite a mecânica conserta")
+	c.set_vehicle("picape")
+	check(c.vehicle == "picape" and c.levels_for("picape").get(&"motor", 0) == 0, "picape com upgrades próprios")
+	var back: RefCounted = CampaignState.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(back.cars == ["carro", "picape"] and back.vehicle == "picape", "veículos e o escolhido vão para o save")
+	var old: RefCounted = CampaignState.from_dict({"stretch": 6, "campaign_done": true, "runs": 9})
+	check(old.has_car("picape") and old.has_car("trator") and old.has_car("caminhao"), "save antigo no fim da subida já tem os 3")
+	var mid: RefCounted = CampaignState.from_dict({"stretch": 3, "runs": 9})
+	check(mid.has_car("picape") and not mid.has_car("trator"), "save no trecho 3: só a picape")
+	# na fase: o veículo escolhido sai, e passar pelo posto da picape a acha
+	await clear_screen()
+	game.reset_state(TEST_SAVE)
+	game.state.intro_seen = true
+	for k: StringName in RideProfiles.KINDS:
+		game.state.cars = ["carro", "picape", "trator", "caminhao"]
+		game.state.set_vehicle(String(k))
+		game.state.start_posto = "1-0"
+		game.state.free_posto("6-0")
+		game.start_phase("6", 0.0)
+		await frames(20)
+		var lv: Node2D = game.level
+		check(lv.avatar.kind == k and not lv.avatar.is_crashed and lv.avatar.integrity_frac() > 0.95, "%s sai e pousa inteiro" % k)
+		await clear_screen()
+	game.reset_state(TEST_SAVE)
+	game.state.intro_seen = true
+	var lv2: Node2D = load("res://game/level.gd").new()
+	lv2.setup("2", {}, {"gore": true}, 0.0, -INF)
+	root.add_child(lv2)
+	game.current = lv2
+	game.level = lv2
+	await frames(10)
+	var spot: Dictionary = {}
+	for it: Dictionary in lv2.posto_items:
+		if it["id"] == "2-1":
+			spot = it
+	check(spot.get("car", "") == "picape", "a picape está no posto")
+	PhysicsServer2D.body_set_state(lv2.avatar.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(0.0, Vector2(float(spot["x"]) + 4.0, lv2.terrain.height_at(float(spot["x"]) + 4.0) - 30.0)))
+	lv2.avatar.ignore_impacts(10)
+	await frames(4)
+	check(lv2.cars_got == ["picape"], "passar pelo posto acha a picape")
 	await clear_screen()
 
 

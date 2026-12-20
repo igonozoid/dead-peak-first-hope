@@ -156,6 +156,30 @@ msgstr "Informe confidencial"
 msgid "Plano Zênite: espalhar o soro pela estratosfera, num foguete. Aprovado. Adiado. Esquecido."
 msgstr "Plan Cénit: esparcir el suero por la estratosfera en un cohete. Aprobado. Aplazado. Olvidado."
 
+msgid "Hatch da oficina"
+msgstr "Hatch del taller"
+
+msgid "Picape 4x4"
+msgstr "Camioneta 4x4"
+
+msgid "Trator de neve"
+msgstr "Tractor de nieve"
+
+msgid "Caminhão militar 6x6"
+msgstr "Camión militar 6x6"
+
+msgid "Leve e ágil, gira bem no ar."
+msgstr "Ligero y ágil, gira bien en el aire."
+
+msgid "Tração forte e lataria grossa; pesa nos saltos."
+msgstr "Tracción fuerte y carrocería gruesa; pesa en los saltos."
+
+msgid "Esteiras: não escorrega e sobe qualquer rampa. Lento e quase não gira no ar."
+msgstr "Orugas: no resbala y sube cualquier rampa. Lento y casi no gira en el aire."
+
+msgid "Arromba portões e aguenta pancada; bebe muito combustível."
+msgstr "Derriba portones y aguanta golpes; bebe mucho combustible."
+
 msgid "Motor"
 msgstr "Motor"
 
@@ -249,6 +273,9 @@ msgstr "El agua subió y está a %.1f km del campamento."
 msgid "O rádio avisa: subam, ou ela chega amanhã!"
 msgstr "La radio avisa: ¡suban, o llega mañana!"
 
+msgid "A mecânica do comboio consertou: %s. Já pode sair amanhã."
+msgstr "La mecánica del convoy lo arregló: %s. Puede salir mañana."
+
 msgid "Sobreviventes no comboio: %d"
 msgstr "Supervivientes en el convoy: %d"
 
@@ -306,6 +333,12 @@ msgstr "IGNF LAB"
 msgid "Largando do posto a %d m"
 msgstr "Saliendo de la gasolinera a %d m"
 
+msgid "Achado: %s!"
+msgstr "¡Encontrado: %s!"
+
+msgid "O comboio reboca para o acampamento; amanhã está andando."
+msgstr "El convoy lo remolca al campamento; mañana estará andando."
+
 msgid "Posto liberado!"
 msgstr "¡Gasolinera liberada!"
 
@@ -332,6 +365,9 @@ msgstr "Da marcha atrás, toma distancia y ven con todo (con el propulsor el gol
 
 msgid "Fim do trecho!"
 msgstr "¡Fin del tramo!"
+
+msgid "REBOCAR"
+msgstr "REMOLCAR"
 
 msgid "Você caiu!"
 msgstr "¡Te caíste!"

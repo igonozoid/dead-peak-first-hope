@@ -25,6 +25,8 @@ var prev_button: Button
 var next_button: Button
 var stretch_label: Label
 var map_button: Button
+var car_prev: Button
+var car_next: Button
 var _focused: StringName = &"motor"
 var _flash := 0.0
 
@@ -76,8 +78,31 @@ func _ready() -> void:
 	map_button = UiTheme.button(tr("Mapa"), game.goto_map, 80.0)
 	map_button.position = Vector2(408, 318)
 	add_child(map_button)
+	# troca de veículo (só aparece com mais de um no acampamento)
+	car_prev = UiTheme.button("‹", func() -> void: _cycle_car(-1), 24.0)
+	car_prev.position = Vector2(12, 44)
+	add_child(car_prev)
+	car_next = UiTheme.button("›", func() -> void: _cycle_car(1), 24.0)
+	car_next.position = Vector2(284, 44)
+	add_child(car_next)
 	refresh()
 	slot_buttons[UpgradeDefs.SLOTS[0]].grab_focus()
+
+
+func _cycle_car(step: int) -> void:
+	var st := state()
+	var order: Array = RideProfiles.KINDS.map(func(k: StringName) -> String: return String(k)).filter(func(k: String) -> bool: return st.has_car(k))
+	if order.size() < 2:
+		return
+	st.set_vehicle(order[(order.find(st.vehicle) + step + order.size()) % order.size()])
+	info.text = tr(RideProfiles.BLURBS[StringName(st.vehicle)])
+	get_node("/root/Game").save()
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx != null:
+		sfx.play("thud", -8.0)
+	_flash = 0.6
+	refresh()
+	info.text = tr(RideProfiles.BLURBS[StringName(st.vehicle)])
 
 
 func state() -> RefCounted:
@@ -85,7 +110,7 @@ func state() -> RefCounted:
 
 
 func levels() -> Dictionary:
-	return state().levels_for(VEHICLE)
+	return state().levels_for(state().vehicle)
 
 
 func _cycle(step: int) -> void:
@@ -107,14 +132,16 @@ func refresh() -> void:
 	var options: Array = PhaseDefs.all_postos().filter(func(pid: String) -> bool: return st.can_start_from(pid))
 	var at := options.find(st.start_posto)
 	stretch_label.text = tr("Largada: %s") % game.posto_label(st.start_posto)
+	car_prev.visible = st.cars.size() > 1
+	car_next.visible = st.cars.size() > 1
 	prev_button.disabled = at <= 0
 	next_button.disabled = at < 0 or at >= options.size() - 1
 	for slot in UpgradeDefs.SLOTS:
-		var lv: int = st.level_of(VEHICLE, slot)
+		var lv: int = st.level_of(st.vehicle, slot)
 		var pips := ""
 		for i in UpgradeDefs.MAX_LEVEL:
 			pips += "■" if i < lv else "□"
-		var cost: int = st.next_cost(VEHICLE, slot)
+		var cost: int = st.next_cost(st.vehicle, slot)
 		var price := tr("MÁX") if cost < 0 else "$%d" % cost
 		var b: Button = slot_buttons[slot]
 		b.text = "%-22s %s  %s" % [tr(UpgradeDefs.NAMES[slot]), pips, price]
@@ -132,7 +159,7 @@ func _focus(slot: StringName) -> void:
 
 ## Compra o próximo nível do slot. Retorna true se comprou.
 func _buy(slot: StringName) -> bool:
-	var ok: bool = state().buy(VEHICLE, slot)
+	var ok: bool = state().buy(state().vehicle, slot)
 	var sfx := get_node_or_null("/root/Sfx")
 	if ok:
 		_flash = 1.0
@@ -174,7 +201,7 @@ func _draw() -> void:
 	draw_string(font, Vector2(0, 22), tr("Arquivos %d/%d") % [state().archives.size(), Archives.LIST.size()],
 		HORIZONTAL_ALIGNMENT_RIGHT, size.x - 110, 9, P.SPORE_CYAN.darkened(0.1))
 	_draw_mountain(Rect2(104, 10, 190, 28))
-	var prof := RideProfiles.build(RideProfiles.CARRO, levels())
+	var prof := RideProfiles.build(StringName(state().vehicle), levels())
 	var stats := [
 		[tr("Velocidade"), float(prof["max_speed"]) / 360.0],
 		[tr("Aceleração"), float(prof["drive_force"]) / 860.0],
@@ -231,17 +258,22 @@ class Showcase extends Control:
 	var garage: Control
 
 	func _draw() -> void:
-		var prof := RideProfiles.build(RideProfiles.CARRO, garage.levels())
+		var kind := StringName(garage.state().vehicle)
+		var prof := RideProfiles.build(kind, garage.levels())
 		var r: float = prof["wheel_radius"]
 		var rest: float = float(prof["ride_height"]) - r
 		var wb: float = prof["wheelbase"]
-		var k := 2.7
+		var k := 2.7 * minf(1.0, 50.0 / wb)
+		var font := ThemeDB.fallback_font
+		draw_string(font, Vector2(0, 18), tr(RideProfiles.NAMES[kind]), HORIZONTAL_ALIGNMENT_CENTER, size.x, 10, P.BONE)
+		if garage.state().cars.size() > 1:
+			draw_string(font, Vector2(0, 30), "%d/%d" % [garage.state().cars.find(String(kind)) + 1, garage.state().cars.size()], HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, P.STEEL)
 		var c := Vector2(size.x * 0.5 + 14.0, size.y - 34.0 - (rest + r) * k)
 		draw_rect(Rect2(Vector2(0, c.y + (rest + r) * k), Vector2(size.x, 6)), P.STEEL.darkened(0.6))
 		var light := P.SPORE_AMBER
 		light.a = 0.08 + garage._flash * 0.25
 		draw_circle(c + Vector2(0, -20), 110.0, light)
 		draw_set_transform(c, 0.0, Vector2(k, k))
-		Painter.draw_car(self, {"wheels": [Vector2(-wb * 0.5, rest), Vector2(wb * 0.5, rest)], "wheel_r": r, "rest": rest,
+		Painter.draw_car(self, {"kind": kind, "wheels": [Vector2(-wb * 0.5, rest), Vector2(wb * 0.5, rest)], "wheel_r": r, "rest": rest,
 			"wheelbase": wb, "levels": garage.levels()})
 		draw_set_transform(Vector2.ZERO)

@@ -156,6 +156,30 @@ msgstr "Relatório confidencial"
 msgid "Plano Zênite: espalhar o soro pela estratosfera, num foguete. Aprovado. Adiado. Esquecido."
 msgstr "Plano Zênite: espalhar o soro pela estratosfera, num foguete. Aprovado. Adiado. Esquecido."
 
+msgid "Hatch da oficina"
+msgstr "Hatch da oficina"
+
+msgid "Picape 4x4"
+msgstr "Picape 4x4"
+
+msgid "Trator de neve"
+msgstr "Trator de neve"
+
+msgid "Caminhão militar 6x6"
+msgstr "Caminhão militar 6x6"
+
+msgid "Leve e ágil, gira bem no ar."
+msgstr "Leve e ágil, gira bem no ar."
+
+msgid "Tração forte e lataria grossa; pesa nos saltos."
+msgstr "Tração forte e lataria grossa; pesa nos saltos."
+
+msgid "Esteiras: não escorrega e sobe qualquer rampa. Lento e quase não gira no ar."
+msgstr "Esteiras: não escorrega e sobe qualquer rampa. Lento e quase não gira no ar."
+
+msgid "Arromba portões e aguenta pancada; bebe muito combustível."
+msgstr "Arromba portões e aguenta pancada; bebe muito combustível."
+
 msgid "Motor"
 msgstr "Motor"
 
@@ -249,6 +273,9 @@ msgstr "A água subiu e está a %.1f km do acampamento."
 msgid "O rádio avisa: subam, ou ela chega amanhã!"
 msgstr "O rádio avisa: subam, ou ela chega amanhã!"
 
+msgid "A mecânica do comboio consertou: %s. Já pode sair amanhã."
+msgstr "A mecânica do comboio consertou: %s. Já pode sair amanhã."
+
 msgid "Sobreviventes no comboio: %d"
 msgstr "Sobreviventes no comboio: %d"
 
@@ -306,6 +333,12 @@ msgstr "IGNF LAB"
 msgid "Largando do posto a %d m"
 msgstr "Largando do posto a %d m"
 
+msgid "Achado: %s!"
+msgstr "Achado: %s!"
+
+msgid "O comboio reboca para o acampamento; amanhã está andando."
+msgstr "O comboio reboca para o acampamento; amanhã está andando."
+
 msgid "Posto liberado!"
 msgstr "Posto liberado!"
 
@@ -332,6 +365,9 @@ msgstr "Dê ré, tome distância e venha com tudo (com o propulsor a pancada é 
 
 msgid "Fim do trecho!"
 msgstr "Fim do trecho!"
+
+msgid "REBOCAR"
+msgstr "REBOCAR"
 
 msgid "Você caiu!"
 msgstr "Você caiu!"

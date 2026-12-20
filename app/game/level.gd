@@ -8,6 +8,7 @@ signal finished(result: Dictionary)
 
 const Balance := preload("res://core/balance.gd")
 const RideProfiles := preload("res://core/ride_profiles.gd")
+const Painter := preload("res://gfx/vehicle_painter.gd")
 const TerrainGen := preload("res://game/terrain_gen.gd")
 const PhaseDefs := preload("res://game/phase_defs.gd")
 const TerrainScript := preload("res://game/terrain.gd")
@@ -89,6 +90,10 @@ var archives_got: Array = []
 var gate: StaticBody2D  # portão do Setor 4 (só no último trecho)
 ## Resistência do portão ao largar (a estrada lembra das pancadas de ontem).
 var gate_hp_start := 1.0
+## Veículo que sai hoje e os que o comboio já tem (para não achar de novo).
+var vehicle_kind: StringName = RideProfiles.CARRO
+var owned_cars: Array = []
+var cars_got: Array = []
 var _gate_tip := false
 ## de onde a tentativa larga (m desde o começo do trecho: um posto liberado)
 var start_m := 0.0
@@ -208,7 +213,7 @@ func _ready() -> void:
 
 func _spawn_avatar() -> void:
 	var y := terrain.height_at(start_x)
-	var prof := RideProfiles.build(phase["mode"], levels)
+	var prof := RideProfiles.build(vehicle_kind, levels)
 	var v := VehicleScript.new()
 	v.setup(prof)
 	v.ramp_lips = terrain.ramps
@@ -278,7 +283,10 @@ func _spawn_postos() -> void:
 		var x := START_X + float(list[k]) * Balance.PX_PER_M
 		var pid := PhaseDefs.posto_id(phase_id, k)
 		var was_free: bool = game != null and game.state.posto_free(pid)
-		posto_items.append({"id": pid, "k": k, "x": x, "free": was_free, "got": x <= start_x + 1.0})
+		var car := String(PhaseDefs.car_at(pid))
+		if car != "" and car in owned_cars:
+			car = ""
+		posto_items.append({"id": pid, "k": k, "x": x, "free": was_free, "got": x <= start_x + 1.0, "car": car})
 
 
 func _check_postos() -> void:
@@ -290,7 +298,13 @@ func _check_postos() -> void:
 		posto_layer.queue_redraw()
 		# posto abandonado: só o resto das bombas (o combustível continua sendo o limite)
 		avatar.fuel = minf(avatar.fuel + avatar.fuel_max * POSTO_FUEL, avatar.fuel_max)
-		if not it["free"]:
+		if it["car"] != "":
+			cars_got.append(it["car"])
+			if not it["free"]:
+				postos_got.append(it["id"])
+			hud.show_message(tr("Achado: %s!") % tr(RideProfiles.NAMES[StringName(it["car"])]) + "\n" + tr("O comboio reboca para o acampamento; amanhã está andando."), 4.0)
+			it["car"] = ""
+		elif not it["free"]:
 			postos_got.append(it["id"])
 			hud.show_message(tr("Posto liberado!") + "\n" + tr("Um resto de gasolina. O comboio chega aqui amanhã."), 3.0)
 		else:
@@ -684,7 +698,7 @@ func _hit_gate(dv: float, at: Vector2) -> void:
 		sfx.play_impact("carcaca", strength)
 	Fx.sparks(self, at, Vector2(-1, -0.5), strength)
 	add_shake(4.0 + 8.0 * strength)
-	gate.hit(dv * (1.6 if avatar.boosting else 1.0))
+	gate.hit(dv * (1.6 if avatar.boosting else 1.0) * float(avatar.profile.get("gate_mult", 1.0)))
 	if not gate.is_broken():
 		if not _gate_tip and dv < 220.0:
 			_gate_tip = true
@@ -796,6 +810,7 @@ func _emit_finished() -> void:
 		"kills": kills, "crates": crates_broken, "archives": archives_got.duplicate(),
 		"postos": postos_got.duplicate(), "start_m": start_m,
 		"gate_hp": gate.hp_frac() if gate != null else 1.0,
+		"cars": cars_got.duplicate(),
 		"end_m": Balance.to_meters(clampf(avatar.global_position.x, START_X, goal_x) - START_X),
 	})
 
@@ -977,6 +992,21 @@ class PostoLayer extends Node2D:
 			draw_string(font, Vector2(x + 42, g - 97), "БЕНЗИН", HORIZONTAL_ALIGNMENT_LEFT, 32, 7, sign_col)
 			if lit:
 				draw_circle(Vector2(x - 6, g - 74), 2.0, P.SPORE_AMBER)
+			# veículo abandonado esperando reboque
+			if it["car"] != "":
+				var kind := StringName(it["car"])
+				var prof := RideProfiles.build(kind, {})
+				var rr: float = prof["wheel_radius"]
+				var rest: float = float(prof["ride_height"]) - rr
+				var wb: float = prof["wheelbase"]
+				var wx := x - 110.0
+				var wg: float = level.terrain.height_at(wx)
+				var tilt: float = (level.terrain.height_at(wx + wb * 0.5) - level.terrain.height_at(wx - wb * 0.5)) / wb
+				draw_set_transform(Vector2(wx, wg - rest - rr + 1.0), atan(tilt), Vector2.ONE)
+				Painter.draw_car(self, {"kind": kind, "wheels": [Vector2(-wb * 0.5, rest), Vector2(wb * 0.5, rest)], "wheel_r": rr,
+					"rest": rest, "wheelbase": wb, "levels": {}, "damage": 0.7, "lost": ["porta"]})
+				draw_set_transform(Vector2.ZERO)
+				draw_string(font, Vector2(x - 150, g - 60), tr("REBOCAR"), HORIZONTAL_ALIGNMENT_CENTER, 80, 8, P.SPORE_AMBER)
 
 
 class FxLayer extends Node2D:
