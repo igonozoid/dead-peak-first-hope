@@ -69,7 +69,7 @@ const BASE := {
 		"sag": 0.22, "damping_ratio": 0.8, "integrity": 230.0,
 		"fuel": 170.0, "fuel_per_s": 6.0, "boost": 0.0, "armor": 0.0, "gun_rate": 0.0,
 		"gate_mult": 2.4, "base_armor": 0.25, "six_wheels": true,
-		"cab": [Vector2(-37, -9), Vector2(-37, -29), Vector2(37, -27), Vector2(39, -9)],
+		"cab": [Vector2(-37, -10), Vector2(-37, -29), Vector2(27, -27), Vector2(30, -10)],
 	},
 }
 

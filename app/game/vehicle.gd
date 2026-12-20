@@ -647,7 +647,9 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	# queda: teto no chão ou de cabeça para baixo apoiado
 	if not is_crashed and not god:
 		for ci in state.get_contact_count():
-			if state.get_contact_local_shape(ci) == _roof_shape_idx:
+			# o portão de frente não conta: bater nele é o objetivo
+			var other := state.get_contact_collider_object(ci)
+			if state.get_contact_local_shape(ci) == _roof_shape_idx and not (other != null and other.has_method("hp_frac")):
 				_crash()
 				break
 		if absf(wrapf(xf.get_rotation(), -PI, PI)) > UPSIDE_DOWN and state.get_contact_count() > 0:
