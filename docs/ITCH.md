@@ -49,3 +49,10 @@ Flee the infected city in a beat-up hatchback and climb the mountain to the Sovi
 the cure. Smash through the horde, jump ramps, flip in mid-air and get as far as your fuel allows. At
 night the convoy makes camp, scrap turns into engine, armor, booster and roof gun, and the flood
 creeps further up the road. Prototype in development.
+
+## Tema da página
+
+Cores tiradas da paleta do jogo (`app/gfx/palette.gd`): fundo `#0c1118` (céu), painel `#1b222c`
+(ardósia, 92% de opacidade), texto `#e6e0d2`, links `#ffb347` (esporo âmbar), botões `#d9493a`
+(perigo). Banner `docs/itch/banner_960x300.png` e fundo fixo `docs/itch/fundo_1920x1200.png`
+(céu noturno com esporos e serras).
